@@ -7,6 +7,7 @@ import {
   useUrlStavMožnosti,
 } from "../../../../store/program/selektory";
 import {
+  nastavFiltrJazyků,
   nastavFiltrLinií,
   nastavFiltrPřihlašovatelné,
   nastavFiltrRočník,
@@ -23,7 +24,7 @@ import "./ReactSelect.less";
 import "./Filtry.less";
 import { FiltrTagů } from "./FiltrŠtítků";
 import { menuNadProgramem } from "./menuNadProgramem";
-import { asValueLabel } from "../../../../utils";
+import { asValueLabel, JAZYKY_FILTRU, JazykFiltru, NÁZVY_JAZYKŮ_FILTRU } from "../../../../utils";
 import { useProgramStore } from "../../../../store/program";
 import { přepniKompaktní, přepniZvětšeno } from "../../../../store/program/slices/všeobecnéSlice";
 
@@ -35,11 +36,15 @@ const ROKY_OPTIONS = ROKY.concat(GAMECON_KONSTANTY.ROCNIK)
   .map((x) => ({ value: x, label: x }))
   .reverse();
 
+const jazykOption = (jazyk: JazykFiltru) => ({ value: jazyk, label: NÁZVY_JAZYKŮ_FILTRU[jazyk] });
+
+const JAZYKY_OPTIONS = JAZYKY_FILTRU.map(jazykOption);
+
 
 export const Filtry: FunctionComponent<TFiltryProps> = (props) => {
   const { otevřeno } = props;
 
-  const { ročník, filtrPřihlašovatelné, filtrVolné, filtrLinie, filtrText, podleMístnosti, bezÚčastníka, zobrazInterni, zobrazPrázdné, autoRefresh } = useUrlStav();
+  const { ročník, filtrPřihlašovatelné, filtrVolné, filtrLinie, filtrJazyk, filtrText, podleMístnosti, bezÚčastníka, zobrazInterni, zobrazPrázdné, autoRefresh } = useUrlStav();
 
   const urlStavMožnosti = useUrlStavMožnosti();
 
@@ -87,6 +92,19 @@ export const Filtry: FunctionComponent<TFiltryProps> = (props) => {
               value={filtrLinie?.map(asValueLabel) ?? []}
               onChange={(e) => {
                 nastavFiltrLinií(e.map((x) => x.value));
+              }}
+              styles={{ menu: menuNadProgramem }}
+            />
+          </div>
+          <div style={{ flex: "1", maxWidth: "260px" }}>
+            <Select
+              placeholder="Jazyk"
+              options={JAZYKY_OPTIONS}
+              closeMenuOnSelect={false}
+              isMulti
+              value={filtrJazyk?.map(jazykOption) ?? []}
+              onChange={(e) => {
+                nastavFiltrJazyků(e.map((x) => x.value));
               }}
               styles={{ menu: menuNadProgramem }}
             />

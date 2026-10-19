@@ -7,7 +7,7 @@ import { Pohlavi } from "../../../../api/přihlášenýUživatel";
 import { generujUrl } from "../../../../store/program/logic/url";
 import { useAktivita, useUrlStavBezNáhledu, useÚčastníkPohlaví } from "../../../../store/program/selektory";
 import { nastavUrlAktivitaNáhledId } from "../../../../store/program/slices/urlSlice";
-import { jePlnoZObsazenost } from "../../../../utils";
+import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, NÁZVY_JAZYKŮ_AKTIVITY } from "../../../../utils";
 import { Obsazenost } from "./Obsazenost";
 import { Přihlašovátko } from "./Přihlašovátko";
 import { Aktivita } from "../../../../store/program/slices/programDataSlice";
@@ -93,6 +93,9 @@ export const ProgramTabulkaBuňka: FunctionComponent<
   // jinak (linie/den) padneme zpět na hlavní lokaci aktivity.
   const zobrazenáLokace = lokaceNazev ?? aktivita.mistnosti?.[0]?.nazev;
 
+  const jazyk = jazykAktivity(aktivita);
+  const štítekJazyka = krátkýŠtítekJazyka(jazyk);
+
   const hodinOd = new Date(aktivita.cas.od).getHours();
   const hodinDo = new Date(aktivita.cas.do).getHours();
   const rozsah = (hodinDo - hodinOd + 24) % 24;
@@ -108,6 +111,9 @@ export const ProgramTabulkaBuňka: FunctionComponent<
           >
             {aktivita.nazev}
           </a>
+          {štítekJazyka && (
+            <span class="program_jazyk" title={NÁZVY_JAZYKŮ_AKTIVITY[jazyk]}>{štítekJazyka}</span>
+          )}
           <Obsazenost
             obsazenost={aktivita.obsazenost}
             prihlasovatelna={aktivita.prihlasovatelna ?? false}
