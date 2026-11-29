@@ -117,8 +117,7 @@ Archiv z kopie mountuje nahraný obsah `web/soubory/obsah` a `web/soubory/system
 ls -ld "/srv/www/$STARY"                      # cíl nesmí existovat
 du -sh /srv/www/ostra /srv/www/ostra/backup   # backup/ jsou zálohy DB ostré, do kopie nepatří
 df -h /srv/www
-cp -r -L /srv/www/ostra "/srv/www/$STARY"
-# nebo bez backup/, když je velký: rsync -aL --exclude=/backup/ /srv/www/ostra/ "/srv/www/$STARY/"
+rsync -aL --exclude=/backup/ /srv/www/ostra/ "/srv/www/$STARY/"   # ročník dostane jen svůj konečný dump, krok 4
 chown -R www-data:www-data "/srv/www/$STARY"
 du -sh /srv/www/ostra/web/soubory/obsah "/srv/www/$STARY/web/soubory/obsah"   # velikosti se mají shodovat
 ```
@@ -254,8 +253,34 @@ sha256sum "$DUMP"
 mysql -u root "gamecon_$STARY" < "$DUMP"   # do archivu; dump má DROP TABLE IF EXISTS, tabulky se přepíšou
 ```
 
-Stáhni ho (u sebe, `scp 'root@gamecon.cz:<název-dumpu>' ~/gamecon-zalohy/`), ověř hash
-a nahraj ho na GDrive do _Záloha {STARY}_.
+Tentýž dump nech i ve složce ročníku, jako `/srv/www/STARY/backup/db/export_latest.sql.gz`. Je to stav ročníku těsně
+před uzavřením financí a odtud ho mají brát nástroje pro starší ročníky, jako Vševěda. Obsahuje osobní údaje,
+`backup/` proto dostane stejný `.htaccess` jako zálohy ostré. Na serveru ve stejném shellu vlož celý blok najednou.
+Když cokoli selže, skončí a `OK` nevypíše:
+
+```bash
+(
+  set -euo pipefail
+  : "${STARY:?}" "${DUMP:?}"
+  [ -n "$(find "$DUMP" -mmin -60)" ] || { echo "$DUMP není z poslední hodiny, to není konečný dump" >&2; exit 1; }
+  tail -n 1 "$DUMP" | grep '^-- Dump completed on'   # jen dokončený dump
+  cd "/srv/www/$STARY"                               # složka z kroku 2 musí existovat
+  umask 027
+  install -d -o www-data -g www-data -m 750 backup
+  cp -p /srv/www/ostra/backup/.htaccess backup/      # ochrana před webem musí být na místě dřív než dump
+  install -d -o www-data -g www-data -m 750 backup/db
+  trap 'rm -f backup/db/export_latest.sql.gz.tmp' EXIT
+  gzip -c "$DUMP" > backup/db/export_latest.sql.gz.tmp
+  zcat backup/db/export_latest.sql.gz.tmp | cmp - "$DUMP"   # své jméno dostane jen shodná kopie
+  chown www-data:www-data backup/db/export_latest.sql.gz.tmp
+  touch -r "$DUMP" backup/db/export_latest.sql.gz.tmp       # soubor si nese čas dumpu
+  mv backup/db/export_latest.sql.gz.tmp backup/db/export_latest.sql.gz
+  echo "OK: ve složce ročníku je $DUMP"
+)
+```
+
+Dump z domovské složky (`gamecon_STARY_…-dump.sql`) stáhni (u sebe, `scp 'root@gamecon.cz:<název-dumpu>' ~/gamecon-zalohy/`),
+ověř hash a nahraj ho na GDrive do _Záloha {STARY}_.
 
 ### Spustit skript na ostré
 
@@ -333,7 +358,8 @@ dotáhni dopředu.
 - Místnosti jsou smazané, nahrají se pro nový ročník, až budou známé.
 - Hodinový cron doplní přednášky starého ročníku do [archivu přednášek](https://gamecon.cz/prednasky/archiv),
   viz [`docs/generated/archiv-prednasek.md`](./docs/generated/archiv-prednasek.md).
-- Až je vše na GDrive, smaž dumpy s osobními údaji ze serveru (`rm ~/gamecon_"$STARY"_*-dump.sql`). Skript
-  uzavření financí si nech, kdyby se musely dohledávat zůstatky.
+- Až je vše na GDrive, smaž dumpy s osobními údaji ze serveru (`rm ~/gamecon_"$STARY"_*-dump.sql`). Konečný dump
+  ve složce ročníku (`/srv/www/STARY/backup/db/export_latest.sql.gz`, krok 4) tam zůstává. Skript uzavření financí
+  si nech, kdyby se musely dohledávat zůstatky.
 
 Všichni jsou happy!
