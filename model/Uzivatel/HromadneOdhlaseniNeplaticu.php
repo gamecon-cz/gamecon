@@ -8,6 +8,7 @@ use Gamecon\Aktivita\Aktivita;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Cas\DateTimeImmutableStrict;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Logger\LogHomadnychAkciTrait;
 use Gamecon\Logger\Zaznamnik;
@@ -378,6 +379,33 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
             return;
         }
 
+        $nazvyZrusenychAktivit = array_map(
+            static fn(Aktivita $aktivita) => $aktivita->nazev(),
+            $zruseneAktivityUzivatele,
+        );
+
+        $sablony = new EmailoveSablony($this->systemoveNastaveni);
+        $jazyk   = $sablony->jazykProUcet(KodEmailoveSablonyEnum::HROMADNE_ODHLASENI_NEPLATIC_ZRUSENO, $uzivatel);
+        [$co, $zruseno] = $jazyk === Jazyk::CESTINA
+            ? self::coSeZrusiloCesky($nazvyZrusenychNakupu, $nazvyZrusenychAktivit)
+            : self::coSeZrusiloAnglicky($nazvyZrusenychNakupu, $nazvyZrusenychAktivit);
+
+        $sablony
+            ->vytvorMail(KodEmailoveSablonyEnum::HROMADNE_ODHLASENI_NEPLATIC_ZRUSENO, [
+                'co'      => $co,
+                'zruseno' => $zruseno,
+            ], $jazyk)
+            ->adresat($uzivatel->mail())
+            ->odeslat();
+    }
+
+    /**
+     * @param string[] $nazvyZrusenychNakupu
+     * @param string[] $nazvyZrusenychAktivit
+     * @return array{0: string, 1: string} what was cancelled for the subject, the sentence for the text
+     */
+    private static function coSeZrusiloCesky(array $nazvyZrusenychNakupu, array $nazvyZrusenychAktivit): array
+    {
         $castiPredmetu = [];
         $castiTextu    = [];
 
@@ -389,29 +417,46 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
             $castiTextu[]        = $zrusitTveObjednavky . ' ' . implode(', ', $nazvyZrusenychNakupu);
         }
 
-        if ($zruseneAktivityUzivatele) {
-            $castiPredmetu[]       = 'aktivity';
-            $y                     = count($zruseneAktivityUzivatele) > 1
+        if ($nazvyZrusenychAktivit) {
+            $castiPredmetu[] = 'aktivity';
+            $y               = count($nazvyZrusenychAktivit) > 1
                 ? 'y'
                 : '';
-            $te                    = count($castiTextu) > 0
+            $te              = count($castiTextu) > 0
                 ? ''
                 : 'tě ';
-            $nazvyZrusenychAktivit = array_map(
-                static fn(Aktivita $aktivita) => $aktivita->nazev(),
-                $zruseneAktivityUzivatele,
-            );
-            $castiTextu[]          = "{$te}odlásit z aktivit$y " . implode(', ', $nazvyZrusenychAktivit);
+            $castiTextu[]    = "{$te}odlásit z aktivit$y " . implode(', ', $nazvyZrusenychAktivit);
         }
 
-        $text = implode(' a ', $castiTextu);
+        return [implode(' a ', $castiPredmetu), implode(' a ', $castiTextu)];
+    }
 
-        (new EmailoveSablony($this->systemoveNastaveni))
-            ->vytvorMail(KodEmailoveSablonyEnum::HROMADNE_ODHLASENI_NEPLATIC_ZRUSENO, [
-                'co'      => implode(' a ', $castiPredmetu),
-                'zruseno' => $text,
-            ])
-            ->adresat($uzivatel->mail())
-            ->odeslat();
+    /**
+     * @param string[] $nazvyZrusenychNakupu
+     * @param string[] $nazvyZrusenychAktivit
+     * @return array{0: string, 1: string} what was cancelled for the subject, the sentence for the text
+     */
+    private static function coSeZrusiloAnglicky(array $nazvyZrusenychNakupu, array $nazvyZrusenychAktivit): array
+    {
+        $castiPredmetu = [];
+        $castiTextu    = [];
+
+        if ($nazvyZrusenychNakupu) {
+            $castiPredmetu[] = 'orders';
+            $castiTextu[]    = (count($nazvyZrusenychNakupu) > 1
+                    ? 'cancel your orders '
+                    : 'cancel your order ')
+                . implode(', ', $nazvyZrusenychNakupu);
+        }
+
+        if ($nazvyZrusenychAktivit) {
+            $castiPredmetu[] = 'activities';
+            $castiTextu[]    = (count($nazvyZrusenychAktivit) > 1
+                    ? 'sign you out of the activities '
+                    : 'sign you out of the activity ')
+                . implode(', ', $nazvyZrusenychAktivit);
+        }
+
+        return [implode(' and ', $castiPredmetu), implode(' and ', $castiTextu)];
     }
 }

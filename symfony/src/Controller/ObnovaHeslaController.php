@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Service\LegacySessionService;
 use Gamecon\Antibot\Altcha;
 use Gamecon\Jazyk\AktualniJazyk;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Kanaly\GcMail;
@@ -281,17 +282,23 @@ class ObnovaHeslaController extends AbstractController
             return false;
         }
         $token = ResetHeslaToken::podepis((int) $uzivatel->id(), $hesloMd5, self::secret());
-        $odkaz = URL_WEBU . '/obnova-hesla?token=' . $token;
+        $sablony = EmailoveSablony::zGlobals();
+        $jazyk = $sablony->jazykProUcet(KodEmailoveSablonyEnum::OBNOVA_HESLA, $uzivatel);
+        $odkaz = \urlWebu('obnova-hesla', $jazyk) . '?token=' . $token;
 
-        $vykresleno = EmailoveSablony::zGlobals()->vykresli(KodEmailoveSablonyEnum::OBNOVA_HESLA, [
+        $vykresleno = $sablony->vykresli(KodEmailoveSablonyEnum::OBNOVA_HESLA, [
             'odkaz' => $odkaz,
-        ]);
-        $telo = GcMailSablona::obal($vykresleno->text, 'Obnova hesla');
+        ], $jazyk);
+        $nadpis = match ($jazyk) {
+            Jazyk::CESTINA    => 'Obnova hesla',
+            Jazyk::ANGLICTINA => 'Password reset',
+        };
+        $telo = GcMailSablona::obal($vykresleno->text, $nadpis, $jazyk);
 
         $mail = new GcMail(SystemoveNastaveni::zGlobals(), $telo);
         $mail->adresat($uzivatel->mail());
         $mail->predmet($vykresleno->predmet);
-        $mail->sablona(KodEmailoveSablonyEnum::OBNOVA_HESLA);
+        $mail->sablona(KodEmailoveSablonyEnum::OBNOVA_HESLA, $jazyk);
         // Kdo vidí log odeslaných mailů, nesmí odkazem nastavit cizí heslo.
         $mail->skrytVLogu($token);
         $mail->obrazekInline(GcMailSablona::logoSoubor(), GcMailSablona::LOGO_CID);

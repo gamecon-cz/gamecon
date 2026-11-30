@@ -97,7 +97,11 @@ try {
         /** @var \Gamecon\Uzivatel\KategorieNeplatice $kategorieNeplatice */
         /** @var \Uzivatel $neplatic */
         $gcMail = $sablony
-            ->vytvorMail(KodEmailoveSablonyEnum::VAROVANI_BRZKE_ODHLASENI_NEPLATIC, ['jmeno' => (string)$neplatic->jmenoNick()])
+            ->vytvorMail(
+                KodEmailoveSablonyEnum::VAROVANI_BRZKE_ODHLASENI_NEPLATIC,
+                ['jmeno' => (string)$neplatic->jmenoNick()],
+                $sablony->jazykProUcet(KodEmailoveSablonyEnum::VAROVANI_BRZKE_ODHLASENI_NEPLATIC, $neplatic),
+            )
             ->adresat($neplatic->mail());
         $gcMail->odeslat();
         $posledniGcMail = $gcMail;

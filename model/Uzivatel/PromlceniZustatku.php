@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Uzivatel;
 
+use Gamecon\Cas\DatumVJazyce;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Logger\JobResultLoggerInterface;
 use Gamecon\Logger\LogHomadnychAkciTrait;
@@ -337,11 +339,24 @@ SQL,
         $pocetLet              = self::ROK_NEPLATNOST;
         $pocetOdeslanychEmailu = 0;
         $kodSablony            = $typVarovani->getKodSablonyVarovani();
-        $posledniRoky          = $this->dejPosledniRoky($pocetLet);
-        $registraceOd          = match ($typVarovani) {
-            TypVarovaniPromlceni::MESIC => $regGcOd->format('d.m.Y'),
-            TypVarovaniPromlceni::TYDEN => $regGcOd->formatCasZacatekUdalosti(),
-        };
+        $posledniRoky          = [];
+        $registraceOd          = [];
+        foreach (Jazyk::cases() as $jazykEmailu) {
+            $posledniRoky[$jazykEmailu->value] = $this->dejPosledniRoky($pocetLet, $jazykEmailu);
+            $registraceOd[$jazykEmailu->value] = $jazykEmailu === Jazyk::CESTINA
+                ? match ($typVarovani) {
+                    TypVarovaniPromlceni::MESIC => $regGcOd->format('d.m.Y'),
+                    TypVarovaniPromlceni::TYDEN => $regGcOd->formatCasZacatekUdalosti(),
+                }
+                : (string)DatumVJazyce::podleFormatuZeSablony(
+                    $regGcOd,
+                    match ($typVarovani) {
+                        TypVarovaniPromlceni::MESIC => 'FORMAT_DATUM_STANDARD',
+                        TypVarovaniPromlceni::TYDEN => 'FORMAT_ZACATEK_UDALOSTI',
+                    },
+                    $jazykEmailu,
+                );
+        }
 
         $puvodniCasovyLimit = (int) ini_get('max_execution_time');
         try {
@@ -351,14 +366,15 @@ SQL,
                     continue;
                 }
 
+                $jazyk = $this->emailoveSablony->jazykProUcet($kodSablony, $uzivatel);
                 $this->emailoveSablony
                     ->vytvorMail($kodSablony, [
                         'jmeno'         => (string)$uzivatel->jmenoNick(),
-                        'zustatek'      => Finance::formatujCastku($uzivatel->finance()->stav()),
-                        'posledni_roky' => $posledniRoky,
+                        'zustatek'      => Finance::formatujCastku($uzivatel->finance()->stav(), $jazyk),
+                        'posledni_roky' => $posledniRoky[$jazyk->value],
                         'a'             => $uzivatel->koncovkaDlePohlavi(),
-                        'registrace_od' => $registraceOd,
-                    ])
+                        'registrace_od' => $registraceOd[$jazyk->value],
+                    ], $jazyk)
                     ->adresat($uzivatel->mail())
                     ->odeslat();
 
@@ -395,18 +411,26 @@ SQL,
     }
 
     /**
-     * @return string for example „posledních 3 let“, correctly declined in Czech
+     * @return string for example „posledních 3 let“, correctly declined in Czech, or „the last 3 years“
      */
-    private function dejPosledniRoky(int $pocetLet): string
+    private function dejPosledniRoky(int $pocetLet, Jazyk $jazyk = Jazyk::CESTINA): string
     {
-        $pattern   = <<<'ICU'
-        {pocetLet, plural,
-            one {poslední # rok}
-            few {poslední # roky}
-            other {posledních # let}
-        }
-        ICU;
-        $formatter = new \MessageFormatter('cs_CZ', $pattern);
+        $pattern   = match ($jazyk) {
+            Jazyk::CESTINA    => <<<'ICU'
+            {pocetLet, plural,
+                one {poslední # rok}
+                few {poslední # roky}
+                other {posledních # let}
+            }
+            ICU,
+            Jazyk::ANGLICTINA => <<<'ICU'
+            {pocetLet, plural,
+                one {the last year}
+                other {the last # years}
+            }
+            ICU,
+        };
+        $formatter = new \MessageFormatter($jazyk->locale(), $pattern);
 
         return trim($formatter->format(['pocetLet' => $pocetLet]));
     }

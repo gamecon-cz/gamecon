@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Uzivatel;
 
 use Gamecon\Command\FioStazeniNovychPlateb;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaVykreslovac;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
@@ -61,14 +62,18 @@ class UpominaniDluzniku
         UcastNaGc   $ucastNaGc,
         ?int        $rokPosledniUcasti,
     ): GcMail {
+        // the custom wording is one Czech text per year, the standard ones go in the language of the debtor's account
+        $kodSablony = $typUpominky->maVlastniZneni()
+            ? UpominkaVlastniZneni::definice()->kod
+            : $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti);
+        $jazyk      = $typUpominky->maVlastniZneni()
+            ? Jazyk::CESTINA
+            : $this->emailoveSablony->jazykProUcet($kodSablony, $uzivatel);
+
         $gcMail = (new GcMail($this->systemoveNastaveni))
-            ->sablona(
-                $typUpominky->maVlastniZneni()
-                    ? UpominkaVlastniZneni::definice()->kod
-                    : $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti),
-            )
+            ->sablona($kodSablony, $jazyk)
             ->adresat($uzivatel->mail())
-            ->predmet($this->dejEmailPredmet($typUpominky, $rocnik, $ucastNaGc, $rokPosledniUcasti))
+            ->predmet($this->dejEmailPredmet($typUpominky, $rocnik, $ucastNaGc, $rokPosledniUcasti, $jazyk))
             ->text($this->dejEmailZpravu(
                 $typUpominky,
                 $dluh,
@@ -78,6 +83,7 @@ class UpominaniDluzniku
                 $uzivatel->koncovkaDlePohlavi(),
                 (string) $uzivatel->jmenoNick(),
                 $rocnik,
+                $jazyk,
             ));
 
         $docasneQrSoubory = [];
@@ -478,6 +484,7 @@ SQL,
         int         $rocnik,
         ?UcastNaGc  $ucastNaGc = null,
         ?int        $rokPosledniUcasti = null,
+        Jazyk       $jazyk = Jazyk::CESTINA,
     ): string {
         if ($typUpominky->maVlastniZneni()) {
             return $this->vykreslovac->vykresliPredmet(
@@ -492,6 +499,8 @@ SQL,
 
         return $this->emailoveSablony->vykresliPredmet(
             $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti),
+            [],
+            $jazyk,
         );
     }
 
@@ -504,11 +513,12 @@ SQL,
         string      $koncovkaDlePohlavi,
         string      $jmenoNick,
         int         $rocnik,
+        Jazyk       $jazyk = Jazyk::CESTINA,
     ): string {
         $promenne = [
             'jmeno' => $jmenoNick,
             'vs'    => $variabilniSymbol,
-            'dluh'  => Finance::formatujCastku($dluh),
+            'dluh'  => Finance::formatujCastku($dluh, $typUpominky->maVlastniZneni() ? Jazyk::CESTINA : $jazyk),
             'a'     => $koncovkaDlePohlavi,
         ];
 
@@ -526,7 +536,7 @@ SQL,
             $promenne['rok_posledni_ucasti'] = $rokPosledniUcasti;
         }
 
-        return $this->emailoveSablony->vykresli($kodSablony, $promenne)->text;
+        return $this->emailoveSablony->vykresli($kodSablony, $promenne, $jazyk)->text;
     }
 
     /**
