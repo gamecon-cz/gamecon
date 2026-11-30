@@ -1,5 +1,10 @@
 Allow from all
 
+# Everything lying in this folder is served as it is, so dumps, archives and leftover copies are refused by their ending.
+<FilesMatch "(?i)(\.sql(\..*)?|\.(gz|tgz|tar|zip|7z|rar|bz2|xz|zst|dump|bak|old|orig|save|swp|swo|tmp|sqlite))$">
+    Require all denied
+</FilesMatch>
+
 AddDefaultCharset UTF-8
 RewriteEngine On
 
