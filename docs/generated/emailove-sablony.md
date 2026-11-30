@@ -61,6 +61,8 @@ Technická upozornění, která musí odejít i tehdy, když nejde přečíst da
 
 ## Gotchas
 
+- **`%platba_ze_zahranici%` v upomínkách** (všech osm `upominka_*` i vlastní znění): dlužníkovi, který není z Česka, upozornění, že koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek (Slovák s českým QR nás stál 100 Kč, Trello 1523), a který QR kód použít; Čechovi prázdný řetězec. Hodnota **začíná prázdným řádkem**, proto symbol patří hned za větu (ve výchozím znění za „…QR kód přiložený níže.“), ne na samostatný řádek, jinak by Čech dostal o prázdný řádek víc. Migrace `…-upominky-platba-ze-zahranici.php` ho do uložených textů vložila za tu větu, a kde ji CFO přepsal, na konec textu; vlastní znění neměnila. Text je v `UpominaniDluzniku::dejUpozorneniNaZahranicniPlatbu()` a odkazuje na názvy příloh (`qr-platba-cz-kc.png`, `qr-platba-sk-eura.png`, `qr-platba-sepa-eura.png`, konstanty `PRILOHA_QR_*`); první příloha je ta, kterou dlužníkovi podle státu doporučuje `Finance::dejVychoziTypQrPlatby()`.
+
 - Moduly admina se `require`ují v rozsahu proměnných `admin/index.php`. Proměnná `$stranka` v modulu shodila celé menu (500) — názvy proměnných v modulu musí být jiné než `$stranka`, `$podstranka`, `$url`, `$u`, `$menu`, `$xtpl`….
 - V PHP řetězci se za proměnnou s uvozovkou `„$x“` čte jako proměnná `$x“` (`“` je platný znak názvu). Piš `{$x}“`.
 - Sdílená instance `SystemoveNastaveni::zGlobals()` si drží záznamy v paměti i po vrácení transakce testu. Test, který mění příznak veřejné, bere čerstvou instanci (`CerstveSystemoveNastaveniTrait`).

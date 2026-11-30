@@ -675,6 +675,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
 
         self::assertStringNotContainsString(
@@ -713,6 +714,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
         // Závěrečné „snad se uvidíme na některém z dalších ročníků“ je v pořádku,
         // hlídá se jen tvrzení, že dluh pochází z nějaké dřívější účasti.
@@ -736,6 +738,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
         self::assertStringContainsString(
             'GameConu 2019',
@@ -760,6 +763,7 @@ SQL,
             'a',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
         self::assertStringContainsString('nedostala.', $zene);
 
@@ -772,6 +776,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
         self::assertStringContainsString('nedostal.', $muzi);
 
@@ -823,6 +828,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
 
         self::assertStringContainsString('letošní GameCon bavil', $zprava);
@@ -872,6 +878,7 @@ SQL,
             'a',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
 
         self::assertSame(
@@ -920,6 +927,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
         $predmet = $upominaniDluzniku->dejEmailPredmet(TypUpominky::VLASTNI, ROCNIK);
 
@@ -992,6 +1000,7 @@ SQL,
             '',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
     }
 
@@ -1326,8 +1335,8 @@ SQL,
         );
         $upominaniDluzniku = $this->dejUpominaniDluzniku();
 
-        $zpravaSHaleri = $upominaniDluzniku->dejEmailZpravu(TypUpominky::VLASTNI, 250.6, 12345, UcastNaGc::PRITOMEN, ROCNIK, 'a', 'Tester', ROCNIK);
-        $zpravaBezHaleru = $upominaniDluzniku->dejEmailZpravu(TypUpominky::VLASTNI, 250.0, 12345, UcastNaGc::PRITOMEN, ROCNIK, 'a', 'Tester', ROCNIK);
+        $zpravaSHaleri = $upominaniDluzniku->dejEmailZpravu(TypUpominky::VLASTNI, 250.6, 12345, UcastNaGc::PRITOMEN, ROCNIK, 'a', 'Tester', ROCNIK, Stat::CZ);
+        $zpravaBezHaleru = $upominaniDluzniku->dejEmailZpravu(TypUpominky::VLASTNI, 250.0, 12345, UcastNaGc::PRITOMEN, ROCNIK, 'a', 'Tester', ROCNIK, Stat::CZ);
 
         self::assertSame('dluh 250,60 Kč pod VS 12345', $zpravaSHaleri);
         self::assertSame('dluh 250 Kč pod VS 12345', $zpravaBezHaleru);
@@ -1347,6 +1356,7 @@ SQL,
             'a',
             'Tester',
             ROCNIK,
+            Stat::CZ,
         );
 
         self::assertStringContainsString('250,60 Kč', $zprava);
@@ -1469,16 +1479,20 @@ SQL,
 
         $qrKody = $dejQrKodyProUpominku->invoke($upominaniDluzniku, $uzivatel);
 
-        self::assertSame(['qr-platba-cz.png'], array_keys($qrKody));
+        self::assertSame([UpominaniDluzniku::PRILOHA_QR_CZ], array_keys($qrKody));
     }
 
     /**
      * @test
      *
      * @dataProvider poskytniStatySeVsemiQrKody
+     *
+     * @param list<string> $ocekavanePrilohy
      */
-    public function slovenskemuNeboJinemuUzivateliSeProUpominkuPriloziVsechnyTriQrKody(?int $statUzivatele)
-    {
+    public function slovenskemuNeboJinemuUzivateliSeProUpominkuPriloziVsechnyTriQrKody(
+        ?int $statUzivatele,
+        array $ocekavanePrilohy,
+    ) {
         $upominaniDluzniku = $this->dejUpominaniDluzniku();
         $dejQrKodyProUpominku = new \ReflectionMethod($upominaniDluzniku, 'dejQrKodyProUpominku');
         $dejQrKodyProUpominku->setAccessible(true);
@@ -1487,21 +1501,93 @@ SQL,
 
         $qrKody = $dejQrKodyProUpominku->invoke($upominaniDluzniku, $uzivatel);
 
-        self::assertSame(
-            ['qr-platba-cz.png', 'qr-platba-sk.png', 'qr-platba-sepa.png'],
-            array_keys($qrKody),
-        );
+        // první je ten, který se dlužníkovi podle státu hodí
+        self::assertSame($ocekavanePrilohy, array_keys($qrKody));
     }
 
     public static function poskytniStatySeVsemiQrKody(): array
     {
         return [
-            'slovak' => [Stat::SK_ID],
-            'jiny'   => [Stat::JINY_ID],
+            'slovak' => [
+                Stat::SK_ID,
+                [UpominaniDluzniku::PRILOHA_QR_SK, UpominaniDluzniku::PRILOHA_QR_CZ, UpominaniDluzniku::PRILOHA_QR_SEPA],
+            ],
+            'jiny' => [
+                Stat::JINY_ID,
+                [UpominaniDluzniku::PRILOHA_QR_SEPA, UpominaniDluzniku::PRILOHA_QR_CZ, UpominaniDluzniku::PRILOHA_QR_SK],
+            ],
+        ];
+    }
+
+    /**
+     * Slovák s českým QR kódem zaplatil koruny mimo SEPA a banka si za přijetí strhla 100 Kč. Upomínka proto
+     * dlužníkovi, který není z Česka, řekne, který QR kód použít; Čechovi nic a bez prázdného řádku navíc.
+     *
+     * @test
+     *
+     * @dataProvider poskytniUpozorneniNaZahranicniPlatbu
+     */
+    public function upominkaUpozorniNaZahranicniPlatbuJenCizince(TypUpominky $typUpominky, ?string $kodStatu, bool $ocekavaUpozorneni)
+    {
+        if ($typUpominky->maVlastniZneni()) {
+            $this->ulozVlastniZneniSPlatbouZeZahranici();
+        }
+
+        $zprava = $this->dejUpominaniDluzniku()->dejEmailZpravu(
+            $typUpominky,
+            250,
+            12345,
+            UcastNaGc::PRITOMEN,
+            ROCNIK,
+            '',
+            'Tester',
+            ROCNIK,
+            $kodStatu,
+        );
+
+        $upozorneni = 'koruny ze zahraničního účtu nejsou platba SEPA';
+        if ($ocekavaUpozorneni) {
+            self::assertStringContainsString($upozorneni, $zprava);
+            self::assertStringContainsString(
+                "popř. využít platební QR kód přiložený níže.\n\nPlatíš ze zahraničního účtu?",
+                $zprava,
+                'upozornění je samostatný odstavec hned za větou o QR kódu',
+            );
+            self::assertStringContainsString(UpominaniDluzniku::PRILOHA_QR_SK, $zprava);
+            self::assertStringContainsString(UpominaniDluzniku::PRILOHA_QR_SEPA, $zprava);
+        } else {
+            self::assertStringNotContainsString($upozorneni, $zprava);
+            self::assertStringNotContainsString('%platba_ze_zahranici%', $zprava);
+            self::assertStringContainsString("popř. využít platební QR kód přiložený níže.\n\nJakékoliv dotazy", $zprava);
+        }
+    }
+
+    public static function poskytniUpozorneniNaZahranicniPlatbu(): array
+    {
+        return [
+            'týdenní, Čech'    => [TypUpominky::TYDEN, Stat::CZ, false],
+            'týdenní, Slovák'  => [TypUpominky::TYDEN, Stat::SK, true],
+            'týdenní, odjinud' => [TypUpominky::TYDEN, Stat::JINY, true],
+            'ruční, Slovák'    => [TypUpominky::RUCNI, Stat::SK, true],
+            'vlastní, Čech'    => [TypUpominky::VLASTNI, Stat::CZ, false],
+            'vlastní, Slovák'  => [TypUpominky::VLASTNI, Stat::SK, true],
         ];
     }
 
     // ==================== Helper methods ====================
+
+    /**
+     * Vlastní znění, které symbol %platba_ze_zahranici% použije stejně jako výchozí znění.
+     */
+    private function ulozVlastniZneniSPlatbouZeZahranici(): void
+    {
+        (new UpominkaVlastniZneni())->uloz(
+            ROCNIK,
+            'Nedoplatek',
+            "Pošli %dluh% Kč s VS %vs%, popř. využít platební QR kód přiložený níže.%platba_ze_zahranici%\n\nJakékoliv dotazy piš na finance.",
+            \Uzivatel::SYSTEM,
+        );
+    }
 
     private function dejUpominaniDluzniku(): UpominaniDluzniku
     {
