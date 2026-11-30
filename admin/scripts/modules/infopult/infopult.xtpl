@@ -59,7 +59,8 @@
     outline-offset: 1px;
   }
 
-  .qr-platby__varovani {
+  /* .warning.fullwidth ze styl.css nuluje okraje, proto vyšší specifičnost */
+  .infopult-modal .warning.qr-platby__varovani {
     margin: 0 0 12px;
     border: 2px solid currentColor;
     font-size: 1rem;
@@ -611,15 +612,16 @@
           <button type="button" class="infopult-modal__zavrit" aria-label="Zavřít modální okno s QR platbami" data-zavrit-qr-modal>&times;</button>
         </div>
         <!-- begin:varovaniZahranici -->
-        <div class="warning fullwidth qr-platby__varovani" role="alert">
+        <div class="warning fullwidth qr-platby__varovani" role="note">
           <strong class="qr-platby__varovani-nadpis">{nadpisVarovaniZahranici}</strong>
-          Zeptejte se, z jakého účtu a v jaké měně bude platit:
+          Zeptej se, z jakého účtu a v jaké měně bude platit:
           <ul>
             <li>slovenský účet → QR <strong>SK</strong> (eura),</li>
-            <li>jiný zahraniční účet → QR <strong>SEPA</strong> (eura),</li>
+            <li>účet v jiné zemi EU / SEPA → QR <strong>SEPA</strong> (eura),</li>
             <li>chce platit v korunách a má český účet → QR <strong>CZ</strong> (Kč).</li>
           </ul>
-          Koruny ze zahraničního účtu nejsou platba SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek (nám už 100&nbsp;Kč).
+          Když si účastník není jistý, ať platí v eurech.
+          Koruny ze zahraničního účtu nejsou platba SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek.
         </div>
         <!-- end:varovaniZahranici -->
         <div class="qr-platby-sekce" data-qr-prepinac-plateb="{vychoziTypQrPlatby}">
