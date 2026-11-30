@@ -20,7 +20,7 @@
         </div>
         <div class="aktivity_hlavickaVypravecText stranka_format">
             <h1>{jmeno}</h1>
-            <div>{popis}</div>
+            <div{jazykPopisu}>{popis}</div>
         </div>
     </div>
     <!-- end: hlavickaVypravec -->

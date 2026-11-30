@@ -4,6 +4,7 @@ namespace Gamecon\Uzivatel;
 
 use DbObject;
 use Gamecon\Aktivita\RocnikyAktivit;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Role\Role;
 use Gamecon\Uzivatel\SqlStruktura\MedailonekSqlStruktura;
 use Gamecon\Web\BezpecneHtml;
@@ -11,8 +12,8 @@ use Gamecon\Web\BezpecneHtml;
 /**
  * For Doctrine entity equivalent @see \App\Entity\UserBadge
  *
- * Text „o sobě“ píše organizátor v adminu i vypravěč sám v Nastavení na webu, HTML z něj proto jde jen přes
- * @see BezpecneHtml. Profil Pána jeskyně (`drd`, Mistrovství v DrD skončilo v roce 2025) píše jen organizátor
+ * Text „o sobě“ (česky a anglicky, @see TextOSobe) píše organizátor v adminu i vypravěč sám v Nastavení na webu,
+ * HTML z něj proto jde jen přes @see BezpecneHtml. Profil Pána jeskyně (`drd`, Mistrovství v DrD skončilo v roce 2025) píše jen organizátor
  * v adminu, jde přes markdown() jako dřív (hodnocení PJ v něm má `<div class="drdStaty">`, které by čištění zahodilo).
  *
  * @method static array<Medailonek> zVsech()
@@ -46,17 +47,32 @@ class Medailonek extends DbObject
         return markdown($this->r[MedailonekSqlStruktura::DRD]);
     }
 
-    public function oSobe(): string
+    /**
+     * HTML textu o sobě, který web ukáže na stránce v jazyce $jazykStranky (výchozí je jazyk požadavku): v jazyce
+     * stránky, jinak v tom druhém. Kontejner má dostat atribut z @see TextOSobe::getAtributLang().
+     */
+    public function oSobe(?Jazyk $jazykStranky = null): string
     {
-        return BezpecneHtml::zMarkdownu($this->r[MedailonekSqlStruktura::O_SOBE]);
+        return $this->getTextOSobe()->getHtmlNaWebu($jazykStranky);
+    }
+
+    /**
+     * Text o sobě česky i anglicky
+     */
+    public function getTextOSobe(): TextOSobe
+    {
+        return new TextOSobe(
+            $this->r[MedailonekSqlStruktura::O_SOBE],
+            $this->r[MedailonekSqlStruktura::O_SOBE_EN] ?? null,
+        );
     }
 
     /**
      * Markdown, jak ho autor napsal
      */
-    public function getOSobeMarkdown(): string
+    public function getOSobeMarkdown(Jazyk $jazyk = Jazyk::CESTINA): string
     {
-        return (string) $this->r[MedailonekSqlStruktura::O_SOBE];
+        return $this->getTextOSobe()->getMarkdown($jazyk);
     }
 
     public function idUzivatele(): int

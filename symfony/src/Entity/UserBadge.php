@@ -28,9 +28,17 @@ class UserBadge
      * 'markdown' in comment is important keyword, @see \DbFormGc::fieldFromDescription
      */
     #[ORM\Column(name: 'o_sobe', type: Types::TEXT, nullable: false, options: [
-        'comment' => 'markdown',
+        'comment' => 'markdown, O sobě česky',
     ])]
     private string $oSobe;
+
+    /**
+     * Empty (NULL or blank) = the bio is only in Czech, @see \Gamecon\Uzivatel\TextOSobe
+     */
+    #[ORM\Column(name: 'o_sobe_en', type: Types::TEXT, nullable: true, options: [
+        'comment' => 'markdown, O sobě anglicky (prázdné = jen česky)',
+    ])]
+    private ?string $oSobeEn = null;
 
     /**
      * 'markdown' in comment is important keyword, @see \DbFormGc::fieldFromDescription
@@ -60,6 +68,18 @@ class UserBadge
     public function setOSobe(string $oSobe): self
     {
         $this->oSobe = $oSobe;
+
+        return $this;
+    }
+
+    public function getOSobeEn(): ?string
+    {
+        return $this->oSobeEn;
+    }
+
+    public function setOSobeEn(?string $oSobeEn): self
+    {
+        $this->oSobeEn = $oSobeEn;
 
         return $this;
     }

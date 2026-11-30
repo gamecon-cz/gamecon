@@ -72,9 +72,9 @@ class DbffMarkdownDirect extends DbFormField
     }
 
     /**
-     * Anglický sloupec (`obsah_en`) má v náhledu anglickou typografii jako na webu, ostatní českou.
+     * Anglický sloupec (`obsah_en`, `o_sobe_en`) má v náhledu anglickou typografii jako na webu, ostatní českou.
      */
-    private function getJazykTextu(): Jazyk
+    protected function getJazykTextu(): Jazyk
     {
         return str_ends_with((string) $this->name(), '_en')
             ? Jazyk::ANGLICTINA

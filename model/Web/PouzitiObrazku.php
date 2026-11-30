@@ -271,6 +271,7 @@ class PouzitiObrazku
                 'klic'         => MedailonekSql::ID_UZIVATELE,
                 'sloupceTextu' => [
                     MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::O_SOBE,
+                    MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::O_SOBE_EN,
                     MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::DRD,
                 ],
                 'razeni'       => MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::ID_UZIVATELE,
@@ -301,6 +302,7 @@ class PouzitiObrazku
                 'klic'         => MedailonekSql::ID_UZIVATELE,
                 'sloupceTextu' => [
                     MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::O_SOBE,
+                    MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::O_SOBE_EN,
                 ],
                 'razeni'       => MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::ID_UZIVATELE,
                 'popisMista'   => static fn (array $medailonek): array => [

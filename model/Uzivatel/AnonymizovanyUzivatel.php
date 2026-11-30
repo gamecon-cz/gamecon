@@ -70,8 +70,9 @@ class AnonymizovanyUzivatel
     public static function vytvorAnonymniMedailonkoveDaje(): array
     {
         return [
-            MedailonekSql::O_SOBE => '',
-            MedailonekSql::DRD    => '',
+            MedailonekSql::O_SOBE    => '',
+            MedailonekSql::O_SOBE_EN => '',
+            MedailonekSql::DRD       => '',
         ];
     }
 
