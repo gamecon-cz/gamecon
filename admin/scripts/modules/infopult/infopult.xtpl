@@ -59,6 +59,26 @@
     outline-offset: 1px;
   }
 
+  .qr-platby__varovani {
+    margin: 0 0 12px;
+    border: 2px solid currentColor;
+    font-size: 1rem;
+    font-style: normal;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .qr-platby__varovani-nadpis {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 1.15rem;
+  }
+
+  .qr-platby__varovani ul {
+    margin: 4px 0;
+    padding-left: 1.2em;
+  }
+
   .qr-platby-sekce {
     padding: 0;
     border: 0;
@@ -590,21 +610,33 @@
           <h3 id="modalQrPlatbyNadpis">QR platby</h3>
           <button type="button" class="infopult-modal__zavrit" aria-label="Zavřít modální okno s QR platbami" data-zavrit-qr-modal>&times;</button>
         </div>
-        <div class="qr-platby-sekce" data-qr-prepinac-plateb="cz">
+        <!-- begin:varovaniZahranici -->
+        <div class="warning fullwidth qr-platby__varovani" role="alert">
+          <strong class="qr-platby__varovani-nadpis">{nadpisVarovaniZahranici}</strong>
+          Zeptejte se, z jakého účtu a v jaké měně bude platit:
+          <ul>
+            <li>slovenský účet → QR <strong>SK</strong> (eura),</li>
+            <li>jiný zahraniční účet → QR <strong>SEPA</strong> (eura),</li>
+            <li>chce platit v korunách a má český účet → QR <strong>CZ</strong> (Kč).</li>
+          </ul>
+          Koruny ze zahraničního účtu nejsou platba SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek (nám už 100&nbsp;Kč).
+        </div>
+        <!-- end:varovaniZahranici -->
+        <div class="qr-platby-sekce" data-qr-prepinac-plateb="{vychoziTypQrPlatby}">
           <p class="qr-platby__uvod">Vyber variantu podle banky a typu převodu.</p>
           <div class="qr-platby__prepinac" aria-label="Přepínač QR plateb">
-              <button type="button" class="qr-platby__tlacitko is-aktivni" data-qr-tlacitko="cz" aria-pressed="true">
+              <button type="button" class="qr-platby__tlacitko{qrCzTridaAktivni}" data-qr-tlacitko="cz" aria-pressed="{qrCzStisknuto}">
                   CZ
               </button>
-              <button type="button" class="qr-platby__tlacitko" data-qr-tlacitko="sk" aria-pressed="false">
+              <button type="button" class="qr-platby__tlacitko{qrSkTridaAktivni}" data-qr-tlacitko="sk" aria-pressed="{qrSkStisknuto}">
                   SK
               </button>
-              <button type="button" class="qr-platby__tlacitko" data-qr-tlacitko="sepa" aria-pressed="false">
+              <button type="button" class="qr-platby__tlacitko{qrSepaTridaAktivni}" data-qr-tlacitko="sepa" aria-pressed="{qrSepaStisknuto}">
                   SEPA
               </button>
           </div>
           <div class="qr-platby">
-              <div class="qr-platba-karta" data-qr-karta="cz">
+              <div class="qr-platba-karta" data-qr-karta="cz"{qrCzSkryto}>
                   <div>
                       <span class="qr-platba-karta__typ">CZ</span>
                       <h4>Platba (CZ)</h4>
@@ -614,7 +646,7 @@
                       <img src="{qrKodPlatbaCeska}" alt="qrPlatbaCeska">
                   </div>
               </div>
-              <div class="qr-platba-karta" data-qr-karta="sk" hidden>
+              <div class="qr-platba-karta" data-qr-karta="sk"{qrSkSkryto}>
                   <div>
                       <span class="qr-platba-karta__typ">SK</span>
                       <h4>Platba (SK)</h4>
@@ -624,7 +656,7 @@
                       <img src="{qrKodPlatbaSlovenska}" alt="qrPlatbaSlovenska">
                   </div>
               </div>
-              <div class="qr-platba-karta" data-qr-karta="sepa" hidden>
+              <div class="qr-platba-karta" data-qr-karta="sepa"{qrSepaSkryto}>
                   <div>
                       <span class="qr-platba-karta__typ">SEPA</span>
                       <h4>Platba (SEPA)</h4>

@@ -17,6 +17,7 @@ use Gamecon\Admin\FormularPracovnihoUzivatele;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Pravo;
 use Gamecon\Shop\Shop;
+use Gamecon\Stat;
 use Gamecon\XTemplate\XTemplate;
 use Gamecon\Shop\TypPredmetu;
 use Gamecon\Role\Role;
@@ -343,6 +344,26 @@ if ($uPracovni) {
     $x->assign('qrKodPlatbaCeska', $uPracovni->finance()->dejQrKodProCeskouPlatbu()->getDataUri());
     $x->assign('qrKodPlatbaSlovenska', $uPracovni->finance()->dejQrKodProSlovenskouPlatbu()->getDataUri());
     $x->assign('qrKodPlatbaSepa', $uPracovni->finance()->dejQrKodProSepaPlatbu()->getDataUri());
+    // Výchozí QR podle státu jako na webu: Slovák s českým QR platí koruny mimo SEPA a Fio si za příjem řekne o poplatek.
+    $vychoziTypQrPlatby = $uPracovni->finance()->dejVychoziTypQrPlatby();
+    $x->assign('vychoziTypQrPlatby', $vychoziTypQrPlatby);
+    foreach (['cz' => 'qrCz', 'sk' => 'qrSk', 'sepa' => 'qrSepa'] as $typQrPlatby => $nazevPromenne) {
+        $jeVychozi = $typQrPlatby === $vychoziTypQrPlatby;
+        $x->assign([
+            $nazevPromenne . 'TridaAktivni' => $jeVychozi ? ' is-aktivni' : '',
+            $nazevPromenne . 'Stisknuto'    => $jeVychozi ? 'true' : 'false',
+            $nazevPromenne . 'Skryto'       => $jeVychozi ? '' : ' hidden',
+        ]);
+    }
+    if ($vychoziTypQrPlatby !== 'cz') {
+        $x->assign(
+            'nadpisVarovaniZahranici',
+            $uPracovni->stat() === Stat::SK
+                ? 'Účastník je ze Slovenska'
+                : 'Účastník je ze zahraničí',
+        );
+        $x->parse('infopult.uzivatel.qrKodyPlateb.varovaniZahranici');
+    }
     $x->assign('urlQrPrepinacPlateb', URL_WEBU . '/soubory/qr-prepinac-plateb.js');
     $x->parse('infopult.uzivatel.qrKodyPlateb');
 
