@@ -161,11 +161,13 @@ class VychoziZneniEmailuTest extends AbstractTestDb
      */
     public function upominkyJsouJakoVPuvodnimKodu(string $kod, string $ocekavanyPredmet, string $ocekavanyText): void
     {
+        // Čech: upozornění na zahraniční platbu je prázdné a text je přesně jako dřív, bez prázdného řádku navíc
         $promenne = [
-            'dluh'  => 350,
-            'vs'    => 1234,
-            'jmeno' => 'Jana',
-            'a'     => 'a',
+            'dluh'                => 350,
+            'vs'                  => 1234,
+            'jmeno'               => 'Jana',
+            'a'                   => 'a',
+            'platba_ze_zahranici' => '',
         ];
         if (str_ends_with($kod, '_nedorazil_drive')) {
             $promenne['rok_posledni_ucasti'] = 2019;

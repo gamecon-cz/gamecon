@@ -6,6 +6,8 @@ namespace Gamecon\Kanaly\EmailovaSablona;
 
 use Gamecon\Kanaly\EmailovaSablona\Exceptions\NeznamaEmailovaSablona;
 use Gamecon\Kanaly\GcMail;
+use Gamecon\Stat;
+use Gamecon\Uzivatel\UpominaniDluzniku;
 
 /**
  * All e-mails that come from templates and the variables each one can take; subject and text are in the table `emailova_sablona`.
@@ -415,6 +417,7 @@ class EmailoveSablonyKatalog
                         volitelna: true,
                     ),
                     self::koncovka(vPredmetu: false, volitelna: $ucast !== 'jen_prihlasen'),
+                    self::platbaZeZahranici(),
                 ];
                 if ($ucast === 'nedorazil_drive') {
                     $promenne[] = new EmailovaPromenna(
@@ -824,6 +827,18 @@ class EmailoveSablonyKatalog
             ukazka: 'a',
             vPredmetu: $vPredmetu,
             volitelna: $volitelna,
+        );
+    }
+
+    /**
+     * Upomínky: upozornění na poplatek za koruny ze zahraničního účtu, viz UpominaniDluzniku::dejUpozorneniNaZahranicniPlatbu().
+     */
+    public static function platbaZeZahranici(): EmailovaPromenna
+    {
+        return new EmailovaPromenna(
+            nazev: 'platba_ze_zahranici',
+            popis: 'jen dlužníkovi, který není z Česka: upozornění, že koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek, a který QR kód použít; Čechovi prázdné. Začíná prázdným řádkem, proto ho piš hned za větu (např. o QR kódu), ne na samostatný řádek',
+            ukazka: UpominaniDluzniku::dejUpozorneniNaZahranicniPlatbu(Stat::SK),
         );
     }
 

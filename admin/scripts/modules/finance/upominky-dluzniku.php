@@ -225,6 +225,7 @@ if ($idNahledu) {
         $dluznik->uzivatel->koncovkaDlePohlavi(),
         (string)$dluznik->uzivatel->jmenoNick(),
         $rocnik,
+        $dluznik->uzivatel->stat(),
     ), ENT_QUOTES));
     // QR kódy rovnou jako data URI, ať je v náhledu vidět i to, co reálně
     // odejde v příloze, a ne jen její název.
@@ -384,6 +385,7 @@ foreach ($dluznici as $dluznik) {
             $dluznik->uzivatel->koncovkaDlePohlavi(),
             (string)$dluznik->uzivatel->jmenoNick(),
             $rocnik,
+            $dluznik->uzivatel->stat(),
         ), ENT_QUOTES),
         'zpravaTyden'        => htmlspecialchars($upominaniDluzniku->dejEmailZpravu(
             TypUpominky::TYDEN,
@@ -394,6 +396,7 @@ foreach ($dluznici as $dluznik) {
             $dluznik->uzivatel->koncovkaDlePohlavi(),
             (string)$dluznik->uzivatel->jmenoNick(),
             $rocnik,
+            $dluznik->uzivatel->stat(),
         ), ENT_QUOTES),
         // Bez vyplněného znění se vlastní varianta nedá vyrobit, takže se
         // nepředgeneruje a modál na ni ani nepustí.
@@ -407,6 +410,7 @@ foreach ($dluznici as $dluznik) {
                 $dluznik->uzivatel->koncovkaDlePohlavi(),
                 (string)$dluznik->uzivatel->jmenoNick(),
                 $rocnik,
+                $dluznik->uzivatel->stat(),
             ), ENT_QUOTES)
             : '',
         'predmetRucni'       => htmlspecialchars($upominaniDluzniku->dejEmailPredmet(

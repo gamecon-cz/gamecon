@@ -6,6 +6,7 @@ namespace Gamecon\Uzivatel;
 
 use Gamecon\Kanaly\EmailovaSablona\EmailovaPromenna;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaDefinice;
+use Gamecon\Kanaly\EmailovaSablona\EmailoveSablonyKatalog;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Kanaly\GcMail;
 use Gamecon\Uzivatel\Dto\VlastniZneniUpominky;
@@ -48,6 +49,7 @@ class UpominkaVlastniZneni
                     popis: 'koncovka podle pohlaví příjemce: u ženy „a“, jinak nic (např. „dostal%a%“)',
                     ukazka: 'a',
                 ),
+                EmailoveSablonyKatalog::platbaZeZahranici(),
             ],
         );
     }

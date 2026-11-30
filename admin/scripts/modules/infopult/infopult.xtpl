@@ -620,7 +620,6 @@
             <li>účet v jiné zemi EU / SEPA → QR <strong>SEPA</strong> (eura),</li>
             <li>chce platit v korunách a má český účet → QR <strong>CZ</strong> (Kč).</li>
           </ul>
-          Když si účastník není jistý, ať platí v eurech.
           Koruny ze zahraničního účtu nejsou platba SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek.
         </div>
         <!-- end:varovaniZahranici -->

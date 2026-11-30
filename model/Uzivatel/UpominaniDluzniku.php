@@ -33,6 +33,13 @@ class UpominaniDluzniku
 
     private const SKUPINA_UPOMINANI = 'upominani-dluzniku';
 
+    /**
+     * Názvy příloh říkají, v jaké měně QR kód je; upozornění na zahraniční platbu se na ně odkazuje.
+     */
+    public const string PRILOHA_QR_CZ   = 'qr-platba-cz-kc.png';
+    public const string PRILOHA_QR_SK   = 'qr-platba-sk-eura.png';
+    public const string PRILOHA_QR_SEPA = 'qr-platba-sepa-eura.png';
+
     private readonly EmailoveSablony $emailoveSablony;
     private readonly EmailovaSablonaVykreslovac $vykreslovac;
 
@@ -78,6 +85,7 @@ class UpominaniDluzniku
                 $uzivatel->koncovkaDlePohlavi(),
                 (string) $uzivatel->jmenoNick(),
                 $rocnik,
+                $uzivatel->stat(),
             ));
 
         $docasneQrSoubory = [];
@@ -504,12 +512,14 @@ SQL,
         string      $koncovkaDlePohlavi,
         string      $jmenoNick,
         int         $rocnik,
+        ?string     $kodStatu,
     ): string {
         $promenne = [
-            'jmeno' => $jmenoNick,
-            'vs'    => $variabilniSymbol,
-            'dluh'  => Finance::formatujCastku($dluh),
-            'a'     => $koncovkaDlePohlavi,
+            'jmeno'               => $jmenoNick,
+            'vs'                  => $variabilniSymbol,
+            'dluh'                => Finance::formatujCastku($dluh),
+            'a'                   => $koncovkaDlePohlavi,
+            'platba_ze_zahranici' => self::dejUpozorneniNaZahranicniPlatbu($kodStatu),
         ];
 
         if ($typUpominky->maVlastniZneni()) {
@@ -559,18 +569,50 @@ SQL,
         };
     }
 
+    /**
+     * Upozornění pro dlužníka, který není z Česka: koruny ze zahraničního účtu nejdou přes SEPA, odejdou jako
+     * zahraniční platba a banka si za jejich přijetí strhne poplatek. Čechovi prázdné. Začíná prázdným řádkem,
+     * šablona ho proto má hned za větou o QR kódu, a když je prázdné, nezůstane po něm v e-mailu mezera.
+     */
+    public static function dejUpozorneniNaZahranicniPlatbu(?string $kodStatu): string
+    {
+        if (Finance::dejVychoziTypQrPlatbyProStat($kodStatu) === 'cz') {
+            return '';
+        }
+
+        return "\n\n"
+            . 'Platíš ze zahraničního účtu? Pozor na poplatek: koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek. '
+            . 'Ze slovenského účtu proto plať v eurech přes QR kód SK (příloha ' . self::PRILOHA_QR_SK . '), '
+            . 'z účtu v jiné zemi EU / SEPA v eurech přes QR kód SEPA (' . self::PRILOHA_QR_SEPA . '), '
+            . 'v korunách (' . self::PRILOHA_QR_CZ . ') jen z českého účtu. '
+            . 'Částku v eurech mají QR kódy v sobě.';
+    }
+
+    /**
+     * Název přílohy => QR kód. Čech dostane jen český QR kód, ostatní všechny tři a jako první ten, který se jim
+     * hodí podle státu.
+     */
     public function dejQrKodyProUpominku(Uzivatel $uzivatel): array
     {
-        return match ($uzivatel->stat()) {
-            Stat::CZ => [
-                'qr-platba-cz.png' => $uzivatel->finance()->dejQrKodProCeskouPlatbu(),
-            ],
-            default => [
-                'qr-platba-cz.png'   => $uzivatel->finance()->dejQrKodProCeskouPlatbu(),
-                'qr-platba-sk.png'   => $uzivatel->finance()->dejQrKodProSlovenskouPlatbu(),
-                'qr-platba-sepa.png' => $uzivatel->finance()->dejQrKodProSepaPlatbu(),
-            ],
+        $finance = $uzivatel->finance();
+        if ($uzivatel->stat() === Stat::CZ) {
+            return [
+                self::PRILOHA_QR_CZ => $finance->dejQrKodProCeskouPlatbu(),
+            ];
+        }
+
+        $prilohy = [
+            self::PRILOHA_QR_CZ   => $finance->dejQrKodProCeskouPlatbu(),
+            self::PRILOHA_QR_SK   => $finance->dejQrKodProSlovenskouPlatbu(),
+            self::PRILOHA_QR_SEPA => $finance->dejQrKodProSepaPlatbu(),
+        ];
+        $vychoziPriloha = match ($finance->dejVychoziTypQrPlatby()) {
+            'sk'    => self::PRILOHA_QR_SK,
+            'sepa'  => self::PRILOHA_QR_SEPA,
+            default => self::PRILOHA_QR_CZ,
         };
+
+        return [$vychoziPriloha => $prilohy[$vychoziPriloha]] + $prilohy;
     }
 
     private function odeslInfoCfo(
