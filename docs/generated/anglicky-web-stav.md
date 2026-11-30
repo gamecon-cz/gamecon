@@ -17,7 +17,7 @@ TL;DR: Stav anglické verze veřejného webu (`/en/…`) a co chybí, aby šla o
   - titulka, menu, patička;
   - stránky linií (`web/moduly/aktivity.php`): výpis, přihlašovátko, hlavička s vedoucím linie, lišta filtrů (karty / seznam, minulé ročníky), archiv přednášek;
   - celý program v Preactu: legenda a filtry, štítky, názvy linií a tagů, přihlašovátko, náhled aktivity s cenou, okna odhlášení a týmu;
-  - účet: registrace (i adresa v cizině, volnější pravidla pro ulici a PSČ v `Uzivatel::registrujUprav()`), nastavení (kromě sekce medailonku z `main`, TODO 17), přihlášení i QR kódem, obnova hesla;
+  - účet: registrace (i adresa v cizině, volnější pravidla pro ulici a PSČ v `Uzivatel::registrujUprav()`), nastavení včetně sekce medailonku, přihlášení i QR kódem, obnova hesla;
   - přepínač jazyka drobně nahoře před přezdívkou (nepřihlášenému před „přihlásit“), viz [jazyk-webu](jazyk-webu.md);
   - přihláška na GameCon (`/prihlaska`) kromě e-shopu, který je v ní česky v `lang="cs"`;
   - přehled financí (`/finance`): částky v CZK i EUR, pokyny k platbě, QR kódy; názvy aktivit, předmětů a poznámky k platbám jsou data a zůstávají česky.
@@ -27,7 +27,7 @@ TL;DR: Stav anglické verze veřejného webu (`/en/…`) a co chybí, aby šla o
   - překlady přidávají migrace `migrace/2026-11-20-*`, mění jen `*_en` a párují podle českého klíče (`url_stranky`, `nazev`, `sekce`), ne podle id.
 - **Jazyk aktivity** (`akce_seznam.jazyk`: `cs`, `en`, `cs-en`, `nezavisla`; `model/Aktivita/JazykAktivity.php`): pole „Jazyk“ v editoru aktivity (`model/Aktivita/templates/editor-aktivity.xtpl:368`), sloupec v importu a exportu (`ActivitiesImportSqlColumn::JAZYK`, `ExportAktivitSloupce::JAZYK`), ruční filtr `?jazykAktivity=` a štítky `EN` / `CZ/EN` / tichý `CZ` v programu.
 - **Vyhledávače:** `hreflang` a anglickou kanonickou adresu mají jen stránky prohlášené za přeložené (`Modul::setObsahPrelozeny()`), ostatní pod `/en/` odkazují kanonicky na českou verzi.
-- **Typografie podle jazyka textu** ([Trello 1137](https://trello.com/c/Jxi4xST1)): anglický obsah stránek (`obsah_en`) a popisy aktivit s `jazyk = 'en'` mají anglické uvozovky `“…”`, i v živém náhledu editoru textů v adminu; ostatní české `„…“`. Zbývají medailonky (TODO 16).
+- **Typografie podle jazyka textu** ([Trello 1137](https://trello.com/c/Jxi4xST1)): anglický obsah stránek (`obsah_en`) a popisy aktivit s `jazyk = 'en'` mají anglické uvozovky `“…”`, i v živém náhledu editoru textů v adminu; ostatní české `„…“`. Medailonky mají uvozovky podle jazyka zobrazeného textu (TODO 16).
 - **Terminologie je rozhodnutá** (viz [Rozhodnutí](#rozhodnutí)). **Všechny překlady ale psala AI a žádný člověk je neprošel.**
 
 ## Ověření proti kartě Trello 563
@@ -43,7 +43,7 @@ Postřehy z komentářů:
 
 | Požadavek | Stav | Poznámka |
 |---|---|---|
-| Anglická verze stránek | částečně | Rozhraní, účet, program, finance a 25 stránek ano. E-shop přihlášky, e-maily, pravidla turnajů, anotace aktivit a funkce přidané do `main` po 21. 11. česky (TODO 5, 9, 10, 12, 17). |
+| Anglická verze stránek | částečně | Rozhraní, účet, program, finance, 25 stránek, medailonky a e-maily účastníkům ano. E-shop přihlášky, pravidla turnajů, anotace aktivit a část funkcí přidaných do `main` po 21. 11. česky (TODO 5, 10, 12, 17). |
 | Hotovo do Vánoc | zatím ne | Vše jen v PR #1403, ne v `main` (TODO 8). |
 | Test mezi Vánoci a Novým rokem | čeká | Na preview už jde (za basic auth), na betě až po sloučení. |
 | Připraveno na lákání od ledna | částečně | Chybí výchozí filtr a data jazyka (TODO 1–3) a lidská kontrola překladů (TODO 6). |
@@ -77,7 +77,7 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
   - `/en/program`: výchozí `jazykAktivity` v `PROGRAM_VYCHOZI_NASTAVENI` (`Program::gameconKonstanty()`, `model/Aktivita/Program.php:124`, klíč = query parametr Preactu) jen pod angličtinou; angličtina + CZ/EN + jazykově nezávislé (`jazykyFiltruAktivity()`, `ui/src/utils/jazykAktivity.ts:54`), viditelné „Show all activities“;
   - filtr jazyka na stránkách linií (`ui/src/pages/aktivityFiltr/filtr.ts`); PHP dnes jazyk karty jen vypisuje jako štítek (`web/moduly/aktivity.php`, `jazykTextu`), filtr ho potřebuje v datech karty;
   - odkaz z titulky (`web/sablony/blackarrow/titulka.xtpl`) na program pro anglicky mluvící.
-- [ ] **4. Rozhodnout anglické anotace** (malé · tým): ano / ne, pro které aktivity (jen `en` a `cs-en`?), kdo je píše, kdo dělá korekturu, termín pro sekce.
+- [ ] **4. Rozhodnout anglické anotace** (malé · tým): ano / ne, pro které aktivity (jen `en` a `cs-en`?), kdo je píše, kdo dělá korekturu, termín pro sekce. Nástroj Korektury textů už anglické a smíšené texty opravuje v jejich jazyce a nepřekládá je (atribut `jazyk` u bloku, [korektury-textu-aktivit](korektury-textu-aktivit.md)).
 - [ ] **5. Anglické anotace aktivit** (velké · vývoj). Po bodu 4.
   - sloupce `nazev_akce_en`, `popis_kratky_en`, `popis_en` v `akce_seznam` (dnes žádné `*_en`);
   - editor (`editor-aktivity.xtpl`), import a export (`ActivitiesImportSqlColumn`, `ExportAktivitSloupce`, Google Sheets v `admin/scripts/modules/aktivity/_GoogleSheets`), kopírování do instancí (`Aktivita::instancuj()`);
@@ -93,7 +93,8 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
 
 ### B. Před otevřením registrací (2026 to bylo 13. 5., `REG_GC_OD`; termín 2027 `(nejisté)`)
 
-- [ ] **9. E-maily anglicky** (velké · vývoj + obsah). `emailova_sablona` má klíč jen `kod`, jazyk přidat do klíče; 37 šablon přeložit; e-maily mimo šablony viz [emailove-sablony](emailove-sablony.md). Jazyk příjemce je `uzivatele_hodnoty.jazyk`: všech 6137 účtů má `cs`, nový účet dostane jazyk registrace.
+- [x] **9. E-maily anglicky** (větev `dvojjazycny-web-emaily` nad PR #1403, 30. 11.). `emailova_sablona` má klíč `(kod, jazyk)`, anglicky je 20 šablon pro účastníky a vypravěče (migrace `…120100`, psala AI, čeká na kontrolu člověkem); e-maily týmu, CFO, šéfům sekcí a na info@ zůstávají česky. Jazyk vybírá `EmailoveSablony` podle účtu příjemce (`uzivatele_hodnoty.jazyk`, všech 6137 účtů má `cs`, nový účet dostane jazyk registrace), bez anglického znění česky; data, částky, odkazy a slova skládaná v kódu jsou v jazyce e-mailu (`HodnotyEmailuVJazyce`). Pravidla v [emailove-sablony](emailove-sablony.md).
+  - zbývá: vlastní znění upomínky (`upominka_vlastni`) je jeden český text na ročník; anglické ukázky hodnot v náhledu editoru; obnova hesla jde v jazyce účtu, ne stránky (rozhodne tým).
 - [ ] **10. E-shop v přihlášce na GameCon** (velké · vývoj). Předměty, ubytování, jídlo, vstupné: `model/Shop/templates/shop-*.xtpl`, texty v `Shop` a `ShopUbytovani`, `web/soubory/blackarrow/shop/*.js`, povinné údaje pro ubytování.
   - názvy předmětů jsou i logika (`'Spacák'`, `Shop::bezDne()`, `LIKE 'Snídaně%'`), proto `nazev_en` nejlépe až v novém e-shopu ([PR #1467](https://github.com/gamecon-cz/gamecon/pull/1467));
   - ubytovací blok se dnes záměrně vykresluje česky (`AktualniJazyk::provedVJazyce()` v `ShopUbytovani`); po překladu e-shopu zmizí z přihlášky `jazykEshopu`.
@@ -110,12 +111,13 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
   - sitemapa nemá žádnou `/en/` adresu (`model/Web/CestyKSitemape.php`).
 - [ ] **15. Fotogalerie linií** (malé · vývoj): upozornit v editoru, že anglická kopie zastará, nebo anglickou verzi skládat za běhu z české (nahradit tři texty).
 - [x] **16. Anglické uvozovky v anglických textech** ([Trello 1137](https://trello.com/c/Jxi4xST1), 26. 11.). `Smartyp` v `main` měnil každé `"` na `„“` a i správné `“…”` přepsal na české. Hotovo: `stranky.obsah_en` (jazyk obsahu v `Stranka::html()`), náhled v adminu i živý náhled editoru textů (`data-editor-textu-jazyk`, POST `jazyk` v `EditorTextuPozadavek`) a popisy aktivit s `jazyk = 'en'` (`JazykAktivity::getJazykTextu()`, `cs-en` je smíšený text a zůstává česky). Projeví se až s daty jazyka (TODO 2). Po sloučení PR jde kartu 1137 zavřít s odkazem na PR.
-  - zbývá: medailonky (`model/Uzivatel/Medailonek.php`) jazyk nemají a zahraniční vypravěč píše anglicky: pole s jazykem, nebo smířit se s českými uvozovkami (rozhodne tým); okrajově novinky a anotace v archivu přednášek.
+  - medailonky mají vlastní anglický text (`medailonky.o_sobe_en`, 30. 11.), uvozovky podle jazyka zobrazeného textu, viz [medailonky-vypravecu](medailonky-vypravecu.md);
+  - zbývá: okrajově novinky a anotace v archivu přednášek.
 - [ ] **17. Co přibylo v `main` a pod `/en/` je česky** (střední · vývoj, po rebasu 26. 11.). Anglicky už jsou odkazy půjčovny v menu („Costume rental“, „My costumes“), kostým v programu (náhled i buňka tabulky), tlačítko „Free places“, titulek `/en/program/vsechny-dny` a odkaz „přihlásit“ s upozorněním na věk. Česky zůstává:
-  - katalog půjčovny kostýmů `/kostymy` a „Moje kostýmy“ (`web/moduly/kostymy.php`, `web/sablony/blackarrow/kostymy.xtpl`), e-maily půjčovny;
+  - katalog půjčovny kostýmů `/kostymy` a „Moje kostýmy“ (`web/moduly/kostymy.php`, `web/sablony/blackarrow/kostymy.xtpl`); e-maily půjčovny jsou anglicky (TODO 9);
   - upozornění na věk před přihlášením a vstupem do týmu: okno v programu (`UpozorneniNaVekModal.tsx`, tlačítka „Přihlásit“ / „Zpět“), text z `Aktivita::getUpozorneniNaVek()` (nadpis, upozornění a kontakt v okně na stránkách linií); věta o šéfovi sekce skládá českou sekci (`KontaktSefaLinie::getKdo()`), anglicky jen obecně;
-  - sekce medailonku v nastavení účtu (`model/Uzivatel/MedailonekVNastaveni.php`, `medailonek-v-nastaveni.xtpl`);
-  - stránky, které chyběly už dřív: seznam vypravěčů `/vypraveci`, 404 (`nenalezeno`), „musíte se přihlásit“ (`neprihlasen`), slevový poukaz (`poukaz`), odhlášení z e-mailů (`odhlas-z-mailu`); nepřeložený modul na rozdíl od stránky z CMS nemá poznámku „jen česky“;
+  - hlášky chyb při nahrání fotky do medailonku (`NahravaniObrazku`) a popisky widgetů `dnd-pj` / `drd-pj`; sekce medailonku v nastavení a `/vypraveci` jsou přeložené (30. 11.);
+  - stránky, které chyběly už dřív: 404 (`nenalezeno`), „musíte se přihlásit“ (`neprihlasen`), slevový poukaz (`poukaz`), odhlášení z e-mailů (`odhlas-z-mailu`); nepřeložený modul na rozdíl od stránky z CMS nemá poznámku „jen česky“;
   - nápověda zámku týmu „Kapitánovi týmu zbývá …“ v přihlašovátku programu;
   - souhlas rodičů pro účastníky pod 15 let je jen české PDF (`souhlas_rodicu_{rocnik}.pdf`, obsah, ne kód).
 
@@ -128,7 +130,7 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
 - **Štítek „CZ“** u česky vedené aktivity v programu na anglickém webu má být nenápadný: šedý text, ne černý rámeček jako `EN`. `(záměr)`
 - **Nepřejmenovávat kód kvůli angličtině.** Tým je český, metody a identifikátory zůstávají, jak jsou, i když porušují pravidlo `get…`/`is…`. `(záměr)`
 - **Netvrdit, že je GameCon pro všechny věky.** V angličtině je vynechané „bez ohledu na věk“, česky to zůstalo. `(záměr)`
-- **Koruny anglicky jako „CZK 1,234.50“** (kód měny před částkou, anglický zápis čísla), eura „€41.32“, stejně jako „CZK 2,500“ v anglických stránkách z CMS. Česky beze změny („1 234,50 Kč“). E-maily a admin mají částky česky vždy.
+- **Koruny anglicky jako „CZK 1,234.50“** (kód měny před částkou, anglický zápis čísla), eura „€41.32“, stejně jako „CZK 2,500“ v anglických stránkách z CMS. Česky beze změny („1 234,50 Kč“). Admin má částky česky vždy, e-mail v jazyce e-mailu.
 - **Nepřeložený obsah** se pod `/en/` ukazuje česky s poznámkou (`stranka.jen_cesky`).
 - **Fotogalerie linií** mají anglický obsah jako kopii české verze (migrace `…124420`), aby tlačítko „Photo gallery“ bylo anglicky. Kdo galerii mění, musí změnit i pole „Obsah anglicky“; jinak anglická verze zastará a nic na to neupozorní (TODO 15).
 
