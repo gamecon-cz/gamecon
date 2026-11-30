@@ -11,6 +11,7 @@ use Gamecon\Aktivita\TypAktivity;
 use Gamecon\ArchivPrednasek\ArchivPrednasekStranka;
 use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Jazyk\AktualniJazyk;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\KategorieTagu;
 use Gamecon\Uzivatel\Medailonek;
 
@@ -27,9 +28,12 @@ $this->pridejJsSoubor(__DIR__ . '/../soubory/blackarrow/_spolecne/zachovej-scrol
 
 $typ = $this->param('typ');
 // Stránka linie je přeložená, když má anglický úvod (stránka z CMS). Rozhraní výpisu je přeložené vždy a názvy
-// a popisy aktivit mají vlastní `lang` podle jazyka aktivity. Medailonek vypravěče (/<id>) přeložený není.
+// a popisy aktivit mají vlastní `lang` podle jazyka aktivity. Medailonek vypravěče (/<id>) je přeložený, když má
+// vypravěč text o sobě anglicky (jako stránka z CMS s `obsah_en`), text v jiném jazyce má vlastní `lang`.
 if ($typ) {
     $this->setObsahPrelozeny($typ->getStrankaO()?->isPrelozena() ?? false);
+} elseif (!empty($org)) {
+    $this->setObsahPrelozeny($org->getTextOSobe()?->maText(Jazyk::ANGLICTINA) ?? false);
 }
 
 // zpracování POST požadavků
@@ -288,10 +292,13 @@ $pripojkaRocniku = $minulyRocnik
 if (!empty($org)) {
     /** @var Uzivatel $org */
     $this->info()->nazev($org->jmenoNaWebu() . $pripojkaRocniku);
+    $textOSobe = $org->getTextOSobe();
     $t->assign([
         'jmeno' => htmlspecialchars($org->jmenoNaWebu()),
-        'popis' => $org->oSobe()
+        // v jazyce stránky, jinak v tom druhém (TextOSobe)
+        'popis' => $textOSobe?->getHtmlNaWebu()
             ?: '<p><em>' . htmlspecialchars(t('aktivity.vypravec_bez_popisu')) . '</em></p>',
+        'jazykPopisu' => $textOSobe?->getAtributLang() ?? '',
         'fotka' => $org->fotkaAuto()->kvalita(85)->pokryjOrez(180, 180),
     ]);
     $t->parse('aktivity.hlavickaVypravec');

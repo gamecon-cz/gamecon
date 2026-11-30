@@ -11,7 +11,8 @@ use Gamecon\XTemplate\XTemplate;
  * Fotka uživatele, kterou web ukazuje na stránce vypravěče a ve widgetech vypravěčů (@see \Uzivatel::fotka()):
  * náhled, nahrání a smazání. Formulář je v administraci v Medailoncích i na záložce Uživatel, svou fotku si vypravěč
  * mění i sám v Nastavení na webu (@see \Gamecon\Uzivatel\MedailonekVNastaveni, vlastní šablona nad stejnými poli);
- * kdo ho smí použít, hlídá stránka, která ho ukazuje.
+ * kdo ho smí použít, hlídá stránka, která ho ukazuje. Hlášky jsou z katalogu překladů webu, v adminu tedy česky,
+ * v Nastavení v jazyce stránky.
  */
 final class FotkaUzivatele
 {
@@ -76,16 +77,13 @@ final class FotkaUzivatele
             if ($poNahrani !== null) {
                 $poNahrani();
             }
-            \Chyba::nastav('Fotka je nahraná.', \Chyba::OZNAMENI);
+            \Chyba::nastav(htmlspecialchars(\t('medailonek.fotka.nahrana')), \Chyba::OZNAMENI);
             back($navrat);
         }
         if ($akce === self::AKCE_SMAZAT) {
             if ($this->zWebu && $this->isPouzitaVTextech()) {
                 // hláška služby je pro organizátora (odkaz odstraň, kde je), vypravěč odkaz z textů webu odstranit nemůže
-                \Chyba::nastav(
-                    'Fotku používá text na webu GameConu, smazat ji proto můžou jen organizátoři. Napiš jim prosím.',
-                    \Chyba::CHYBA,
-                );
+                \Chyba::nastav(htmlspecialchars(\t('medailonek.fotka.pouzita_v_textech')), \Chyba::CHYBA);
                 back($navrat);
             }
             $smazana = NahravaniObrazku::sOhlasenimChyby(
@@ -93,10 +91,10 @@ final class FotkaUzivatele
                 $navrat,
             );
             if ($smazana) {
-                \Chyba::nastav('Fotka je smazaná, na webu se ukáže výchozí obrázek.', \Chyba::OZNAMENI);
+                \Chyba::nastav(htmlspecialchars(\t('medailonek.fotka.smazana')), \Chyba::OZNAMENI);
             } else {
                 // dvojí odeslání, nebo smazání v jiné záložce, kde je týž formulář (Medailonky i záložka Uživatel)
-                \Chyba::nastav('Fotka už byla smazaná, na webu se ukazuje výchozí obrázek.', \Chyba::VAROVANI);
+                \Chyba::nastav(htmlspecialchars(\t('medailonek.fotka.uz_smazana')), \Chyba::VAROVANI);
             }
             back($navrat);
         }
@@ -160,6 +158,22 @@ final class FotkaUzivatele
     public function getPopisFormatuAVelikosti(): string
     {
         return $this->getNahravani()->popisFormatuAVelikosti();
+    }
+
+    /**
+     * Popis formátů a velikosti jako @see getPopisFormatuAVelikosti(), jen v jazyce požadavku (Nastavení na webu)
+     */
+    public function getPopisFormatuAVelikostiVJazyce(): string
+    {
+        $nazvy = $this->getNahravani()->getNazvyFormatu();
+        $posledni = (string) array_pop($nazvy);
+
+        return \t('medailonek.fotka.limit', [
+            'formaty'  => $nazvy === []
+                ? $posledni
+                : \t('medailonek.fotka.formaty', ['dalsi' => implode(', ', $nazvy), 'posledni' => $posledni]),
+            'velikost' => NahravaniObrazku::lidskaVelikost($this->getNahravani()->maxVelikostBajtu()),
+        ]);
     }
 
     private function isPouzitaVTextech(): bool

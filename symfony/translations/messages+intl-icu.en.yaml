@@ -536,3 +536,73 @@ finance:
         prevodem_nebo_na_miste: "You can pay by bank transfer or on site."
         zaplaceno: "Everything you have ordered is {zaplaceny}, there is nothing to pay. If you want to buy more activities on site at a discount or without using cash, you can of course transfer money to your GameCon account in advance at any time:"
         zaplaceny: paid in full
+
+# Game Master profile in the account settings (model/Uzivatel/MedailonekVNastaveni.php, medailonek-v-nastaveni.xtpl);
+# the photo messages (fotka.nahrana…) are shared with the admin (Gamecon\Web\FotkaUzivatele), which is Czech
+medailonek:
+    nadpis: Game Master profile
+    uvod: A photo and a few words about you to introduce yourself to players.
+    stranka: Players will find them on your page {adresa}.
+    budouci_stranka: Once you first save them, players will find them on your page {adresa}.
+    ukladani: Your photo appears on the website straight away, your text only after an organiser approves it. The profile is saved separately with the buttons below; unsaved changes to the settings above will be lost.
+    fotka:
+        nadpis: Photo
+        orez: This is how your photo will look on your page; it will be cropped to a square.
+        nema: "{nemas}, so the website shows a default picture instead. Game Masters without a photo are also left out of the DrD and DnD Game Master overviews."
+        nemas: You don’t have a photo yet
+        soubor: Photo file
+        napoveda: "{limit}. A new photo replaces the current one. A square photo of your face looks best."
+        limit: "{formaty}, up to {velikost}"
+        formaty: "{dalsi} or {posledni}"
+        nahrat: Upload photo
+        smazat: Delete photo
+        smazat_potvrzeni: Really delete the photo?
+        alt_tvoje: Your photo
+        alt_vychozi: Default picture instead of a photo
+        nahrana: The photo has been uploaded.
+        smazana: The photo has been deleted; the website will show a default picture.
+        uz_smazana: The photo had already been deleted; the website shows a default picture.
+        pouzita_v_textech: A text on the GameCon website uses this photo, so only organisers can delete it. Please write to them.
+    ceka:
+        nadpis: Waiting for approval.
+        popis: "{pohlavi, select, other {You sent the text on {odeslano, date,d MMMM y}. It will appear on the website once an organiser approves it; until then the original stays there. The organiser may edit it before approving it.}}"
+    schvaleno:
+        nadpis: Approved.
+        kdy: "Approved on {schvaleno, date,d MMMM y}."
+        popis: The text is on the website. If you change it, it will go for approval again.
+    jazyky: Write your text in Czech, in English or in both. The Czech website shows the Czech text and the English website the English one; if one is missing, both show the other.
+    o_sobe_cesky: About you in Czech
+    o_sobe_anglicky: About you in English
+    placeholder: What you play, what you run, how players will recognise you…
+    markdown:
+        napoveda: "The text is written in Markdown: separate paragraphs with a blank line, {tucne}, {kurziva}, a link as {odkaz}."
+        tucne: "**bold**"
+        kurziva: "*italics*"
+        odkaz: "[text](https://…)"
+    odeslat: Submit for approval
+    nahled:
+        nadpis: Preview
+        ceka: This is how the submitted text will look on your page once an organiser approves it.
+        zverejneny: This is how the text looks on your page now.
+        cesky: In Czech
+        anglicky: In English
+    odeslano: Your profile text has been submitted for approval. It will appear on the website once an organiser approves it.
+    prazdny: The text is empty, there is nothing to submit for approval.
+    stejny: The text is the same as on the website, nothing is waiting for approval.
+    chyba:
+        jen_vypravec: Only Game Masters and organisers can edit a Game Master profile.
+        dlouhy: "A profile text can have at most {max} characters."
+        prilis_vnoreny: "The text has quotes or lists nested more than {max} levels deep, please simplify it."
+
+# overview of Game Masters (web/moduly/vypraveci.php, web/sablony/blackarrow/vypraveci.xtpl)
+vypraveci:
+    nazev: Game Masters
+    nazev_sekce: "Game Masters – {sekce}"
+    nadpis: "GameCon {rocnik} Game Masters"
+    uvod: Click a Game Master to see the games and programme they run at GameCon.
+    sekce: Sections
+    vsichni: All
+    o_sobe: In their own words
+    zadni: Nobody here yet, we’re still putting the Game Masters together. Check back later.
+    zadni_v_sekci: "Nobody runs anything in this section yet. Check back later, or have a look at {odkaz}."
+    vsechny_vypravece: all Game Masters

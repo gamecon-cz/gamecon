@@ -542,3 +542,73 @@ finance:
         prevodem_nebo_na_miste: "Zaplatit můžeš převodem nebo na místě."
         zaplaceno: "Všechny tvoje pohledávky jsou {zaplaceny}, není potřeba nic platit. Pokud si ale chceš dokupovat aktivity na místě se slevou nebo bez nutnosti používat hotovost, můžeš si samozřejmě kdykoli převést peníze do zásoby:"
         zaplaceny: v pořádku zaplaceny
+
+# Game Master profile in the account settings (model/Uzivatel/MedailonekVNastaveni.php, medailonek-v-nastaveni.xtpl);
+# the photo messages (fotka.nahrana…) are shared with the admin (Gamecon\Web\FotkaUzivatele), which is Czech
+medailonek:
+    nadpis: Medailonek
+    uvod: Fotka a pár slov o tobě, kterými se představuješ hráčům.
+    stranka: Najdou je na tvé stránce {adresa}.
+    budouci_stranka: Po prvním uložení je najdou na tvé stránce {adresa}.
+    ukladani: Fotka se na webu ukáže hned, text až po schválení organizátorem. Medailonek se ukládá zvlášť tlačítky níž, neuložené změny nastavení výš se přitom zahodí.
+    fotka:
+        nadpis: Fotka
+        orez: Takhle se fotka ukáže na tvé stránce, ořízne se do čtverce.
+        nema: "{nemas}, na webu se místo ní ukazuje výchozí obrázek. Vypravěč bez fotky se navíc nezobrazí v přehledech vypravěčů DrD a DnD."
+        nemas: Fotku zatím nemáš
+        soubor: Soubor s fotkou
+        napoveda: "{limit}. Nová fotka nahradí tu dosavadní. Nejlépe vypadá čtvercová fotka obličeje."
+        limit: "{formaty}, nejvýš {velikost}"
+        formaty: "{dalsi} nebo {posledni}"
+        nahrat: Nahrát fotku
+        smazat: Smazat fotku
+        smazat_potvrzeni: Opravdu smazat fotku?
+        alt_tvoje: Tvoje fotka
+        alt_vychozi: Výchozí obrázek místo fotky
+        nahrana: Fotka je nahraná.
+        smazana: Fotka je smazaná, na webu se ukáže výchozí obrázek.
+        uz_smazana: Fotka už byla smazaná, na webu se ukazuje výchozí obrázek.
+        pouzita_v_textech: Fotku používá text na webu GameConu, smazat ji proto můžou jen organizátoři. Napiš jim prosím.
+    ceka:
+        nadpis: Čeká na schválení.
+        popis: "Text jsi {pohlavi, select, f {poslala} other {poslal}} {odeslano, date,d. M. y}, na webu se ukáže, až ho schválí organizátor; do té doby je tam původní. Organizátor ho může před schválením upravit."
+    schvaleno:
+        nadpis: Schváleno.
+        kdy: "Schváleno {schvaleno, date,d. M. y}."
+        popis: Text je na webu. Když ho změníš, půjde znovu ke schválení.
+    jazyky: Napiš text česky, anglicky, nebo obojí. Český web ukáže český text a anglický web anglický; když jeden chybí, ukážou oba ten druhý.
+    o_sobe_cesky: O sobě česky
+    o_sobe_anglicky: O sobě anglicky
+    placeholder: Co hraješ, co vedeš, čím tě hráči poznají…
+    markdown:
+        napoveda: "Text se píše v Markdownu: odstavce odděl prázdným řádkem, {tucne}, {kurziva}, odkaz jako {odkaz}."
+        tucne: "**tučně**"
+        kurziva: "*kurzívou*"
+        odkaz: "[text](https://…)"
+    odeslat: Poslat ke schválení
+    nahled:
+        nadpis: Náhled
+        ceka: Takhle se odeslaný text ukáže na tvé stránce, až ho organizátor schválí.
+        zverejneny: Takhle je text teď na tvé stránce.
+        cesky: Česky
+        anglicky: Anglicky
+    odeslano: Text medailonku je odeslaný ke schválení. Na webu se ukáže, až ho schválí organizátor.
+    prazdny: Text je prázdný, není co poslat ke schválení.
+    stejny: Text je stejný jako na webu, nic nečeká na schválení.
+    chyba:
+        jen_vypravec: Medailonek si může upravit jen vypravěč nebo organizátor.
+        dlouhy: "Text medailonku může mít nejvýš {max} znaků."
+        prilis_vnoreny: "Text má citace nebo seznamy v sobě víc než {max} úrovní, zjednoduš ho prosím."
+
+# overview of Game Masters (web/moduly/vypraveci.php, web/sablony/blackarrow/vypraveci.xtpl)
+vypraveci:
+    nazev: Vypravěči
+    nazev_sekce: "Vypravěči – {sekce}"
+    nadpis: "Vypravěči GameConu {rocnik}"
+    uvod: Kliknutím na vypravěče uvidíš i hry a program, které na GameConu vede.
+    sekce: Sekce
+    vsichni: Všichni
+    o_sobe: O sobě píše
+    zadni: Tady zatím nikdo není, vypravěče teprve skládáme. Mrkni sem později.
+    zadni_v_sekci: "V téhle sekci zatím nikdo nevede. Mrkni sem později, nebo se podívej na {odkaz}."
+    vsechny_vypravece: všechny vypravěče

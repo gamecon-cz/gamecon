@@ -32,6 +32,7 @@ class MedailonekVNastaveniTest extends AbstractTestWeb
     private const int ID_UCASTNIKA = 9864;
     private const int ID_BRIGADNIKA = 9865;
     private const int ID_VYPRAVECE_V_PRIPRAVE = 9866;
+    private const int ID_ANGLICKEHO_VYPRAVECE = 9867;
     private const int ID_AKTIVITY = 9861;
     private const int ID_AKTIVITY_DRD = 9862;
     private const int ID_TECHNICKE_AKTIVITY = 9863;
@@ -64,7 +65,8 @@ VALUES
     (%3$d, 'test-medailonek-org', 'Test', 'Organizátor', 'test-medailonek-org@example.invalid'),
     (%4$d, 'test-medailonek-ucastnik', 'Test', 'Účastník', 'test-medailonek-ucastnik@example.invalid'),
     (%5$d, 'test-medailonek-brigadnik', 'Test', 'Brigádník', 'test-medailonek-brigadnik@example.invalid'),
-    (%6$d, 'test-medailonek-priprava', 'Test', 'V přípravě', 'test-medailonek-priprava@example.invalid')
+    (%6$d, 'test-medailonek-priprava', 'Test', 'V přípravě', 'test-medailonek-priprava@example.invalid'),
+    (%7$d, 'test-medailonek-anglicky', 'Test', 'Anglický', 'test-medailonek-anglicky@example.invalid')
 SQL,
                 self::ID_VEDOUCIHO,
                 self::ID_PANA_JESKYNE,
@@ -72,6 +74,14 @@ SQL,
                 self::ID_UCASTNIKA,
                 self::ID_BRIGADNIKA,
                 self::ID_VYPRAVECE_V_PRIPRAVE,
+                self::ID_ANGLICKEHO_VYPRAVECE,
+            ),
+            // medailonek už má (stránku /<id> i přístup k sekci), zatím jen česky
+            sprintf(
+                <<<'SQL'
+INSERT INTO medailonky(id_uzivatele, o_sobe, drd) VALUES (%1$d, 'Hraju "hororové" hry.', '')
+SQL,
+                self::ID_ANGLICKEHO_VYPRAVECE,
             ),
             sprintf(
                 <<<'SQL'
@@ -180,7 +190,9 @@ SQL, [
         self::assertStringContainsString('&lt;script&gt;alert(&#039;medailonek&#039;)&lt;/script&gt;', $nastaveni);
         // a pod ním náhled odeslaného textu, jak ho ukáže web
         self::assertStringContainsString('Takhle se odeslaný text ukáže na tvé stránce, až ho organizátor schválí.', $nastaveni);
-        self::assertStringContainsString('<div class="medailonekVNastaveni_nahledTextu stranka_format"><p>Hraju <strong>RPG</strong>.</p>', $nastaveni);
+        self::assertStringContainsString('<div class="medailonekVNastaveni_nahledTextu stranka_format" lang="cs"><p>Hraju <strong>RPG</strong>.</p>', $nastaveni);
+        // anglický text vypravěč nenapsal, náhled je jen jeden
+        self::assertStringNotContainsString('medailonekVNastaveni_nahledTextu stranka_format" lang="en"', $nastaveni);
         self::assertStringNotContainsString("<script>alert('medailonek')", $nastaveni);
         self::assertStringNotContainsString('href="javascript:', $nastaveni);
         self::assertStringNotContainsString('<strong>RPG</strong>', $this->stahniVerejnouStranku('web/' . self::ID_VEDOUCIHO)['telo']);
@@ -228,6 +240,94 @@ SQL, [
         // Pána jeskyně píše jen organizátor
         self::assertMatchesRegularExpression('~<textarea [^>]*name="[^"]*\[o_sobe\][^"]*" data-editor-textu data-editor-textu-od-uzivatele>~', $admin);
         self::assertMatchesRegularExpression('~<textarea [^>]*name="[^"]*\[drd\][^"]*" data-editor-textu>~', $admin);
+    }
+
+    /**
+     * Vypravěč napíše medailonek i anglicky, v sekci pod /en/, která je celá anglicky. Ke schválení jdou oba texty
+     * jedním řádkem, anglický web pak ukáže anglický a český český.
+     *
+     * @test
+     */
+    public function anglickyTextJdeKeSchvaleniSCeskymAAnglickyWebHoUkaze(): void
+    {
+        $relace = $this->prihlas('test-medailonek-anglicky');
+        $nastaveni = $this->stahniVerejnou($relace, $this->cestaWebu() . '/en/registrace');
+        self::assertStringContainsString('Game Master profile', $nastaveni);
+        self::assertStringContainsString('About you in English', $nastaveni);
+        self::assertStringContainsString('name="' . MedailonekVNastaveni::POST_O_SOBE_EN . '"', $nastaveni);
+        // české texty sekce pod /en/ nejsou
+        self::assertStringNotContainsString('Poslat ke schválení', $nastaveni);
+        self::assertStringNotContainsString('O sobě česky', $nastaveni);
+        // zveřejněný český text v náhledu s českými uvozovkami
+        self::assertStringContainsString('lang="cs"><p>Hraju „hororové“ hry.</p>', $nastaveni);
+
+        // formulář z anglické stránky; český text neposlaný zůstane, jak je
+        $odpoved = $this->odesliZNastaveni($relace, [
+            MedailonekVNastaveni::POST_ULOZIT    => 1,
+            MedailonekVNastaveni::POST_O_SOBE_EN => "I play \"horror\" games.\r\n",
+        ], '/en');
+        self::assertSame(303, $odpoved['kod'], $odpoved['telo']);
+        self::assertStringEndsWith('/en/registrace#medailonek', $odpoved['kam']);
+        self::assertSame(
+            [
+                'o_sobe'    => 'Hraju "hororové" hry.',
+                'o_sobe_en' => 'I play "horror" games.',
+                'schvaleno' => null,
+            ],
+            dbOneLine(<<<'SQL'
+SELECT o_sobe, o_sobe_en, schvaleno FROM medailonky_ke_schvaleni WHERE id_uzivatele = $0
+SQL, [
+                0 => self::ID_ANGLICKEHO_VYPRAVECE,
+            ]),
+        );
+        $nastaveni = $this->stahniVerejnou($relace, $this->cestaWebu() . '/en/registrace');
+        self::assertStringContainsString('Your profile text has been submitted for approval.', $nastaveni);
+        self::assertStringContainsString('Waiting for approval.', $nastaveni);
+        // náhled obou textů, každý se svými uvozovkami
+        self::assertStringContainsString('lang="en"><p>I play “horror” games.</p>', $nastaveni);
+        self::assertStringContainsString('lang="cs"><p>Hraju „hororové“ hry.</p>', $nastaveni);
+
+        // organizátor vidí oba texty a anglický před schválením upraví
+        $organizator = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $detail = $this->stahni($organizator, 'aktivity/medailonky?id=' . self::ID_ANGLICKEHO_VYPRAVECE);
+        self::assertStringContainsString('name="' . SchvaleniMedailonku::POST_O_SOBE_EN . '"', $detail);
+        self::assertStringContainsString('I play “horror” games.', $detail);
+        self::assertSame(303, $this->odesli($organizator, 'aktivity/medailonky?id=' . self::ID_ANGLICKEHO_VYPRAVECE, [
+            SchvaleniMedailonku::POST_SCHVALIT  => self::ID_ANGLICKEHO_VYPRAVECE,
+            SchvaleniMedailonku::POST_ODESLANO  => $this->odeslano(self::ID_ANGLICKEHO_VYPRAVECE),
+            SchvaleniMedailonku::POST_O_SOBE    => 'Hraju "hororové" hry.',
+            SchvaleniMedailonku::POST_O_SOBE_EN => 'I run "horror" games.',
+        ]));
+        self::assertSame(
+            [
+                'o_sobe'    => 'Hraju "hororové" hry.',
+                'o_sobe_en' => 'I run "horror" games.',
+            ],
+            dbOneLine(<<<'SQL'
+SELECT o_sobe, o_sobe_en FROM medailonky WHERE id_uzivatele = $0
+SQL, [
+                0 => self::ID_ANGLICKEHO_VYPRAVECE,
+            ]),
+        );
+
+        // formulář Medailonků má anglický text s vyčištěným náhledem a anglickou typografií
+        $formular = $this->stahni($organizator, 'aktivity/medailonky?id=' . self::ID_ANGLICKEHO_VYPRAVECE);
+        self::assertStringContainsString('O sobě anglicky', $formular);
+        self::assertMatchesRegularExpression(
+            '~<textarea [^>]*name="[^"]*\[o_sobe_en\][^"]*" data-editor-textu data-editor-textu-od-uzivatele data-editor-textu-jazyk="en">~',
+            $formular,
+        );
+        self::assertStringContainsString('<p>I run “horror” games.</p>', $formular);
+
+        $anglicky = $this->stahniVerejnouStranku('web/en/' . self::ID_ANGLICKEHO_VYPRAVECE);
+        self::assertSame(200, $anglicky['status']);
+        self::assertStringContainsString('<div lang="en"><p>I run “horror” games.</p>', $anglicky['telo']);
+        self::assertStringNotContainsString('hororové', $anglicky['telo']);
+        // stránka s anglickým textem je přeložená, odkazuje na českou verzi
+        self::assertStringContainsString('<link rel="alternate" hreflang="cs"', $anglicky['telo']);
+        $cesky = $this->stahniVerejnouStranku('web/' . self::ID_ANGLICKEHO_VYPRAVECE);
+        self::assertStringContainsString('<div><p>Hraju „hororové“ hry.</p>', $cesky['telo']);
+        self::assertStringNotContainsString('I run', $cesky['telo']);
     }
 
     /**
@@ -485,12 +585,13 @@ SQL, [
 
     /**
      * @param array<string, mixed> $pole
+     * @param string               $prefixJazyka `/en` pro anglický web
      *
      * @return array{kod: int, kam: string, telo: string}
      */
-    private function odesliZNastaveni(string $relace, array $pole): array
+    private function odesliZNastaveni(string $relace, array $pole, string $prefixJazyka = ''): array
     {
-        $adresa = 'http://localhost' . $this->cestaWebu() . '/registrace';
+        $adresa = 'http://localhost' . $this->cestaWebu() . $prefixJazyka . '/registrace';
         $curl = $this->curlNaAdresu($relace, $adresa);
         curl_setopt($curl, CURLOPT_POST, true);
         // POST bez odkazující stránky z téhož webu web zahodí jako CSRF, viz omezCsrf()

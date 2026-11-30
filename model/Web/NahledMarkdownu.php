@@ -24,9 +24,9 @@ final class NahledMarkdownu
      * Totéž pro text, který si píše uživatel sám (medailonek): jen vyčištěné HTML jako na webu, jinak by se skript
      * z textu spustil organizátorovi, který ho v adminu upravuje
      */
-    public static function zTextuOdUzivatele(string $text): string
+    public static function zTextuOdUzivatele(string $text, ?Jazyk $jazyk = null): string
     {
-        return self::obrazkyNaWebu(BezpecneHtml::zMarkdownuBezKese($text));
+        return self::obrazkyNaWebu(BezpecneHtml::zMarkdownuBezKese($text, $jazyk));
     }
 
     /**

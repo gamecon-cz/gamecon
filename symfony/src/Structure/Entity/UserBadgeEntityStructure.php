@@ -15,6 +15,11 @@ class UserBadgeEntityStructure
     public const oSobe = 'oSobe';
 
     /**
+     * @see UserBadge::$oSobeEn
+     */
+    public const oSobeEn = 'oSobeEn';
+
+    /**
      * @see UserBadge::$drd
      */
     public const drd = 'drd';

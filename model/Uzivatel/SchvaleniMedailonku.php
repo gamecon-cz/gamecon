@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Uzivatel;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Pravo;
-use Gamecon\Web\BezpecneHtml;
 use Gamecon\Web\NahledMarkdownu;
 use Gamecon\XTemplate\XTemplate;
 
@@ -20,6 +20,15 @@ final class SchvaleniMedailonku
     public const string POST_SCHVALIT = 'schvalitMedailonek';
     public const string POST_ODESLANO = 'schvalitMedailonekOdeslano';
     public const string POST_O_SOBE = 'schvalitMedailonekOSobe';
+    public const string POST_O_SOBE_EN = 'schvalitMedailonekOSobeEn';
+
+    /**
+     * Admin je jen česky, popisky jazyků textu proto nejdou z katalogu překladů webu
+     */
+    private const array NAZVY_JAZYKU = [
+        'cs' => 'česky',
+        'en' => 'anglicky',
+    ];
 
     private static bool $stylVypsany = false;
 
@@ -61,18 +70,24 @@ final class SchvaleniMedailonku
         if ($keSchvaleni === null || ! $keSchvaleni->isCekajici()) {
             $this->skonci('Text už je schválený, nebo ho vypravěč stáhl.', \Chyba::VAROVANI, $navrat);
         }
-        $oSobe = $this->textZFormulare(self::POST_O_SOBE);
-        if (mb_strlen($oSobe) > MedailonekVNastaveni::MAX_DELKA_TEXTU) {
-            $this->skonci(
-                sprintf('Text medailonku může mít nejvýš %d znaků.', MedailonekVNastaveni::MAX_DELKA_TEXTU),
-                \Chyba::CHYBA,
-                $navrat,
-            );
+        // pole, které formulář neposlal (otevřený ze starší verze stránky), zůstane, jak ho vypravěč poslal
+        $text = new TextOSobe(
+            $this->textZFormulare(self::POST_O_SOBE) ?? $keSchvaleni->text->cesky,
+            $this->textZFormulare(self::POST_O_SOBE_EN) ?? $keSchvaleni->text->anglicky,
+        );
+        foreach (Jazyk::cases() as $jazyk) {
+            if (mb_strlen($text->getMarkdown($jazyk)) > MedailonekVNastaveni::MAX_DELKA_TEXTU) {
+                $this->skonci(
+                    sprintf('Text medailonku může mít nejvýš %d znaků.', MedailonekVNastaveni::MAX_DELKA_TEXTU),
+                    \Chyba::CHYBA,
+                    $navrat,
+                );
+            }
         }
         try {
             MedailonekKeSchvaleni::schval(
                 $idUzivatele,
-                $oSobe,
+                $text,
                 (string) post(self::POST_ODESLANO),
                 (int) $this->schvalujici->id(),
             );
@@ -83,7 +98,8 @@ final class SchvaleniMedailonku
     }
 
     /**
-     * Blok s textem ke schválení: co je na webu teď, co vypravěč poslal (jde upravit) a jak to bude vypadat.
+     * Blok s textem ke schválení: co je na webu teď, co vypravěč poslal (jde upravit) a jak to bude vypadat, česky
+     * i anglicky. Schvalují se oba texty najednou.
      *
      * @param string $action kam formulář míří, relativně vůči kořeni adminu (`<base href>`)
      */
@@ -100,20 +116,28 @@ final class SchvaleniMedailonku
             'odeslanoCitelne' => $keSchvaleni->odeslano->format('j. n. Y H:i'),
             'maxDelka'        => MedailonekVNastaveni::MAX_DELKA_TEXTU,
         ]);
-        $zverejnenyHtml = (string) $zverejneny?->oSobe();
-        $template->assign([
-            'postText'       => self::POST_O_SOBE,
-            'text'           => htmlspecialchars($keSchvaleni->oSobe),
-            // relativní obrázky `soubory/…` by se v adminu (<base href> adminu) načítaly z adminu
-            'nahled'         => NahledMarkdownu::obrazkyNaWebu(BezpecneHtml::zMarkdownu($keSchvaleni->oSobe)),
-            'zverejnenyHtml' => NahledMarkdownu::obrazkyNaWebu($zverejnenyHtml),
-        ]);
-        $template->parse(trim($zverejnenyHtml) !== ''
-            ? 'schvaleni.zverejneny'
-            : 'schvaleni.nezverejneny');
-        $template->parse(trim($keSchvaleni->oSobe) !== ''
-            ? 'schvaleni.nahled'
-            : 'schvaleni.prazdny');
+        $zverejnenyText = $zverejneny?->getTextOSobe() ?? new TextOSobe('', '');
+        foreach (Jazyk::cases() as $jazyk) {
+            $zverejnenyHtml = $zverejnenyText->getHtml($jazyk);
+            $template->assign([
+                'jazyk'          => $jazyk->value,
+                'nazevJazyka'    => self::NAZVY_JAZYKU[$jazyk->value],
+                'postText'       => self::postTextu($jazyk),
+                'text'           => htmlspecialchars($keSchvaleni->text->getMarkdown($jazyk)),
+                // relativní obrázky `soubory/…` by se v adminu (<base href> adminu) načítaly z adminu
+                'nahled'         => NahledMarkdownu::obrazkyNaWebu($keSchvaleni->text->getHtml($jazyk)),
+                'zverejnenyHtml' => NahledMarkdownu::obrazkyNaWebu($zverejnenyHtml),
+            ]);
+            $template->parse(trim($zverejnenyHtml) !== ''
+                ? 'schvaleni.jazyk.zverejneny'
+                : 'schvaleni.jazyk.nezverejneny');
+            $template->parse(match (true) {
+                $keSchvaleni->text->maText($jazyk) => 'schvaleni.jazyk.nahled',
+                trim($zverejnenyHtml) !== ''       => 'schvaleni.jazyk.prazdny',
+                default                            => 'schvaleni.jazyk.bezTextu',
+            });
+            $template->parse('schvaleni.jazyk');
+        }
         $template->parse('schvaleni');
         $html = $template->text('schvaleni');
         if (! self::$stylVypsany) {
@@ -126,13 +150,24 @@ final class SchvaleniMedailonku
         return $html;
     }
 
-    private function textZFormulare(string $pole): string
+    /**
+     * @return string|null null, když formulář pole neposlal
+     */
+    private function textZFormulare(string $pole): ?string
     {
         $text = post($pole);
 
         return is_string($text)
             ? MedailonekKeSchvaleni::normalizujText($text)
-            : '';
+            : null;
+    }
+
+    private static function postTextu(Jazyk $jazyk): string
+    {
+        return match ($jazyk) {
+            Jazyk::CESTINA    => self::POST_O_SOBE,
+            Jazyk::ANGLICTINA => self::POST_O_SOBE_EN,
+        };
     }
 
     private function skonci(string $zprava, int $typ, ?string $navrat): never

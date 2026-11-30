@@ -29,6 +29,7 @@ use Gamecon\Uzivatel\Medailonek;
 use Gamecon\Uzivatel\Pohlavi;
 use Gamecon\Uzivatel\PrepnutiNaUzivatele;
 use Gamecon\Uzivatel\SqlStruktura\UzivateleHodnotySqlStruktura as Sql;
+use Gamecon\Uzivatel\TextOSobe;
 use Gamecon\Uzivatel\TrvalePrihlaseni;
 use Gamecon\Uzivatel\UserController;
 use Gamecon\Uzivatel\UserRepository;
@@ -1932,13 +1933,21 @@ SQL,
     }
 
     /**
-     * Vrátí medailonek vypravěče
+     * Vrátí medailonek vypravěče: HTML textu o sobě v jazyce stránky, jinak v tom druhém (@see TextOSobe)
      */
     public function oSobe()
     {
         return $this->medailonek()
             ? $this->medailonek()->oSobe()
             : null;
+    }
+
+    /**
+     * Text o sobě česky i anglicky; null, když uživatel medailonek nemá
+     */
+    public function getTextOSobe(): ?TextOSobe
+    {
+        return $this->medailonek()?->getTextOSobe();
     }
 
     /**

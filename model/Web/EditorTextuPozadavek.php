@@ -137,10 +137,12 @@ final class EditorTextuPozadavek
 
         // příznak posílá editor podle pole; požadavek bez naší hlavičky server odmítne, takže ho cizí web
         // organizátorovi podstrčit nemůže
+        $jazyk = Jazyk::tryFrom((string) ($post[self::POST_JAZYK] ?? ''));
+
         return [
             'html' => ($post[self::POST_OD_UZIVATELE] ?? null) === '1'
-                ? NahledMarkdownu::zTextuOdUzivatele($text)
-                : NahledMarkdownu::zTextu($text, Jazyk::tryFrom((string) ($post[self::POST_JAZYK] ?? ''))),
+                ? NahledMarkdownu::zTextuOdUzivatele($text, $jazyk)
+                : NahledMarkdownu::zTextu($text, $jazyk),
         ];
     }
 

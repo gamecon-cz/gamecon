@@ -13,8 +13,9 @@ use Gamecon\Uzivatel\SqlStruktura\MedailonekSqlStruktura as MedailonekSql;
  * Medailonky), ho zveřejní rovnou.
  *
  * Řádek je jeden na uživatele a po schválení zůstane, ať vypravěč v Nastavení vidí, že je text schválený. Nový text
- * ho přepíše a čeká znovu. Jen text „o sobě“; profil Pána jeskyně (`medailonky.drd`) je z Mistrovství v DrD, které
- * skončilo v roce 2025, a upravuje ho jen organizátor v adminu.
+ * ho přepíše a čeká znovu. Jen text „o sobě“, a to oba jazyky najednou (@see TextOSobe): odeslání z Nastavení se
+ * schvaluje celé, i když vypravěč změnil jen jeden z nich. Profil Pána jeskyně (`medailonky.drd`) je z Mistrovství
+ * v DrD, které skončilo v roce 2025, a upravuje ho jen organizátor v adminu.
  */
 final class MedailonekKeSchvaleni
 {
@@ -22,7 +23,7 @@ final class MedailonekKeSchvaleni
 
     private function __construct(
         public readonly int $idUzivatele,
-        public readonly string $oSobe,
+        public readonly TextOSobe $text,
         public readonly \DateTimeImmutable $odeslano,
         public readonly ?\DateTimeImmutable $schvaleno,
     ) {
@@ -31,7 +32,7 @@ final class MedailonekKeSchvaleni
     public static function zUzivatele(int $idUzivatele): ?self
     {
         $radek = dbOneLine(<<<'SQL'
-SELECT id_uzivatele, o_sobe, odeslano, schvaleno FROM medailonky_ke_schvaleni WHERE id_uzivatele = $0
+SELECT id_uzivatele, o_sobe, o_sobe_en, odeslano, schvaleno FROM medailonky_ke_schvaleni WHERE id_uzivatele = $0
 SQL,
             [
                 0 => $idUzivatele,
@@ -49,7 +50,7 @@ SQL,
     public static function cekajici(): array
     {
         $radky = dbFetchAll(<<<'SQL'
-SELECT id_uzivatele, o_sobe, odeslano, schvaleno
+SELECT id_uzivatele, o_sobe, o_sobe_en, odeslano, schvaleno
 FROM medailonky_ke_schvaleni
 WHERE schvaleno IS NULL
 ORDER BY odeslano, id_uzivatele
@@ -92,23 +93,24 @@ SQL,
     }
 
     /**
-     * Pošle text z Nastavení ke schválení. Text stejný jako zveřejněný se neschvaluje a čekání se zruší (vypravěč se
-     * vrátil ke zveřejněnému textu). Stejný text, jaký už čeká, čeká dál od původního času.
+     * Pošle texty z Nastavení ke schválení, oba jazyky najednou. Texty stejné jako zveřejněné se neschvalují a čekání
+     * se zruší (vypravěč se vrátil ke zveřejněným textům). Stejné texty, jaké už čekají, čekají dál od původního času.
      *
      * @return bool jestli teď něco čeká na schválení
      */
-    public static function odesli(int $idUzivatele, string $oSobe): bool
+    public static function odesli(int $idUzivatele, TextOSobe $text): bool
     {
-        // kdo medailonek nemá, má zveřejněný prázdný text
-        $zverejneny = (string) dbOneCol(<<<'SQL'
-SELECT o_sobe FROM medailonky WHERE id_uzivatele = $0
+        // kdo medailonek nemá, má zveřejněné prázdné texty
+        $radekZverejneneho = dbOneLine(<<<'SQL'
+SELECT o_sobe, o_sobe_en FROM medailonky WHERE id_uzivatele = $0
 SQL,
             [
                 0 => $idUzivatele,
             ],
         );
+        $zverejneny = new TextOSobe($radekZverejneneho['o_sobe'] ?? null, $radekZverejneneho['o_sobe_en'] ?? null);
         // zveřejněný text z adminu má konce řádků \r\n, z Nastavení přijde sjednocený
-        if (self::normalizujText($zverejneny) === self::normalizujText($oSobe)) {
+        if ($zverejneny->isStejnyJako($text)) {
             dbQuery(<<<'SQL'
 DELETE FROM medailonky_ke_schvaleni WHERE id_uzivatele = $0 AND schvaleno IS NULL
 SQL,
@@ -122,7 +124,7 @@ SQL,
         $cekajici = self::zUzivatele($idUzivatele);
         // poslaný znovu (dvojklik, odeslání beze změny): nový čas odeslání by organizátorovi, který text má otevřený,
         // schválení odmítl, jako by vypravěč poslal jiný text, a vypravěč by spadl na konec fronty
-        if ($cekajici?->isCekajici() && self::normalizujText($cekajici->oSobe) === self::normalizujText($oSobe)) {
+        if ($cekajici?->isCekajici() && $cekajici->text->isStejnyJako($text)) {
             return true;
         }
         // řádek medailonku (a s ním stránku /<id>) zakládá až text, který opravdu jde ke schválení, ne odeslání
@@ -133,17 +135,19 @@ SQL,
             MedailonekSql::DRD          => '',
         ]);
         dbQuery(<<<'SQL'
-INSERT INTO medailonky_ke_schvaleni (id_uzivatele, o_sobe, odeslano, schvaleno, id_schvalil)
-VALUES ($0, $1, NOW(6), NULL, NULL)
+INSERT INTO medailonky_ke_schvaleni (id_uzivatele, o_sobe, o_sobe_en, odeslano, schvaleno, id_schvalil)
+VALUES ($0, $1, $2, NOW(6), NULL, NULL)
 ON DUPLICATE KEY UPDATE
     o_sobe = VALUES(o_sobe),
+    o_sobe_en = VALUES(o_sobe_en),
     odeslano = VALUES(odeslano),
     schvaleno = NULL,
     id_schvalil = NULL
 SQL,
             [
                 0 => $idUzivatele,
-                1 => $oSobe,
+                1 => self::normalizujText($text->cesky),
+                2 => self::normalizujText($text->anglicky),
             ],
         );
 
@@ -151,14 +155,14 @@ SQL,
     }
 
     /**
-     * Zveřejní text, který čeká na schválení, případně v podobě upravené organizátorem.
+     * Zveřejní texty, které čekají na schválení (oba jazyky), případně v podobě upravené organizátorem.
      *
      * @param string $odeslano kdy vypravěč poslal text, který organizátor viděl (@see getOdeslanoProFormular()):
      *                         kdyby mezitím poslal nový, schválil by se text, který nikdo nečetl
      *
      * @throws MedailonekKeSchvaleniException když text už není ke schválení nebo vypravěč mezitím poslal nový
      */
-    public static function schval(int $idUzivatele, string $oSobe, string $odeslano, int $idSchvalil): void
+    public static function schval(int $idUzivatele, TextOSobe $text, string $odeslano, int $idSchvalil): void
     {
         dbBegin();
         try {
@@ -183,11 +187,12 @@ SQL,
                 );
             }
             dbQuery(<<<'SQL'
-UPDATE medailonky SET o_sobe = $1 WHERE id_uzivatele = $0
+UPDATE medailonky SET o_sobe = $1, o_sobe_en = $2 WHERE id_uzivatele = $0
 SQL,
                 [
                     0 => $idUzivatele,
-                    1 => $oSobe,
+                    1 => self::normalizujText($text->cesky),
+                    2 => self::normalizujText($text->anglicky),
                 ],
             );
             dbCommit();
@@ -226,7 +231,7 @@ SQL,
     {
         return new self(
             (int) $radek['id_uzivatele'],
-            (string) $radek['o_sobe'],
+            new TextOSobe($radek['o_sobe'], $radek['o_sobe_en']),
             new \DateTimeImmutable((string) $radek['odeslano']),
             $radek['schvaleno'] !== null
                 ? new \DateTimeImmutable($radek['schvaleno'])
