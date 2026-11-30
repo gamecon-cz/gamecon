@@ -17,8 +17,10 @@ use Gamecon\Cache\ProgramStaticFileType;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Exceptions\ChybaKolizeAktivit;
+use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
+use Gamecon\Kanaly\EmailovaSablona\HodnotyEmailuVJazyce;
 use Gamecon\Kostymy\PujcovnaKostymu;
 use Gamecon\Pravo;
 use Gamecon\PrednacitaniTrait;
@@ -2484,21 +2486,25 @@ SQL
      */
     private function poslatMailSledujicim(array $pohlaviSVolnymMistem): void
     {
-        $emaily = dbOneArray('
-      SELECT uzivatele_hodnoty.email1_uzivatele
-      FROM akce_prihlaseni_spec
-      JOIN uzivatele_hodnoty ON uzivatele_hodnoty.id_uzivatele = akce_prihlaseni_spec.id_uzivatele
-      WHERE akce_prihlaseni_spec.id_akce = $0
-        AND akce_prihlaseni_spec.id_stavu_prihlaseni = $1
-        AND uzivatele_hodnoty.pohlavi IN ($2)
-    ', [$this->id(), StavPrihlaseni::SLEDUJICI, $pohlaviSVolnymMistem]);
+        $idsSledujicich = dbOneArray(<<<'SQL'
+            SELECT uzivatele_hodnoty.id_uzivatele
+            FROM akce_prihlaseni_spec
+            JOIN uzivatele_hodnoty ON uzivatele_hodnoty.id_uzivatele = akce_prihlaseni_spec.id_uzivatele
+            WHERE akce_prihlaseni_spec.id_akce = $0
+              AND akce_prihlaseni_spec.id_stavu_prihlaseni = $1
+              AND uzivatele_hodnoty.pohlavi IN ($2)
+            SQL, [$this->id(), StavPrihlaseni::SLEDUJICI, $pohlaviSVolnymMistem]);
+        if ($idsSledujicich === []) {
+            return;
+        }
         $sablony = EmailoveSablony::zGlobals();
-        foreach ($emaily as $email) {
+        foreach (Uzivatel::zIds($idsSledujicich) as $sledujici) {
+            $jazyk = $sablony->jazykProUcet(KodEmailoveSablonyEnum::UVOLNENE_MISTO, $sledujici);
             $sablony->vytvorMail(KodEmailoveSablonyEnum::UVOLNENE_MISTO, [
                 'aktivita' => $this->nazev(),
-                'cas'      => $this->denCasSkutecny(),
-            ])
-                ->adresat($email)
+                'cas'      => HodnotyEmailuVJazyce::terminAktivity($this, $jazyk),
+            ], $jazyk)
+                ->adresat($sledujici->mail())
                 ->odeslat();
         }
     }
@@ -4492,19 +4498,30 @@ SQL,
             if ((!$vypravec->jeVypravec() && !$vypravec->jePartner()) || $vypravec->mrtvyMail()) {
                 continue;
             }
+            $jazyk        = $emailoveSablony->jazykProUcet(KodEmailoveSablonyEnum::UZAVRENI_PREZENCE, $vypravec);
             $radkyAktivit = [];
             foreach ($neuzavreneAktivity as $neuzavrenaAktivita) {
                 $url            = $vypravec->mojeAktivityAdminUrl()
                                   . '#' . OnlinePrezenceHtml::nazevProAnchor($neuzavrenaAktivita);
-                $radkyAktivit[] = "<a href='" . htmlspecialchars($url, ENT_QUOTES) . "'>" . htmlspecialchars($neuzavrenaAktivita->nazev(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . "</a> (skončila {$neuzavrenaAktivita->konec()->formatCasNaMinutyStandard()})";
+                $konec          = $neuzavrenaAktivita->konec();
+                $skoncila       = $jazyk === Jazyk::CESTINA
+                    ? "skončila {$konec->formatCasNaMinutyStandard()}"
+                    : 'ended ' . DatumVJazyce::podleFormatuZeSablony($konec, 'FORMAT_CAS_NA_MINUTY_STANDARD', $jazyk);
+                $radkyAktivit[] = "<a href='" . htmlspecialchars($url, ENT_QUOTES) . "'>" . htmlspecialchars($neuzavrenaAktivita->nazev(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . "</a> ($skoncila)";
             }
+            $pocet = count($neuzavreneAktivity);
             $emailoveSablony
                 ->vytvorMail(KodEmailoveSablonyEnum::UZAVRENI_PREZENCE, [
-                    'na_aktivitach' => count($neuzavreneAktivity) === 1
-                        ? 'aktivitě'
-                        : (count($neuzavreneAktivity) . ' aktivitách'),
+                    'na_aktivitach' => match ($jazyk) {
+                        Jazyk::CESTINA    => $pocet === 1
+                            ? 'aktivitě'
+                            : ($pocet . ' aktivitách'),
+                        Jazyk::ANGLICTINA => $pocet === 1
+                            ? 'your activity'
+                            : ($pocet . ' activities'),
+                    },
                     'aktivity'      => implode('<br>', $radkyAktivit),
-                ])
+                ], $jazyk)
                 ->adresat($vypravec->mail())
                 ->odeslat();
         }

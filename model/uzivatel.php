@@ -10,6 +10,7 @@ use Gamecon\Cache\ProgramStaticFileGenerator;
 use Gamecon\Cache\ProgramStaticFileType;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeGamecon;
+use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Jazyk\AktualniJazyk;
 use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
@@ -749,11 +750,16 @@ SQL, [Pravo::PORADANI_AKTIVIT],
             $this->systemoveNastaveni->ted(),
         );
 
-        return (new EmailoveSablony($this->systemoveNastaveni))
+        $sablony = new EmailoveSablony($this->systemoveNastaveni);
+        $jazyk   = $sablony->jazykProUcet(KodEmailoveSablonyEnum::ODHLASENI_Z_GAMECONU, $this);
+
+        return $sablony
             ->vytvorMail(KodEmailoveSablonyEnum::ODHLASENI_Z_GAMECONU, [
                 'a'          => $this->koncovkaDlePohlavi('a'),
-                'dalsi_vlna' => $nejblizsiHromadneOdhlasovaniKdy->formatCasStandard(),
-            ])
+                'dalsi_vlna' => $jazyk === Jazyk::CESTINA
+                    ? $nejblizsiHromadneOdhlasovaniKdy->formatCasStandard()
+                    : (string)DatumVJazyce::podleFormatuZeSablony($nejblizsiHromadneOdhlasovaniKdy, 'FORMAT_ZACATEK_UDALOSTI', $jazyk),
+            ], $jazyk)
             ->adresat($this->mail());
     }
 
@@ -2816,10 +2822,15 @@ SQL,
         $uid = dbInsertId();
         // poslání mailu
         if ($opt['informovat']) {
-            $mail = (new EmailoveSablony($systemoveNastaveni))
+            $sablony = new EmailoveSablony($systemoveNastaveni);
+            $novy    = self::zId($uid);
+            $jazyk   = $novy !== null
+                ? $sablony->jazykProUcet(KodEmailoveSablonyEnum::RYCHLA_REGISTRACE, $novy)
+                : $sablony->jazykBezUctu(KodEmailoveSablonyEnum::RYCHLA_REGISTRACE);
+            $mail    = $sablony
                 ->vytvorMail(KodEmailoveSablonyEnum::RYCHLA_REGISTRACE, [
-                    'odkaz_k_potvrzeni' => URL_WEBU . '/potvrzeni-registrace/' . $rand,
-                ])
+                    'odkaz_k_potvrzeni' => urlWebu('potvrzeni-registrace/' . $rand, $jazyk),
+                ], $jazyk)
                 ->adresat($tab[Sql::EMAIL1_UZIVATELE]);
             if (! $mail->odeslat()) {
                 throw new Exception('Chyba: Email s novým heslem NEBYL odeslán, uživatel má pravděpodobně nastavený neplatný email');
