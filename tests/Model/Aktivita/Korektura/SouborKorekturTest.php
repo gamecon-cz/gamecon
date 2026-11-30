@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Tests\Model\Aktivita\Korektura;
 
+use Gamecon\Aktivita\JazykAktivity;
 use Gamecon\Aktivita\Korektura\DrivejsiTexty;
 use Gamecon\Aktivita\Korektura\KorekturaTextu;
 use Gamecon\Aktivita\Korektura\OdpovedAi;
@@ -40,6 +41,25 @@ TEXT,
             $soubor,
         );
         self::assertStringNotContainsString('<gc-drivejsi rok', $soubor);
+    }
+
+    /**
+     * @test
+     */
+    public function blokAktivityNeseJazykAktivityJenKdyzHoZname(): void
+    {
+        $souborKorektur = new SouborKorektur();
+        $texty = new TextyAktivity('Codenames', 'A word game', 'Description');
+
+        self::assertStringStartsWith(
+            "<gc-aktivita id=\"7\" jazyk=\"cs-en\">\n<gc-nazev>Codenames</gc-nazev>",
+            $souborKorektur->blokAktivity($this->korektura(7, $texty, JazykAktivity::CESKY_I_ANGLICKY), null),
+        );
+        self::assertStringStartsWith(
+            "<gc-aktivita id=\"7\">\n",
+            $souborKorektur->blokAktivity($this->korektura(7, $texty), null),
+            'Smazaná aktivita jazyk nemá',
+        );
     }
 
     /**
@@ -128,8 +148,9 @@ TEXT,
     }
 
     /**
-     * Real texts of activities (markdown, HTML, CRLF, Slovak and English, long descriptions): the file is the one
-     * saved, and an AI that echoes it back finds nothing to change in any of them.
+     * Real texts of activities (markdown, HTML, CRLF, Slovak and English, long descriptions) and two made-up ones run
+     * in English and in both languages: the file is the one saved, and an AI that echoes it back, the language of
+     * each activity included, finds nothing to change in any of them.
      *
      * @test
      */
@@ -144,6 +165,8 @@ TEXT,
             $korektury[] = $this->korektura(
                 (int) $aktivita['id_akce'],
                 new TextyAktivity($aktivita['nazev'], $aktivita['popis_kratky'], $aktivita['popis']),
+                // the database gives the activities from before the English website Czech
+                JazykAktivity::from($aktivita['jazyk'] ?? JazykAktivity::CESKY->value),
             );
         }
 
@@ -165,7 +188,7 @@ TEXT,
         }
     }
 
-    private function korektura(int $idAktivity, TextyAktivity $texty): KorekturaTextu
+    private function korektura(int $idAktivity, TextyAktivity $texty, ?JazykAktivity $jazyk = null): KorekturaTextu
     {
         return new KorekturaTextu(
             id: 1,
@@ -177,6 +200,7 @@ TEXT,
             navrhPopisKratky: null,
             navrhPopis: null,
             zmeny: null,
+            jazyk: $jazyk,
         );
     }
 }

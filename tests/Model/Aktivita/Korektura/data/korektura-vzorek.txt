@@ -1,16 +1,26 @@
 # Korektura textů aktivit GameConu 2022
 
-Jsi zkušený korektor češtiny. Níže jsou texty aktivit GameConu, největšího festivalu nepočítačových her v Česku a na Slovensku. Napsali je pořadatelé aktivit a vyjdou v programu festivalu. Oprav v nich chyby.
+Jsi zkušený korektor češtiny a angličtiny. Níže jsou texty aktivit GameConu, největšího festivalu nepočítačových her v Česku a na Slovensku. Napsali je pořadatelé aktivit a vyjdou v programu festivalu. Oprav v nich chyby.
+
+## Jazyk textů
+
+Texty jsou česky, anglicky (aktivity pro zahraniční hráče, často je psali vypravěči ze zahraničí), nebo kombinují obojí. Každý text, a v kombinovaném textu každou jeho část, oprav v jazyce, ve kterém je napsaný.
+
+- Nikdy nepřekládej a neměň jazyk textu ani jeho části. Anglický text zůstane anglický, český český, výjimečný slovenský slovenský.
+- Atribut jazyk u <gc-aktivita> říká, v jakém jazyce aktivita probíhá: cs česky, en anglicky, cs-en česky i anglicky, nezavisla na jazyce nezáleží. Obvykle je v tom jazyce i text, ale ne vždy, proto jazyk posuď podle textu samotného.
 
 ## Co opravuj
 
 - pravopis, překlepy, interpunkci (hlavně čárky), shodu podmětu s přísudkem, velká písmena
-- typografii: české uvozovky „takto“, pomlčku s mezerami mezi slovy ( – ), tři tečky …, mezeru mezi číslem a jednotkou
+- typografii českého textu: české uvozovky „takto“, pomlčku s mezerami mezi slovy ( – ), tři tečky …, mezeru mezi číslem a jednotkou
+- typografii anglického textu: anglické uvozovky “takto” a ‘takto’, apostrof ’, mezi slovy pomlčku s mezerami ( – ), nebo dlouhou pomlčku bez mezer (—), podle toho, kterou text používá, v celém textu jednotně, tři tečky …
+- v anglickém textu britský pravopis (colour, organise, centre)
 - gramaticky rozbité věty, ale jen nejmenším zásahem, který je spraví
 
 ## Co neměň
 
 - smysl, obsah, styl, tón ani oslovení (tykání a vykání). Texty jsou často záměrně hravé a to je v pořádku.
+- jazyk: anglický text nepočešťuj (žádné české uvozovky ani česká pravidla) a nepřepisuj do americké angličtiny
 - názvy her, světů, postav a herních systémů ani zavedené anglické herní termíny
 - markdown (nadpisy, odrážky, tučné písmo, odkazy), HTML značky jako <p hidden>…</p> i s jejich obsahem a odkazy a adresy, ty nech přesně tak, jak jsou
 - název aktivity, pokud v něm není zjevná chyba
@@ -21,10 +31,10 @@ U některých aktivit je v bloku <gc-drivejsi> verze stejnojmenné aktivity z d�
 
 ## Formát odpovědi
 
-Odpověz jen bloky <gc-aktivita> ve stejném pořadí jako na vstupu, bez dalšího textu okolo.
+Odpověz jen bloky <gc-aktivita> ve stejném pořadí jako na vstupu, bez dalšího textu okolo. U <gc-aktivita> stačí atribut id.
 
 - Pole, ve kterém něco měníš, vrať celé, ne jen opravené místo. Pole beze změny vynech.
-- Do <gc-zmeny> napiš na jeden řádek, co jsi změnil.
+- Do <gc-zmeny> napiš na jeden řádek česky, co jsi změnil, i u anglického textu.
 - Aktivitu bez chyb vrať jako prázdný blok, ať je vidět, že jsi ji zkontroloval.
 - Nevynechej žádnou aktivitu. Když se celá odpověď nevejde, skonči po celém bloku a pokračuj dalším blokem, až tě o to požádám.
 
@@ -36,7 +46,11 @@ Celý opravený popis…
 </gc-popis>
 <gc-zmeny>čárka před „který“, české uvozovky</gc-zmeny>
 </gc-aktivita>
-<gc-aktivita id="124"></gc-aktivita>
+<gc-aktivita id="124">
+<gc-popis-kratky>Celý opravený krátký popis…</gc-popis-kratky>
+<gc-zmeny>anglické uvozovky, překlep „recieve“</gc-zmeny>
+</gc-aktivita>
+<gc-aktivita id="125"></gc-aktivita>
 
 ## Odpověď jako soubor
 
@@ -44,7 +58,7 @@ Odpověď ulož do textového souboru korektura-gamecon-2022-odpoved.txt (kódov
 
 ## Texty ke korektuře
 
-<gc-aktivita id="4046">
+<gc-aktivita id="4046" jazyk="cs">
 <gc-nazev>Dixit</gc-nazev>
 <gc-popis-kratky>Balíček krásných a originálních karet skrývá nesčetná tajemství – čí fantazie nejlépe pronikne kryptickými hádankami? Kdo se při tvorbě nápověd dokáže nejlépe vcítit do ostatních?</gc-popis-kratky>
 <gc-popis>
@@ -57,7 +71,7 @@ Sady karet u stolů mohou obsahovat karty z rozšíření.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4047">
+<gc-aktivita id="4047" jazyk="cs">
 <gc-nazev>Kombo Afrika</gc-nazev>
 <gc-popis-kratky>Dynamická karetní hra z Afriky. Shromažďuj zvířata, používej schopnosti, zapoj paměť a kombinuj!</gc-popis-kratky>
 <gc-popis>
@@ -73,7 +87,7 @@ Shromažďuj zvířata do smeček, používej jejich schopnosti, zapoj paměť a
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6745">
+<gc-aktivita id="6745" jazyk="cs">
 <gc-nazev>#T Klání klanů</gc-nazev>
 <gc-popis-kratky>Skotsko, kdysi dávno – mlha se zvedá nad kopci vysočiny, sluneční paprsky pronikají skrze mraky, náčelníci začínají nábor. Nejlepší může klan může být jen jeden!</gc-popis-kratky>
 <gc-popis>
@@ -89,7 +103,7 @@ Pro první tři máme připravené diplomy. Deskovkové odměny budou vybrány d
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4281">
+<gc-aktivita id="4281" jazyk="cs">
 <gc-nazev>Všechny prezidentovy zombie</gc-nazev>
 <gc-popis-kratky>Pane Prezidente, nerad vyrušuji, ale máme menší problém… na jihu se objevily zombie!</gc-popis-kratky>
 <gc-popis>
@@ -105,7 +119,7 @@ Autoři: Alex Alex Bradley, Mike Mike Beddes
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4129">
+<gc-aktivita id="4129" jazyk="cs">
 <gc-nazev>Jsme maso?</gc-nazev>
 <gc-popis-kratky>Chemické a nukleární zbraně, genetické experimenty, pokusy s viry… Udělali jsme si to sami. Skupina lidí stojí na prahu apokalypsy. Ty jsi jedním z nich. Jakou cenu má tvůj život?</gc-popis-kratky>
 <gc-popis>
@@ -121,7 +135,7 @@ Autoři hry: Martin Mart Janoušek, Vlaďka Maggie Bačová
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4457">
+<gc-aktivita id="4457" jazyk="cs">
 <gc-nazev>Temná ulička</gc-nazev>
 <gc-popis-kratky>Malá vesnice, kde se všichni znají... Nebo snad ne? Každý máme svá tajemství, svá trápení a své sny. Máme své blízké přátele, kterým můžeme věřit... Prozatím.</gc-popis-kratky>
 <gc-popis>
@@ -143,7 +157,7 @@ Autorka hry: Kateřina "Diké" Andrysová
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4057">
+<gc-aktivita id="4057" jazyk="cs">
 <gc-nazev>Duna online: od legendární webové hry k larpu</gc-nazev>
 <gc-popis-kratky>Duna online byla webová hra, která si získala silnou komunitu. Jedinečná příležitost potkat se s jejím tvůrcem, zavzpomínat na její počátky a také zjistit, jak se dál vyvinula.</gc-popis-kratky>
 <gc-popis>
@@ -153,7 +167,7 @@ Když mi bylo 15, učil jsem se programovat, zároveň četl Franka Herberta a n
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4398">
+<gc-aktivita id="4398" jazyk="cs">
 <gc-nazev>Křest pravidel Jeskyně a draci</gc-nazev>
 <gc-popis-kratky>Chcete pokřtít snad již druhé, ještě lepší vydání Jeskyní a draků? Zúčastněte se přátelské sešlosti, potkejte tvůrce, poslechněte si zajímavosti a pobavte se s ostatními!</gc-popis-kratky>
 <gc-popis>
@@ -165,7 +179,7 @@ V rámci křtu si můžete nechat podepsat své výtisky, zeptat se na cokoliv, 
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4505">
+<gc-aktivita id="4505" jazyk="cs">
 <gc-nazev>Speciální metafyzika Dračího doupě verze 1.6E</gc-nazev>
 <gc-popis-kratky>Společně se budeme zabývat odkazem, který „klasické Dračí doupě“ zanechalo do dnešních dní ohledně pojetí magie, existence sfér, bohů, představ o duši, konfliktu Dobra a Zla apod.</gc-popis-kratky>
 <gc-popis>
@@ -185,7 +199,7 @@ Výstupy z diskuse mohou ovlivnit herní prostředí soutěžních dobrodružstv
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4458">
+<gc-aktivita id="4458" jazyk="cs">
 <gc-nazev>Studna přání</gc-nazev>
 <gc-popis-kratky>Každé místo má svou minulost. Každé místo má svůj příběh, své tajemství. Jaký je příběh místa, kde se sny stávají skutečností? Jaký je příběh Studny přání?</gc-popis-kratky>
 <gc-popis>
@@ -199,7 +213,7 @@ Hra není určena pro hráče, kteří hledají akci, epické scény, boj, magii
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4238">
+<gc-aktivita id="4238" jazyk="cs">
 <gc-nazev>Nemoc v Ozrynu</gc-nazev>
 <gc-popis-kratky>V městě Ozrynu se objevila nakažlivá nemoc způsobující mutace. Nebo to aspoň tvrdí zpráva, která se dostala k církvi. Nadřízení nemeškali a okamžitě vás vyslali hrozbu zastavit.</gc-popis-kratky>
 <gc-popis>
@@ -215,7 +229,7 @@ Postavy jsou připravené včetně společného zázemí a rozdělených rolí v
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4058">
+<gc-aktivita id="4058" jazyk="cs">
 <gc-nazev>Hvězdné Války: Hříchy Povstání</gc-nazev>
 <gc-popis-kratky>Před dávnými časy v předaleké galaxii. Od smrti Císaře uplynulo 5 let. Nová Republika stále bojuje s Impériem, do jehož čela se vrátil Thrawn. Ord Mantell zažívá horké chvilky.</gc-popis-kratky>
 <gc-popis>
@@ -235,7 +249,7 @@ Znalost Hvězdných Válek je velkou výhodou, ale dá se hrát (a užít si) i 
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4426">
+<gc-aktivita id="4426" jazyk="cs">
 <gc-nazev>Kings of War Armada</gc-nazev>
 <gc-popis-kratky>Fantasy bitvy už nejsou jen záležitostí suchozemských krys! Veď svou flotilu k vítězství za pomoci kanonů, po zuby ozbrojených posádek, příznivého větru a občas i magie.</gc-popis-kratky>
 <gc-popis>
@@ -247,7 +261,7 @@ Armada nabízí výběr z loďstev lidí, orků, trpaslíků, vznešených i tem
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4671">
+<gc-aktivita id="4671" jazyk="cs">
 <gc-nazev>Malifaux</gc-nazev>
 <gc-popis-kratky>A prophet and an exorcist, two fanatics confront each other in the outskirts of Malifaux city. Seek your fortune and fame in this fast-paced and brutal  miniature skirmish game.</gc-popis-kratky>
 <gc-popis>
@@ -266,7 +280,7 @@ Malifaux Third Edition ruleset uses a unique action resolving system – flippin
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6395">
+<gc-aktivita id="6395" jazyk="cs">
 <gc-nazev>Battletech</gc-nazev>
 <gc-popis-kratky>Přijď si zahrát BattleTech – válečnou hru, která nepotřebuje hromadu figurek, ale detailně simuluje souboje obřích bitevníků. A stačí jí k tomu jen tužka a dvě kostky!</gc-popis-kratky>
 <gc-popis>
@@ -278,7 +292,7 @@ BattleTech je stolní předlohou videoherního MechWarriora. Taky je to legendá
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4147">
+<gc-aktivita id="4147" jazyk="cs">
 <gc-nazev>Keep Talking and Nobody Explodes</gc-nazev>
 <gc-popis-kratky>Akční společenská hra s jedním počítačem, u kterého se hráči střídají v roli pyrotechnika zneškodňujícího neznámou výbušninu a jeho poradců ve vedlejší místnosti.</gc-popis-kratky>
 <gc-popis>
@@ -289,7 +303,7 @@ Akční společenská hra s jedním počítačem a spoustou zábavy, která vás
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4158">
+<gc-aktivita id="4158" jazyk="cs">
 <gc-nazev>Vodní bitva na planetě Strakoš</gc-nazev>
 <gc-popis-kratky>Prokažte, že váš rod je schopen efektivně těžit koření, úspěšně dobývat pevnosti nepřítele a kontrolovat strategická území.</gc-popis-kratky>
 <gc-popis>
@@ -307,7 +321,7 @@ __Důležité upozornění__: Počítejte s tím, že můžete lehce provlhnout.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6538">
+<gc-aktivita id="6538" jazyk="cs">
 <gc-nazev>Workshop rétoriky</gc-nazev>
 <gc-popis-kratky>V řečnictví se učí schopnosti jako je argumentace, vyprávění, hraní rolí, přesvědčivost, důvěryhodnost, dále třeba slovní zásoba, výplňková slova, gesta, mimika a mnoho dalšího.</gc-popis-kratky>
 <gc-popis>
@@ -322,7 +336,7 @@ __Doneste si blok a propisku!__
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4224">
+<gc-aktivita id="4224" jazyk="cs">
 <gc-nazev>(čt+pá) Modrá stuha pro Britannic</gc-nazev>
 <gc-popis-kratky>V kuloárech pan T. Ismay vyjádřil obavy o zdar plavby. Štědrá
 patronáž pana Ismaye a společnosti OSNC nesmí přijít k úhoně,
@@ -340,7 +354,7 @@ historické plavby.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4219">
+<gc-aktivita id="4219" jazyk="cs">
 <gc-nazev>(čt+pá) Roj</gc-nazev>
 <gc-popis-kratky>„Víte, pane, četl jsem jednu zajímavou knihu o včelách, a…“ začal mladý seržant Watters, ale komisař Barney ho gestem ruky přerušil. Díval se na scenérii před sebou.</gc-popis-kratky>
 <gc-popis>
@@ -372,7 +386,7 @@ Komisaři Barneymu začínalo být úzko. Nebožtíkovy oči ho sledovaly a obě
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4182">
+<gc-aktivita id="4182" jazyk="cs">
 <gc-nazev>Mistrovství v DrD - Čtvrtfinále</gc-nazev>
 <gc-popis-kratky>Svatba Čeňka a Květavy. Příležitost pro mocenský boj mezi rodem Žlebů a královským majestátem. Na jakou stranu se postaví hráči, jakožto zástupci rodu Zajíců? Koho si vyberou za své budoucí spojence?</gc-popis-kratky>
 <gc-popis>
@@ -384,7 +398,7 @@ Mistrovství bude odehráno v systému Dračí Doupě, ver. 1.6 E. Více než na
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6437">
+<gc-aktivita id="6437" jazyk="cs">
 <gc-nazev>Mistrovství v DrD - Čtvrtfinále</gc-nazev>
 <gc-popis-kratky>Dvacet let jste se snažili zapomenout, ale minulost vás dohnala. V tomto případě je to však dobře. Konečně máte příležitost se pomstít…</gc-popis-kratky>
 <gc-popis>
@@ -403,7 +417,7 @@ Poznámka: I letos budou mít hráči __k dispozici předpřipravené postavy__.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4340">
+<gc-aktivita id="4340" jazyk="cs">
 <gc-nazev>Inis</gc-nazev>
 <gc-popis-kratky>Inis je hra, v ktorej je dôležité prekvapenie, nenápadnosť, blafovanie, pochopiť rovnováhu moci, odhad súperov a hlavne vytrvalosť.</gc-popis-kratky>
 <gc-popis>
@@ -417,7 +431,7 @@ Hra je v __češtině__.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4332">
+<gc-aktivita id="4332" jazyk="cs">
 <gc-nazev>Through the Ages</gc-nazev>
 <gc-popis-kratky>Through the ages je celosvětově úspěšná hra od Vlaadi Chvátila. O její kvalitě svědčí i její vítězství v anketě International Gamers Award z roku 2007.</gc-popis-kratky>
 <gc-popis>
@@ -429,7 +443,7 @@ Hra je v __češtině__.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4257">
+<gc-aktivita id="4257" jazyk="cs">
 <gc-nazev>Ankh: Gods of Egypt</gc-nazev>
 <gc-popis-kratky>Závěrečná část velké mytologické trilogie Erica M. Langa (Blood Rage, Rising Sun) z prostředí starého Egypta s nádherně zpracovanými figurkami.</gc-popis-kratky>
 <gc-popis>
@@ -445,7 +459,7 @@ Upozornění: __hra je v angličtině__, nicméně textů není mnoho a všechny
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4392">
+<gc-aktivita id="4392" jazyk="cs">
 <gc-nazev>Koncert Ertha + My Project</gc-nazev>
 <gc-popis-kratky>Tradiční párty! Letos s dvoj-koncertem kapel Ertha a My Project!</gc-popis-kratky>
 <gc-popis>
@@ -457,7 +471,7 @@ Koncert najdeš na zahradě KD Dukla (napravo za Infopultem). Koncert poběží 
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4406">
+<gc-aktivita id="4406" jazyk="cs">
 <gc-nazev>Zahájení GameConu</gc-nazev>
 <gc-popis-kratky>Je horko na padnutí, kam oko dohlédne, je jen písek a nic než písek. Ve vzduchu je slabě cítit vůně skořice. Ale právě tady, uprostřed ničeho, se má konat důležité oznámení.</gc-popis-kratky>
 <gc-popis>
@@ -471,7 +485,7 @@ _Ihned po samotném zahájení následuje „Úvod do [Celohry](https://gamecon.
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6386">
+<gc-aktivita id="6386" jazyk="cs">
 <gc-nazev>Koncert Five Leaf Clover</gc-nazev>
 <gc-popis-kratky>Vaše nejmilovanější kapela se vrací na GameCon! Připrav se na pořádnou nálož irského rocku, protancované boty a propocená trika! Ve 20:30 to vypukne. Letos i s ohnivou show.</gc-popis-kratky>
 <gc-popis>
@@ -483,7 +497,7 @@ __Koncert začne po skončení Improgame – cca 20:30.__ Najdeš  ho __na zahra
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4433">
+<gc-aktivita id="4433" jazyk="cs">
 <gc-nazev>Guess chess</gc-nazev>
 <gc-popis-kratky>Guess Chess je prekvapivým mixom prvkov šachu, pamäti a stratégie. Je
 neuveriteľne jednoduchý a rýchly, no schováva veľa rôznych taktických
@@ -502,7 +516,7 @@ Viac informácií o hre: www.nerogames.sk/guesschess
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="4684">
+<gc-aktivita id="4684" jazyk="cs">
 <gc-nazev>Card Bellum - Betatest</gc-nazev>
 <gc-popis-kratky>Přijď otestovat novou karetní hru, která se obejde bez velkého množství textu, a která trvá jen 10 minut.</gc-popis-kratky>
 <gc-popis>
@@ -516,7 +530,7 @@ CB jako jedná z mála TCG není o textu na kartách, ale jen o symbolech a čí
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="6734">
+<gc-aktivita id="6734" jazyk="cs">
 <gc-nazev>Nesmrtelný Kostěj</gc-nazev>
 <gc-popis-kratky>Ukázka adventure strategie, ve které vše směřuje k jedinému cíli – zničit nesmrtelného Kostěje.</gc-popis-kratky>
 <gc-popis>
@@ -532,7 +546,7 @@ Výuka hry pro 4 hráče s vysvětlováním pravidel zabere asi 2 hodiny. Doporu
 </gc-popis>
 </gc-aktivita>
 
-<gc-aktivita id="7623">
+<gc-aktivita id="7623" jazyk="cs">
 <gc-nazev>D&D/JaD turnaj 1. běh 1. kolo</gc-nazev>
 <gc-popis-kratky>Turnaj v RPG systému DnD 5E a JaD.</gc-popis-kratky>
 <gc-popis>
@@ -540,5 +554,27 @@ Turnajové dobrodružství. Několik týmů, stejný úkol. Kdo se ho zhostí ne
 
 Máte tým a umíte hrát DnD (případně JaD), chcete změřit své síly s dalšímy týmy? Pak je tento turnaj právě pro vás. Zahrajete si dobroružství, které je pro všechny týmy stejné a budete hodnoceni. Dopředu budete vědět, co je vaším cílem, co se od vás očekává a jaké podmínky máte splnit. Jak to uděláte už bude na vás.
 Turnaj se skládá ze tří částí na sebe navazujícího dobrodružství. V každé části vás povede jiný vypravěč.
+</gc-popis>
+</gc-aktivita>
+
+<gc-aktivita id="7701" jazyk="en">
+<gc-nazev>The Lighthouse at Black Rock</gc-nazev>
+<gc-popis-kratky>A one-shot horror mystery for 4 players - no prior experience with the system needed.</gc-popis-kratky>
+<gc-popis>
+The lighthouse keeper hasn't lit the lamp for three nights and the fishermen say the "light" they saw out at sea was not his.
+
+You are a group of villagers sent to find out what happened. Expect investigation, a slowly growing sense of dread and some hard choices. Pregenerated characters are provided, rules are explained at the table.
+
+**Language:** the game is run in English. Basic English is enough, the GM will speak slowly and help with the vocabulary.
+</gc-popis>
+</gc-aktivita>
+
+<gc-aktivita id="7702" jazyk="cs-en">
+<gc-nazev>Carcassonne</gc-nazev>
+<gc-popis-kratky>Turnaj v klasické hře o stavění měst, cest a klášterů. / A tournament in the classic game of building cities, roads and monasteries.</gc-popis-kratky>
+<gc-popis>
+Pravidla vysvětlíme česky i anglicky. Hraje se se základní hrou bez rozšíření, všichni hráči odehrají stejný počet kol.
+
+Rules will be explained in Czech and English. We play the base game without expansions, all players play the same number of rounds.
 </gc-popis>
 </gc-aktivita>

@@ -318,5 +318,27 @@
         "nazev": "D&D\/JaD turnaj 1. běh 1. kolo",
         "popis_kratky": "Turnaj v RPG systému DnD 5E a JaD.",
         "popis": "Turnajové dobrodružství. Několik týmů, stejný úkol. Kdo se ho zhostí nejlépe? Kdo vyřeší záhadu, porazí protivníky a uspěje nejlepším, nejepičtějším způsobem?\r\n\r\nMáte tým a umíte hrát DnD (případně JaD), chcete změřit své síly s dalšímy týmy? Pak je tento turnaj právě pro vás. Zahrajete si dobroružství, které je pro všechny týmy stejné a budete hodnoceni. Dopředu budete vědět, co je vaším cílem, co se od vás očekává a jaké podmínky máte splnit. Jak to uděláte už bude na vás.\r\nTurnaj se skládá ze tří částí na sebe navazujícího dobrodružství. V každé části vás povede jiný vypravěč."
+    },
+    {
+        "id_akce": 7701,
+        "rok": 2026,
+        "typ": 6,
+        "sekce": "RPG",
+        "probehla_korekce": false,
+        "jazyk": "en",
+        "nazev": "The Lighthouse at Black Rock",
+        "popis_kratky": "A one-shot horror mystery for 4 players - no prior experience with the system needed.",
+        "popis": "The lighthouse keeper hasn't lit the lamp for three nights and the fishermen say the \"light\" they saw out at sea was not his.\r\n\r\nYou are a group of villagers sent to find out what happened. Expect investigation, a slowly growing sense of dread and some hard choices. Pregenerated characters are provided, rules are explained at the table.\r\n\r\n**Language:** the game is run in English. Basic English is enough, the GM will speak slowly and help with the vocabulary."
+    },
+    {
+        "id_akce": 7702,
+        "rok": 2026,
+        "typ": 1,
+        "sekce": "turnaje v deskovkách",
+        "probehla_korekce": false,
+        "jazyk": "cs-en",
+        "nazev": "Carcassonne",
+        "popis_kratky": "Turnaj v klasické hře o stavění měst, cest a klášterů. / A tournament in the classic game of building cities, roads and monasteries.",
+        "popis": "Pravidla vysvětlíme česky i anglicky. Hraje se se základní hrou bez rozšíření, všichni hráči odehrají stejný počet kol.\r\n\r\nRules will be explained in Czech and English. We play the base game without expansions, all players play the same number of rounds."
     }
 ]
