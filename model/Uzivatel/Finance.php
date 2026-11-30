@@ -1290,6 +1290,25 @@ SQL;
         };
     }
 
+    /**
+     * Kterou QR platbu (cz, sk, sepa) nabídnout uživateli jako první, podle jeho státu.
+     * Koruny ze slovenské banky nejdou přes SEPA, odcházejí jako zahraniční platba
+     * a banka nám za jejich přijetí strhne poplatek, proto Slovák dostane Pay by Square v eurech.
+     */
+    public function dejVychoziTypQrPlatby(): string
+    {
+        return self::dejVychoziTypQrPlatbyProStat($this->u->stat());
+    }
+
+    public static function dejVychoziTypQrPlatbyProStat(?string $kodStatu): string
+    {
+        return match ($kodStatu) {
+            Stat::CZ => 'cz',
+            Stat::SK => 'sk',
+            default => 'sepa',
+        };
+    }
+
     private function dejCastkuProQrPlatbuVCzk(): float
     {
         return $this->stav() >= 0

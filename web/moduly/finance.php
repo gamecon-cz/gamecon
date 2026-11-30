@@ -2,7 +2,6 @@
 
 use Gamecon\Accounting;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
-use Gamecon\Stat;
 use Gamecon\Uzivatel\Finance;
 
 $this->blackarrowStyl(true);
@@ -40,12 +39,7 @@ $limit     = false;
 
 $a   = $u->koncovkaDlePohlavi();
 $uid = $u->id();
-$statUzivatele = $u->stat();
-$vychoziTypQrPlatby = match ($statUzivatele) {
-    Stat::CZ => 'cz',
-    Stat::SK => 'sk',
-    default => 'sepa',
-};
+$vychoziTypQrPlatby = $u->finance()->dejVychoziTypQrPlatby();
 
 if (!$zaplaceno) {
     $nejblizsiHromadneOdhlasovaniKdy = $systemoveNastaveni->nejblizsiHromadneOdhlasovaniKdy();
@@ -116,6 +110,20 @@ if (!$zaplaceno) {
             background-color: #10111A;
         }
 
+        .payment-methods__varovani {
+            padding: 14px 18px;
+            border: 2px solid #f67f00;
+            border-radius: 16px;
+            background-color: rgba(245, 228, 150, 0.75);
+            color: #10111A;
+            line-height: 1.6;
+        }
+
+        .payment-methods__varovani strong:first-child {
+            display: block;
+            color: #b35c00;
+        }
+
         .payment-method {
             padding: 20px;
             border: 1px solid #ddd;
@@ -180,11 +188,24 @@ if (!$zaplaceno) {
     $jeVychoziCz = $vychoziTypQrPlatby === 'cz';
     $jeVychoziSk = $vychoziTypQrPlatby === 'sk';
     $jeVychoziSepa = $vychoziTypQrPlatby === 'sepa';
+    // Koruny ze zahraničního účtu nejdou přes SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek.
+    $varovaniZahranicniPlatbaHtml = $jeVychoziCz
+        ? ''
+        : <<<'HTML'
+            <div class="payment-methods__varovani" role="alert">
+                <strong>Platíš ze zahraničního účtu? Pozor na poplatek.</strong>
+                Koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek.
+                Ze slovenského účtu plať přes <strong>SK</strong> (v eurech), z jiného zahraničního účtu přes <strong>SEPA</strong> (v eurech),
+                v korunách (<strong>CZ</strong>) jen z českého účtu.
+            </div>
+            HTML;
+    $poznamkaCeskaPlatbaHtml = '<br><small class="poznamka">V korunách plať jen z českého účtu. Ze zahraničního použij SK nebo SEPA v eurech, jinak si banka strhne poplatek.</small>';
     ?>
 
     <?php if (!$zaplaceno): ?>
         <h2 id="placeni">Platba</h2>
         <div class="payment-methods" data-qr-prepinac-plateb="<?= $vychoziTypQrPlatby ?>">
+            <?= $varovaniZahranicniPlatbaHtml ?>
             <div class="payment-methods__switch" aria-label="Výběr QR platby">
                 <button type="button"
                         class="payment-methods__switch-button<?= $jeVychoziCz ? ' is-aktivni' : '' ?>"
@@ -213,6 +234,7 @@ if (!$zaplaceno) {
                         <strong>Číslo účtu:</strong> <?= UCET_CZ ?><br>
                         <strong>Variabilní symbol:</strong> <?= $uid ?><br>
                         <strong>Částka k zaplacení:</strong> <?= $castkaCZ ?>
+                        <?= $poznamkaCeskaPlatbaHtml ?>
                     </div>
                     <?php if ($qrKodProCeskouPlatbu !== null): ?>
                         <div class="payment-method__qr">
@@ -303,6 +325,7 @@ if (!$zaplaceno) {
             můžeš si samozřejmě kdykoli převést peníze do zásoby:
         </p>
         <div class="payment-methods" data-qr-prepinac-plateb="<?= $vychoziTypQrPlatby ?>">
+            <?= $varovaniZahranicniPlatbaHtml ?>
             <div class="payment-methods__switch" aria-label="Výběr QR platby">
                 <button type="button"
                         class="payment-methods__switch-button<?= $jeVychoziCz ? ' is-aktivni' : '' ?>"
@@ -329,7 +352,8 @@ if (!$zaplaceno) {
                 <div class="payment-method__content">
                     <div class="payment-method__details">
                         <strong>Číslo účtu:</strong> <?= UCET_CZ ?><br>
-                        <strong>Variabilní symbol:</strong> <?= $uid ?><br>
+                        <strong>Variabilní symbol:</strong> <?= $uid ?>
+                        <?= $poznamkaCeskaPlatbaHtml ?>
                     </div>
                     <?php if ($qrKodProCeskouPlatbu !== null): ?>
                         <div class="payment-method__qr">
