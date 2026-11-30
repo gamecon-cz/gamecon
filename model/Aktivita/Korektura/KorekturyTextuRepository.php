@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Aktivita\Korektura;
 
 use Gamecon\Ai\PoskytovatelAi;
+use Gamecon\Aktivita\JazykAktivity;
 use Gamecon\Aktivita\Korektura\Exceptions\ExportUzBezi;
 use Gamecon\Aktivita\Korektura\Exceptions\OdesilaniAiUzBezi;
 use Gamecon\Aktivita\Korektura\SqlStruktura\AkceKorekturaSqlStruktura as Sql;
@@ -531,8 +532,10 @@ SQL,
      */
     private function dejPodle(string $podminka, array $parametry): array
     {
+        // the language the activity has now, not at the export: an organizer may have set it since
         $radky = dbFetchAll(<<<SQL
-SELECT *
+SELECT akce_korektura.*,
+    (SELECT akce_seznam.jazyk FROM akce_seznam WHERE akce_seznam.id_akce = akce_korektura.id_akce) AS jazyk_aktivity
 FROM akce_korektura
 WHERE {$podminka}
 SQL,
@@ -555,6 +558,7 @@ SQL,
                 navrhPopis: $radek[Sql::NAVRH_POPIS],
                 zmeny: $radek[Sql::ZMENY],
                 idDavkyAi: $radek[Sql::ID_DAVKY_AI],
+                jazyk: JazykAktivity::tryFrom((string) $radek['jazyk_aktivity']),
             ),
             $radky,
         );
