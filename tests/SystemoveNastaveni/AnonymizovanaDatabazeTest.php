@@ -10,6 +10,7 @@ use Gamecon\SystemoveNastaveni\NastrojeDatabaze;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Gamecon\Tests\Db\AbstractTestDb;
 use Gamecon\Uzivatel\ZpusobZobrazeniNaWebu;
+use Ifsnop\Mysqldump\Mysqldump;
 
 class AnonymizovanaDatabazeTest extends AbstractTestDb
 {
@@ -244,10 +245,7 @@ class AnonymizovanaDatabazeTest extends AbstractTestDb
             $nastrojeDatabaze,
         );
 
-        $connection = dbConnectionAnonymDb();
-        mysqli_query($connection, sprintf('DROP DATABASE IF EXISTS `%s`', self::$anonymniDatabaze));
-        mysqli_query($connection, sprintf('CREATE DATABASE `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci', self::$anonymniDatabaze));
-        mysqli_query($connection, sprintf('USE `%s`', self::$anonymniDatabaze));
+        $connection = $this->pripojeniKPrazdneAnonymniDatabazi();
 
         $anonymizovanaDatabaze->obnov($connection);
 
@@ -396,6 +394,175 @@ class AnonymizovanaDatabazeTest extends AbstractTestDb
         $posazenValues = array_column(mysqli_fetch_all($roleTimesResult, MYSQLI_ASSOC), 'posazen');
         foreach ($posazenValues as $posazen) {
             self::assertSame('1970-01-01 01:01:01', $posazen, 'Časy posazen by měly být anonymizovány');
+        }
+    }
+
+    public function testObnovNenechaDocasnyDump(): void
+    {
+        $predtim = self::docasneDumpy();
+        $nastrojeDatabaze = new NastrojeDatabaze(SystemoveNastaveni::zGlobals());
+
+        $this->anonymizovanaDatabaze($nastrojeDatabaze)->obnov($this->pripojeniKPrazdneAnonymniDatabazi());
+
+        self::assertSame([], array_values(array_diff(self::docasneDumpy(), $predtim)));
+    }
+
+    public function testObnovNenechaDocasnyDumpAniKdyzDumpSelze(): void
+    {
+        $predtim = self::docasneDumpy();
+        $nastrojeDatabaze = $this->createMock(NastrojeDatabaze::class);
+        $nastrojeDatabaze->method('vytvorMysqldumpHlavniDatabaze')->willReturn($this->dumpKteryNedobehne());
+
+        $chyba = null;
+        try {
+            $this->anonymizovanaDatabaze($nastrojeDatabaze)->obnov($this->pripojeniKPrazdneAnonymniDatabazi());
+        } catch (\RuntimeException $zachycena) {
+            $chyba = $zachycena;
+        }
+
+        self::assertSame('Dump nedoběhl', $chyba?->getMessage());
+        self::assertSame([], array_values(array_diff(self::docasneDumpy(), $predtim)));
+    }
+
+    public function testExportNenechaDocasneSoubory(): void
+    {
+        self::zalozDatabaziProExport();
+        $predtim = self::docasneDumpy();
+        $rozepsanePredtim = self::rozepsaneArchivy();
+        $nastrojeDatabaze = new NastrojeDatabaze(SystemoveNastaveni::zGlobals());
+
+        self::sOdlozenymExportem(function () use ($nastrojeDatabaze) {
+            $this->anonymizovanaDatabaze($nastrojeDatabaze)->exportujDoSouboru();
+
+            self::assertFileExists(AnonymizovanaDatabaze::cestaExportu());
+        });
+
+        self::assertSame([], array_values(array_diff(self::docasneDumpy(), $predtim)));
+        self::assertSame([], array_values(array_diff(self::rozepsaneArchivy(), $rozepsanePredtim)));
+    }
+
+    public function testExportNenechaRozepsanyArchivKdyzHoNelzePrejmenovat(): void
+    {
+        self::zalozDatabaziProExport();
+        $rozepsanePredtim = self::rozepsaneArchivy();
+        $nastrojeDatabaze = new NastrojeDatabaze(SystemoveNastaveni::zGlobals());
+
+        self::sOdlozenymExportem(function () use ($nastrojeDatabaze) {
+            // a folder in the export's place makes the final rename fail, after the archive was written
+            mkdir(AnonymizovanaDatabaze::cestaExportu(), 0750, true);
+            set_error_handler(static fn (): bool => true);
+            try {
+                $this->anonymizovanaDatabaze($nastrojeDatabaze)->exportujDoSouboru();
+            } finally {
+                restore_error_handler();
+                rmdir(AnonymizovanaDatabaze::cestaExportu());
+            }
+        });
+
+        self::assertSame([], array_values(array_diff(self::rozepsaneArchivy(), $rozepsanePredtim)));
+    }
+
+    public function testExportNenechaDocasneSouboryAniKdyzDumpSelze(): void
+    {
+        $predtim = self::docasneDumpy();
+        $nastrojeDatabaze = $this->createMock(NastrojeDatabaze::class);
+        $nastrojeDatabaze->method('vytvorMysqldumpAnonymniDatabaze')->willReturn($this->dumpKteryNedobehne());
+
+        $chyba = null;
+        self::sOdlozenymExportem(function () use ($nastrojeDatabaze, &$chyba) {
+            try {
+                $this->anonymizovanaDatabaze($nastrojeDatabaze)->exportujDoSouboru();
+            } catch (\RuntimeException $zachycena) {
+                $chyba = $zachycena;
+            }
+        });
+
+        self::assertSame('Dump nedoběhl', $chyba?->getMessage());
+        self::assertSame([], array_values(array_diff(self::docasneDumpy(), $predtim)));
+    }
+
+    private function anonymizovanaDatabaze(NastrojeDatabaze $nastrojeDatabaze): AnonymizovanaDatabaze
+    {
+        return new AnonymizovanaDatabaze(
+            DB_NAME,
+            self::$anonymniDatabaze,
+            SystemoveNastaveni::zGlobals(),
+            $nastrojeDatabaze,
+        );
+    }
+
+    private function pripojeniKPrazdneAnonymniDatabazi(): \mysqli
+    {
+        $connection = dbConnectionAnonymDb();
+        mysqli_query($connection, sprintf('DROP DATABASE IF EXISTS `%s`', self::$anonymniDatabaze));
+        mysqli_query($connection, sprintf('CREATE DATABASE `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci', self::$anonymniDatabaze));
+        mysqli_query($connection, sprintf('USE `%s`', self::$anonymniDatabaze));
+
+        return $connection;
+    }
+
+    private function dumpKteryNedobehne(): Mysqldump
+    {
+        $mysqldump = $this->createMock(Mysqldump::class);
+        $mysqldump->method('start')->willReturnCallback(static function (string $soubor): void {
+            file_put_contents($soubor, '-- polovina dumpu');
+
+            throw new \RuntimeException('Dump nedoběhl');
+        });
+
+        return $mysqldump;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function docasneDumpy(): array
+    {
+        clearstatcache();
+
+        return glob(sys_get_temp_dir() . '/anonymizovana_databaze_*') ?: [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function rozepsaneArchivy(): array
+    {
+        clearstatcache();
+
+        return glob(AnonymizovanaDatabaze::cestaExportu() . '*.tmp') ?: [];
+    }
+
+    private static function zalozDatabaziProExport(): void
+    {
+        mysqli_query(dbConnectionAnonymDb(), sprintf(
+            <<<'SQL'
+                CREATE DATABASE IF NOT EXISTS `%s`
+                SQL,
+            DB_ANONYM_NAME,
+        ));
+    }
+
+    /**
+     * The export has a fixed path, so a file a developer already has there is put aside and back.
+     * The unique name keeps an interrupted run's copy from being overwritten by the next one.
+     */
+    private static function sOdlozenymExportem(callable $test): void
+    {
+        $cestaExportu = AnonymizovanaDatabaze::cestaExportu();
+        $odlozeny = $cestaExportu . '.pred-testem-' . uniqid('', true);
+        if (is_file($cestaExportu)) {
+            rename($cestaExportu, $odlozeny);
+        }
+        try {
+            $test();
+        } finally {
+            if (is_file($cestaExportu)) {
+                unlink($cestaExportu);
+            }
+            if (is_file($odlozeny)) {
+                rename($odlozeny, $cestaExportu);
+            }
         }
     }
 
