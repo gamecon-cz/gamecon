@@ -269,17 +269,22 @@ SQL,
         \mysqli $dbConnectionAnonymDb,
     ): void {
         $tempFile = tempnam(sys_get_temp_dir(), 'anonymizovana_databaze_');
-        /*
-        * DEFINER vyžaduje SUPER privileges https://stackoverflow.com/questions/44015692/access-denied-you-need-at-least-one-of-the-super-privileges-for-this-operat
-        * ale nás definer nezajímá, tak ho zahodíme
-        */
-        $mysqldump = $this->nastrojeDatabaze->vytvorMysqldumpHlavniDatabaze([
-            'skip-definer' => true,
-        ]);
-        $mysqldump->start($tempFile);
-        NastrojeDatabaze::removeDefiners($tempFile);
+        try {
+            /*
+            * DEFINER vyžaduje SUPER privileges https://stackoverflow.com/questions/44015692/access-denied-you-need-at-least-one-of-the-super-privileges-for-this-operat
+            * ale nás definer nezajímá, tak ho zahodíme
+            */
+            $mysqldump = $this->nastrojeDatabaze->vytvorMysqldumpHlavniDatabaze([
+                'skip-definer' => true,
+            ]);
+            $mysqldump->start($tempFile);
+            NastrojeDatabaze::removeDefiners($tempFile);
 
-        (new \MySQLImport($dbConnectionAnonymDb))->load($tempFile);
+            (new \MySQLImport($dbConnectionAnonymDb))->load($tempFile);
+        } finally {
+            // the dump is a copy of the source database before anonymization
+            @unlink($tempFile);
+        }
 
         mysqli_query($dbConnectionAnonymDb, "SET FOREIGN_KEY_CHECKS = 0");
         foreach (self::PRILIS_CITLIVE_TABULKY as $prilisCitlivaTabulka) {
@@ -307,19 +312,24 @@ SQL,
         $cesta = self::cestaExportu();
         (new Filesystem())->mkdir(dirname($cesta), 0750);
         $tempSqlFile = tempnam(sys_get_temp_dir(), 'anonymizovana_databaze_');
-        $mysqldump = $this->nastrojeDatabaze->vytvorMysqldumpAnonymniDatabaze([
-            'skip-definer'     => true,
-            'add-drop-table'   => true,
-            'add-drop-trigger' => true,
-        ]);
-        $mysqldump->start($tempSqlFile);
-        NastrojeDatabaze::removeDefiners($tempSqlFile);
+        // a name of this run's own, so that the cleanup cannot delete what an overlapping export is writing
+        $tempGzFile = $cesta . '.' . uniqid('', true) . '.tmp';
+        try {
+            $mysqldump = $this->nastrojeDatabaze->vytvorMysqldumpAnonymniDatabaze([
+                'skip-definer'     => true,
+                'add-drop-table'   => true,
+                'add-drop-trigger' => true,
+            ]);
+            $mysqldump->start($tempSqlFile);
+            NastrojeDatabaze::removeDefiners($tempSqlFile);
 
-        $tempGzFile = $cesta . '.tmp';
-        $sqlContent = file_get_contents($tempSqlFile);
-        file_put_contents($tempGzFile, gzencode($sqlContent, 9));
-        unlink($tempSqlFile);
-        rename($tempGzFile, $cesta);
+            $sqlContent = file_get_contents($tempSqlFile);
+            file_put_contents($tempGzFile, gzencode($sqlContent, 9));
+            rename($tempGzFile, $cesta);
+        } finally {
+            @unlink($tempSqlFile);
+            @unlink($tempGzFile);
+        }
     }
 
     public function exportuj(): void
