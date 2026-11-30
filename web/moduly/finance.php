@@ -189,14 +189,15 @@ if (!$zaplaceno) {
     $jeVychoziSk = $vychoziTypQrPlatby === 'sk';
     $jeVychoziSepa = $vychoziTypQrPlatby === 'sepa';
     // Koruny ze zahraničního účtu nejdou přes SEPA, odejdou jako zahraniční platba a banka si za ni strhne poplatek.
+    $jisty = $a ? 'jistá' : 'jistý';
     $varovaniZahranicniPlatbaHtml = $jeVychoziCz
         ? ''
-        : <<<'HTML'
-            <div class="payment-methods__varovani" role="alert">
+        : <<<HTML
+            <div class="payment-methods__varovani" role="note">
                 <strong>Platíš ze zahraničního účtu? Pozor na poplatek.</strong>
                 Koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek.
-                Ze slovenského účtu plať přes <strong>SK</strong> (v eurech), z jiného zahraničního účtu přes <strong>SEPA</strong> (v eurech),
-                v korunách (<strong>CZ</strong>) jen z českého účtu.
+                Ze slovenského účtu plať přes <strong>SK</strong> (v eurech), z účtu v jiné zemi EU / SEPA přes <strong>SEPA</strong> (v eurech),
+                v korunách (<strong>CZ</strong>) jen z českého účtu. Když si nejsi {$jisty}, plať v eurech.
             </div>
             HTML;
     $poznamkaCeskaPlatbaHtml = '<br><small class="poznamka">V korunách plať jen z českého účtu. Ze zahraničního použij SK nebo SEPA v eurech, jinak si banka strhne poplatek.</small>';
