@@ -297,7 +297,8 @@ mysql -u root d16779_gcostra -e "SELECT (SELECT COUNT(*) FROM lokace) AS lokace,
 ```
 
 Namátkou porovnej `zustatek` jednoho uživatele s hodnotou `SET zustatek=` ve skriptu
-(`grep -m1 -B9 'WHERE id_uzivatele=' ~/uzavreni-financi-"$STARY".sql`).
+(`grep -m1 -B9 'WHERE id_uzivatele=' ~/uzavreni-financi-"$STARY".sql`). Zůstatek je s haléři (`DECIMAL(10, 2)`,
+od uzavření 2027), takže se musí shodovat přesně, včetně haléřů (`-25.61`, ne `-26.00`).
 
 ---
 

@@ -150,6 +150,44 @@ class UzivatelSlucovaniTest extends AbstractUzivatelTestDb
         $this->assertNotNull($logEntry['kdy']);
     }
 
+    public function testSlucSecteZustatkySHaleriPresneAZalogujeJe(): void
+    {
+        $staryId = (int) $this->createTestUser('haler1@test.com', 'Haler1', 'User')->id();
+        $novyId = (int) $this->createTestUser('haler2@test.com', 'Haler2', 'User')->id();
+        dbQuery('UPDATE uzivatele_hodnoty SET zustatek = $0 WHERE id_uzivatele = $1', [
+            0 => '-25.61',
+            1 => $staryId,
+        ]);
+        dbQuery('UPDATE uzivatele_hodnoty SET zustatek = $0 WHERE id_uzivatele = $1', [
+            0 => '100.39',
+            1 => $novyId,
+        ]);
+        // až po nastavení zůstatku, finance si ho načtou s uživatelem
+        $staryUzivatel = \Uzivatel::zIdUrcite($staryId);
+        $novyUzivatel = \Uzivatel::zIdUrcite($novyId);
+
+        (new UzivatelSlucovani())->sluc($staryUzivatel, $novyUzivatel, []);
+
+        $this->assertSame(
+            '74.78',
+            dbOneCol('SELECT zustatek FROM uzivatele_hodnoty WHERE id_uzivatele = $0', [$novyId]),
+        );
+        $this->assertSame(74.78, \Uzivatel::zIdUrcite($novyId)->finance()->zustatekZPredchozichRocniku());
+
+        $log = dbOneLine(
+            'SELECT zustatek_smazaneho_puvodne, zustatek_noveho_puvodne, zustatek_noveho_aktualne FROM uzivatele_slucovani_log WHERE id_smazaneho_uzivatele = $0 AND id_noveho_uzivatele = $1',
+            [$staryId, $novyId],
+        );
+        $this->assertSame(
+            [
+                'zustatek_smazaneho_puvodne' => '-25.61',
+                'zustatek_noveho_puvodne'    => '100.39',
+                'zustatek_noveho_aktualne'   => '74.78',
+            ],
+            $log,
+        );
+    }
+
     public function testOdkazujiciTabulkyReturnsCorrectTables(): void
     {
         // This tests the private method indirectly through sluc()

@@ -15,8 +15,11 @@ use Gamecon\Shop\Shop;
  */
 
 // nastavení výchozích hodnot
-$zustatek    = (int)post('zustatek')
-    ?: -20;
+// 0 je platná hranice (zrušit všem dlužníkům), výchozí -20 jen u nevyplněného pole
+$zadanyZustatek = post('zustatek');
+$zustatek       = $zadanyZustatek !== null && $zadanyZustatek !== ''
+    ? (float)$zadanyZustatek
+    : -20.0;
 $typPredmetu = (int)post('typ')
     ?: Shop::UBYTOVANI;
 $mozneTypy   = [

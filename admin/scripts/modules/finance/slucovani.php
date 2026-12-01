@@ -1,5 +1,6 @@
 <?php
 
+use Gamecon\Uzivatel\Finance;
 use Gamecon\XTemplate\XTemplate;
 
 /**
@@ -78,6 +79,8 @@ if (post('pripravit')) {
         'ub'     => $uzivatel2,
         'amrtvy' => $uzivatel1->mrtvyMail() ? '(mrtvý)' : '',
         'bmrtvy' => $uzivatel2->mrtvyMail() ? '(mrtvý)' : '',
+        'azustatek' => Finance::formatujCastku($uzivatel1->finance()->zustatekZPredchozichRocniku()),
+        'bzustatek' => Finance::formatujCastku($uzivatel2->finance()->zustatekZPredchozichRocniku()),
     ]);
 
     for ($rok = ARCHIV_OD; $rok <= ROCNIK; $rok++) {
@@ -119,11 +122,11 @@ foreach ($mergeHistory as $merge) {
     $t->assign([
         'merge_id_smazaneho' => $merge['id_smazaneho_uzivatele'],
         'merge_id_noveho' => $merge['id_noveho_uzivatele'],
-        'merge_zustatek_smazaneho' => $merge['zustatek_smazaneho_puvodne'],
-        'merge_zustatek_noveho_puvodne' => $merge['zustatek_noveho_puvodne'],
+        'merge_zustatek_smazaneho' => Finance::formatujCastku((float)$merge['zustatek_smazaneho_puvodne']),
+        'merge_zustatek_noveho_puvodne' => Finance::formatujCastku((float)$merge['zustatek_noveho_puvodne']),
         'merge_email_smazaneho' => htmlspecialchars($merge['email_smazaneho']),
         'merge_email_noveho_puvodne' => htmlspecialchars($merge['email_noveho_puvodne']),
-        'merge_zustatek_noveho_aktualne' => $merge['zustatek_noveho_aktualne'],
+        'merge_zustatek_noveho_aktualne' => Finance::formatujCastku((float)$merge['zustatek_noveho_aktualne']),
         'merge_email_noveho_aktualne' => htmlspecialchars($merge['email_noveho_aktualne']),
         'merge_kdy' => $merge['kdy'],
     ]);

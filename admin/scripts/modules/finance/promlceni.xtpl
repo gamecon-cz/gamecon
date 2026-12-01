@@ -3,10 +3,10 @@
   <p>
     Načíst uživatele se zůstatkem
     <span class="hinted">mezi<span class="hint">Může být i záporné číslo pro zjištění nedoplatků.<br>Nech jednu z hodnot prázdnou pro "nekonečno".</span></span>
-    <input required type="number" step="1" name="jednaHraniceZustatku" value="{jednaHraniceZustatku}"
+    <input required type="number" step="0.01" name="jednaHraniceZustatku" value="{jednaHraniceZustatku}"
            style="width: 5em">
     a
-    <input type="number" step="1" name="druhaHraniceZustatku" value="{druhaHraniceZustatku}" style="width: 5em"> Kč,
+    <input type="number" step="0.01" name="druhaHraniceZustatku" value="{druhaHraniceZustatku}" style="width: 5em"> Kč,
     jejichž poslední přihlášení na GC byla naposledy
     <select name="ucastDoRoku">
       <!-- begin: ucastDoRoku -->

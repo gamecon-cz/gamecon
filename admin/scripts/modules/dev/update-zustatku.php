@@ -37,22 +37,11 @@ DELETE FROM akce_lokace WHERE TRUE;
 DELETE FROM lokace WHERE TRUE;
 SQL,
     ];
-    $vsechnaIds = dbOneArray('SELECT DISTINCT id_uzivatele FROM uzivatele_hodnoty');
+    $uzavreniFinanci = new \Gamecon\Uzivatel\UzavreniFinanciRocniku();
+    $vsechnaIds      = dbOneArray('SELECT DISTINCT id_uzivatele FROM uzivatele_hodnoty');
     foreach (array_chunk($vsechnaIds, 100) as $chunkIds) {
         foreach (\Uzivatel::zIds($chunkIds) as $uzivatel) {
-            $finance    = $uzivatel->finance();
-            $sqlParts[] = <<<SQL
-UPDATE uzivatele_hodnoty
-SET zustatek={$finance->stav()} /* původní zůstatek z předchozích ročníků {$finance->zustatekZPredchozichRocniku()} */,
-    poznamka='',
-    ubytovan_s='',
-    nechce_ubytovani=0,
-    infopult_poznamka='',
-    pomoc_typ='',
-    pomoc_vice='',
-    op=''
-WHERE id_uzivatele={$uzivatel->id()};
-SQL;
+            $sqlParts[] = $uzavreniFinanci->sestavUpdateUzivatele($uzivatel);
         }
         \Uzivatel::smazCache();
     }

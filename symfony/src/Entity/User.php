@@ -80,10 +80,10 @@ class User
     #[ORM\Column(name: 'razitko_prihlaseni', length: 32, nullable: true)]
     private ?string $razitkoPrihlaseni = null;
 
-    #[ORM\Column(name: 'zustatek', type: Types::INTEGER, nullable: false, options: [
-        'default' => 0,
+    #[ORM\Column(name: 'zustatek', type: Types::DECIMAL, precision: 10, scale: 2, nullable: false, options: [
+        'default' => '0.00',
     ])]
-    private int $zustatek = 0;
+    private string $zustatek = '0.00';
 
     #[ORM\Column(name: 'pohlavi', type: Types::STRING, nullable: false, enumType: GenderEnum::class)]
     private GenderEnum $pohlavi;
@@ -341,12 +341,12 @@ class User
         return $this;
     }
 
-    public function getZustatek(): int
+    public function getZustatek(): string
     {
         return $this->zustatek;
     }
 
-    public function setZustatek(int $zustatek): static
+    public function setZustatek(string $zustatek): static
     {
         $this->zustatek = $zustatek;
 

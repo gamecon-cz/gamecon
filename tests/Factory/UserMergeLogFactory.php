@@ -41,11 +41,11 @@ final class UserMergeLogFactory extends PersistentProxyObjectFactory
         return [
             'idSmazanehoUzivatele'     => self::faker()->numberBetween(1, 1000),
             'idNovehoUzivatele'        => self::faker()->numberBetween(1, 1000),
-            'zustatekSmazanehoPuvodne' => self::faker()->numberBetween(0, 1000),
-            'zustatekNovehoPuvodne'    => self::faker()->numberBetween(0, 1000),
+            'zustatekSmazanehoPuvodne' => (string) self::faker()->randomFloat(2, 0, 1000),
+            'zustatekNovehoPuvodne'    => (string) self::faker()->randomFloat(2, 0, 1000),
             'emailSmazaneho'           => self::faker()->email(),
             'emailNovehoPuvodne'       => self::faker()->email(),
-            'zustatekNovehoAktualne'   => self::faker()->numberBetween(0, 2000),
+            'zustatekNovehoAktualne'   => (string) self::faker()->randomFloat(2, 0, 2000),
             'emailNovehoAktualne'      => self::faker()->email(),
             'kdy'                      => self::faker()->dateTime(),
         ];

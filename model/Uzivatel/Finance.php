@@ -196,6 +196,20 @@ SQL,
     }
 
     /**
+     * Částka pro SQL a sloupce DECIMAL(10, 2) jako zůstatek: vždy s tečkou a dvěma desetinnými místy (-25.61, 500.00),
+     * nezávisle na locale a bez zbytků z plovoucí čárky (0.1 + 0.2).
+     */
+    public static function formatujCastkuProSql(float $castka): string
+    {
+        $castka = self::zaokouhli($castka);
+        if ($castka === 0.0) {
+            $castka = 0.0; // bez „-0.00“
+        }
+
+        return number_format($castka, 2, '.', '');
+    }
+
+    /**
      * @param \Uzivatel $u uživatel, pro kterého se finance sestavují
      * @param float $zustatek zůstatek na účtu z minulých GC
      * @param bool $logovat ukládat seznam předmětů?

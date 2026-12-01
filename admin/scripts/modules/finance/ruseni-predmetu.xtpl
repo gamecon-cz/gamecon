@@ -8,7 +8,7 @@
   <table>
     <tr>
       <td>Minimální zůstatek:</td>
-      <td><input type="number" name="zustatek" value="{zustatek}">&thinsp;Kč</td>
+      <td><input type="number" step="0.01" name="zustatek" value="{zustatek}">&thinsp;Kč</td>
     <tr>
       <td>Typ objednávek:</td>
       <td>
