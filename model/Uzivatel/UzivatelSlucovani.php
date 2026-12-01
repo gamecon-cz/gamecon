@@ -235,14 +235,14 @@ SQL, [$idStarehoUzivatele, $idNovehoUzivatele]);
     private function zaloguj(
         int    $idSmazanehoUzivatele,
         int    $idNovehoUzivatele,
-        int    $zustatekSmazanehoPuvodne,
-        int    $zustatekNovehoPuvodne,
+        float  $zustatekSmazanehoPuvodne,
+        float  $zustatekNovehoPuvodne,
         string $emailSmazaneho,
         string $emailNovehoPuvodne,
-        int    $zustatekNovehoAktualne,
+        float  $zustatekNovehoAktualne,
         string $emailNovehoAktualne,
     ): void {
-        dbQuery(<<<SQL
+        dbQuery(<<<'SQL'
 INSERT INTO uzivatele_slucovani_log (
     id_smazaneho_uzivatele,
     id_noveho_uzivatele,
@@ -257,11 +257,11 @@ SQL,
             [
                 1 => $idSmazanehoUzivatele,
                 2 => $idNovehoUzivatele,
-                3 => $zustatekSmazanehoPuvodne,
-                4 => $zustatekNovehoPuvodne,
+                3 => Finance::formatujCastkuProSql($zustatekSmazanehoPuvodne),
+                4 => Finance::formatujCastkuProSql($zustatekNovehoPuvodne),
                 5 => $emailSmazaneho,
                 6 => $emailNovehoPuvodne,
-                7 => $zustatekNovehoAktualne,
+                7 => Finance::formatujCastkuProSql($zustatekNovehoAktualne),
                 8 => $emailNovehoAktualne,
             ]
         );

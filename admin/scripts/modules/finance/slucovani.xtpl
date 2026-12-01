@@ -103,8 +103,8 @@
     </tr>
     <tr>
       <td>Zůstatek z předchozích ročníků</td>
-      <td>{ua.finance.zustatekZPredchozichRocniku}</td>
-      <td>{ub.finance.zustatekZPredchozichRocniku}</td>
+      <td>{azustatek}</td>
+      <td>{bzustatek}</td>
     </tr>
     <tr>
       <td>Poslední Platba</td>

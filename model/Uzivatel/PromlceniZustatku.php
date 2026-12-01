@@ -130,7 +130,7 @@ SQL,
         int   $idAdmina,
     ): array {
         $pocet = 0;
-        $suma  = 0;
+        $suma  = 0.0;
 
         foreach ($idsUzivatelu as $id) {
             $odpoved = dbOneLine('
@@ -143,8 +143,8 @@ SQL,
                 continue;
             }
 
-            $zustatek = $odpoved['zustatek'];
-            $suma     += $zustatek;
+            $zustatek = (float) $odpoved['zustatek'];
+            $suma     = Finance::zaokouhli($suma + $zustatek);
 
             dbQuery('UPDATE uzivatele_hodnoty SET zustatek = 0 WHERE id_uzivatele = $0', [$id]);
 
@@ -155,7 +155,7 @@ SQL,
             file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
             $zprava = "Promlčení zůstatku pro uživatele s id: $id";
             file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
-            $zprava = "Promlčená částka:                      $zustatek Kč" . "\n";
+            $zprava = 'Promlčená částka:                      ' . Finance::formatujCastku($zustatek) . " Kč\n";
             file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
 
             $pocet++;

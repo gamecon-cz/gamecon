@@ -442,7 +442,7 @@ SQL;
             'SELECT zustatek FROM uzivatele_hodnoty WHERE id_uzivatele = $0',
             [self::ID_KLADNY_ZUSTATEK_STARA_UCAST],
         );
-        self::assertSame('500', $puvodniZustatek);
+        self::assertSame('500.00', $puvodniZustatek);
 
         $vysledek = $promlceniZustatku->promlcZustatky(
             [self::ID_KLADNY_ZUSTATEK_STARA_UCAST],
@@ -457,7 +457,7 @@ SQL;
             'SELECT zustatek FROM uzivatele_hodnoty WHERE id_uzivatele = $0',
             [self::ID_KLADNY_ZUSTATEK_STARA_UCAST],
         );
-        self::assertSame('0', $novyZustatek);
+        self::assertSame('0.00', $novyZustatek);
     }
 
     /**

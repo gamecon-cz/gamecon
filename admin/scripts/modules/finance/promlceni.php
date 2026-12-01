@@ -2,6 +2,7 @@
 
 use Gamecon\XTemplate\XTemplate;
 use Gamecon\Role\Role;
+use Gamecon\Uzivatel\Finance;
 
 /**
  * nazev: Promlčení zůstatků
@@ -26,7 +27,7 @@ if (post('promlcet')) {
     $idAdm = $u->id();
     $ids   = (array)post('id');
     $pocet = count($ids);
-    $suma  = 0;
+    $suma  = 0.0;
 
     foreach ($ids as $id) {
         $odpoved = dbOneLine('
@@ -35,8 +36,8 @@ if (post('promlcet')) {
       WHERE id_uzivatele = $0
     ', [$id]);
 
-        $zustatek = $odpoved['zustatek'];
-        $suma     += $zustatek;
+        $zustatek = (float)$odpoved['zustatek'];
+        $suma     = Finance::zaokouhli($suma + $zustatek);
 
         try {
             dbQuery('UPDATE uzivatele_hodnoty SET zustatek = 0 WHERE id_uzivatele = $0', [$id]);
@@ -51,12 +52,12 @@ if (post('promlcet')) {
         file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
         $zprava = "Promlčení zůstatku pro uživatele s id: $id";
         file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
-        $zprava = "Promlčená částka:                      $zustatek Kč" . "\n";
+        $zprava = 'Promlčená částka:                      ' . Finance::formatujCastku($zustatek) . " Kč\n";
         file_put_contents($soubor, "$cas $zprava\n", FILE_APPEND);
     }
 
     oznameni(
-        'Zůstatek promlčen pro ' . $pocet . ' uživatelů. V celkové výši ' . $suma . ' Kč',
+        'Zůstatek promlčen pro ' . $pocet . ' uživatelů. V celkové výši ' . Finance::formatujCastku($suma) . ' Kč',
         false,
     );
 }
@@ -64,10 +65,10 @@ if (post('promlcet')) {
 if (post('pripravit')) {
     // kontrola hodnot ve formuláři
     if (!is_numeric($jednaHraniceZustatku)) {
-        chyba('Zadej první hraniční částku jako celé číslo');
+        chyba('Zadej první hraniční částku jako číslo');
     }
     if ($druhaHraniceZustatku && !is_numeric($druhaHraniceZustatku)) {
-        chyba('Druhou hraniční částku vynech, nebo ji zadej jako celé číslo');
+        chyba('Druhou hraniční částku vynech, nebo ji zadej jako číslo');
     }
 
     if (!is_numeric($ucastDoRoku)) {
@@ -161,7 +162,7 @@ SQL,
             'id'                  => $r['uzivatel'],
             'jmeno'               => $r['jmeno'],
             'prijmeni'            => $r['prijmeni'],
-            'stav'                => $r['zustatek'],
+            'stav'                => Finance::formatujCastku((float)$r['zustatek']),
             'prihlaseniNaRocniky' => $r['prihlaseniNaRocniky'],
             'kladny_pohyb'        => $r['kladny_pohyb'],
         ]);

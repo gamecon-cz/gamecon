@@ -35,11 +35,11 @@ class UserMergeLog
     ])]
     private int $idNovehoUzivatele;
 
-    #[ORM\Column(name: 'zustatek_smazaneho_puvodne', type: Types::INTEGER, nullable: false)]
-    private int $zustatekSmazanehoPuvodne;
+    #[ORM\Column(name: 'zustatek_smazaneho_puvodne', type: Types::DECIMAL, precision: 10, scale: 2, nullable: false)]
+    private string $zustatekSmazanehoPuvodne;
 
-    #[ORM\Column(name: 'zustatek_noveho_puvodne', type: Types::INTEGER, nullable: false)]
-    private int $zustatekNovehoPuvodne;
+    #[ORM\Column(name: 'zustatek_noveho_puvodne', type: Types::DECIMAL, precision: 10, scale: 2, nullable: false)]
+    private string $zustatekNovehoPuvodne;
 
     #[ORM\Column(name: 'email_smazaneho', type: Types::STRING, length: 255, nullable: false)]
     private string $emailSmazaneho;
@@ -47,8 +47,8 @@ class UserMergeLog
     #[ORM\Column(name: 'email_noveho_puvodne', type: Types::STRING, length: 255, nullable: false)]
     private string $emailNovehoPuvodne;
 
-    #[ORM\Column(name: 'zustatek_noveho_aktualne', type: Types::INTEGER, nullable: false)]
-    private int $zustatekNovehoAktualne;
+    #[ORM\Column(name: 'zustatek_noveho_aktualne', type: Types::DECIMAL, precision: 10, scale: 2, nullable: false)]
+    private string $zustatekNovehoAktualne;
 
     #[ORM\Column(name: 'email_noveho_aktualne', type: Types::STRING, length: 255, nullable: false)]
     private string $emailNovehoAktualne;
@@ -87,24 +87,24 @@ class UserMergeLog
         return $this;
     }
 
-    public function getZustatekSmazanehoPuvodne(): int
+    public function getZustatekSmazanehoPuvodne(): string
     {
         return $this->zustatekSmazanehoPuvodne;
     }
 
-    public function setZustatekSmazanehoPuvodne(int $zustatekSmazanehoPuvodne): self
+    public function setZustatekSmazanehoPuvodne(string $zustatekSmazanehoPuvodne): self
     {
         $this->zustatekSmazanehoPuvodne = $zustatekSmazanehoPuvodne;
 
         return $this;
     }
 
-    public function getZustatekNovehoPuvodne(): int
+    public function getZustatekNovehoPuvodne(): string
     {
         return $this->zustatekNovehoPuvodne;
     }
 
-    public function setZustatekNovehoPuvodne(int $zustatekNovehoPuvodne): self
+    public function setZustatekNovehoPuvodne(string $zustatekNovehoPuvodne): self
     {
         $this->zustatekNovehoPuvodne = $zustatekNovehoPuvodne;
 
@@ -135,12 +135,12 @@ class UserMergeLog
         return $this;
     }
 
-    public function getZustatekNovehoAktualne(): int
+    public function getZustatekNovehoAktualne(): string
     {
         return $this->zustatekNovehoAktualne;
     }
 
-    public function setZustatekNovehoAktualne(int $zustatekNovehoAktualne): self
+    public function setZustatekNovehoAktualne(string $zustatekNovehoAktualne): self
     {
         $this->zustatekNovehoAktualne = $zustatekNovehoAktualne;
 

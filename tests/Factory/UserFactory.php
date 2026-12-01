@@ -76,7 +76,7 @@ final class UserFactory extends PersistentProxyObjectFactory
                 ZpusobZobrazeniNaWebu::platneHodnoty(),
             ),
             'zRychloregistrace' => self::faker()->boolean(),
-            'zustatek'          => self::faker()->randomNumber(),
+            'zustatek'          => (string) self::faker()->randomFloat(2, -1000, 1000),
         ];
     }
 

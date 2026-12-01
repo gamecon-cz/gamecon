@@ -98,7 +98,7 @@ class EntityLegacyComparisonTest extends AbstractTestDb
             UserEntityStructure::hesloMd5              => 'test_hash',
             UserEntityStructure::forumRazeni           => 's',
             UserEntityStructure::random                => 'test_random',
-            UserEntityStructure::zustatek              => 100,
+            UserEntityStructure::zustatek              => '-25.61',
             UserEntityStructure::registrovan           => new \DateTime('2023-01-01 12:00:00'),
             UserEntityStructure::poznamka              => 'Test poznamka',
             UserEntityStructure::pomocTyp              => 'test_typ',
@@ -141,7 +141,9 @@ class EntityLegacyComparisonTest extends AbstractTestDb
         $this->assertEquals($symfonyUser->getHesloMd5(), $legacyData['heslo_md5']);
         $this->assertEquals($symfonyUser->getForumRazeni(), $legacyData['forum_razeni']);
         $this->assertEquals($symfonyUser->getRandom(), $legacyData['random']);
-        $this->assertEquals($symfonyUser->getZustatek(), $legacyData['zustatek']);
+        $this->assertSame('-25.61', $symfonyUser->getZustatek());
+        $this->assertSame('-25.61', $legacyData['zustatek'], 'Zůstatek s haléři se uloží přesně');
+        $this->assertSame(-25.61, $legacyUser->finance()->zustatekZPredchozichRocniku());
         $this->assertEquals($symfonyUser->getPoznamka(), $legacyData['poznamka']);
         $this->assertEquals($symfonyUser->getPomocTyp(), $legacyData['pomoc_typ']);
         $this->assertEquals($symfonyUser->getPomocVice(), $legacyData['pomoc_vice']);
