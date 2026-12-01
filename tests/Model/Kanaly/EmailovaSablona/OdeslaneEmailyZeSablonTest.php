@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Tests\Model\Kanaly\EmailovaSablona;
 
 use App\Controller\ObnovaHeslaController;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaRepository;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Kanaly\GcMail;
@@ -138,6 +139,63 @@ class OdeslaneEmailyZeSablonTest extends AbstractTestDb
                 "S odkazem z logu ({$kde}) by si kdokoli s přístupem k logu nastavil cizí heslo",
             );
         }
+    }
+
+    /**
+     * @test
+     */
+    public function ucastnikSAnglickymUctemDostaneAnglickyEmailSOdkazemNaAnglickyWeb(): void
+    {
+        $email = 'anglicky.' . uniqid('', true) . '@example.test';
+
+        $id = \Uzivatel::rychloregistrace(
+            SystemoveNastaveni::zGlobals(),
+            [
+                Sql::EMAIL1_UZIVATELE => $email,
+                Sql::JAZYK            => Jazyk::ANGLICTINA->value,
+            ],
+            [
+                'informovat' => true,
+            ],
+        );
+
+        $kod = \Uzivatel::zId($id)->rawDb()[Sql::RANDOM];
+        $mail = $this->posledniMailPro($email);
+        $anglicke = (new EmailovaSablonaRepository())->dej(KodEmailoveSablonyEnum::RYCHLA_REGISTRACE, Jazyk::ANGLICTINA);
+        self::assertNotNull($anglicke, 'Migrace nezaložila anglické znění rychlé registrace');
+
+        self::assertSame($anglicke->predmet, $this->bezPrefixuProstredi($mail['predmet']));
+        self::assertStringContainsString(
+            '<a href="' . URL_WEBU . '/en/potvrzeni-registrace/' . $kod . '">',
+            $mail['telo_html'],
+        );
+        self::assertSame('rychla_registrace', $mail['sablona']);
+        self::assertSame('en', $mail['jazyk']);
+    }
+
+    /**
+     * @test
+     */
+    public function obnovaHeslaAnglickemuUctuVedeNaAnglickyWeb(): void
+    {
+        $email = 'obnova.en.' . uniqid('', true) . '@example.test';
+        $id = \Uzivatel::rychloregistrace(
+            SystemoveNastaveni::zGlobals(),
+            [
+                Sql::EMAIL1_UZIVATELE => $email,
+                Sql::JAZYK            => Jazyk::ANGLICTINA->value,
+            ],
+        );
+        $uzivatel = \Uzivatel::zIdUrcite($id);
+        $uzivatel->heslo('stare-heslo');
+
+        $controller = (new \ReflectionClass(ObnovaHeslaController::class))->newInstanceWithoutConstructor();
+        (new \ReflectionMethod(ObnovaHeslaController::class, 'posliResetMail'))->invoke($controller, $uzivatel);
+
+        $mail = $this->posledniMailPro($email);
+        self::assertSame('en', $mail['jazyk']);
+        self::assertStringContainsString(URL_WEBU . '/en/obnova-hesla?token=' . GcMail::SKRYTO_V_LOGU, $mail['telo_html']);
+        self::assertStringContainsString('<html lang="en">', $mail['telo_html']);
     }
 
     /**

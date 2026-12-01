@@ -17,7 +17,10 @@ use Gamecon\Cache\ProgramStaticFileType;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Exceptions\ChybaKolizeAktivit;
+use Gamecon\Cas\DatumVJazyce;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
+use Gamecon\Kanaly\EmailovaSablona\HodnotyEmailuVJazyce;
 use Gamecon\Kostymy\PujcovnaKostymu;
 use Gamecon\Pravo;
 use Gamecon\PrednacitaniTrait;
@@ -632,6 +635,7 @@ SQL
 
         // načtení typů
         self::parseUpravyTabulkaTypy($aktivita, $xtpl);
+        self::parseUpravyTabulkaJazyk($aktivita, $xtpl);
 
         // výstup
         $xtpl->parse('upravy.tabulka');
@@ -954,6 +958,23 @@ SQL
                 : '');
             $xtpl->assign($akceTypData);
             $xtpl->parse('upravy.tabulka.typ');
+        }
+    }
+
+    private static function parseUpravyTabulkaJazyk(
+        ?Aktivita $aktivita,
+        XTemplate $xtpl,
+    ): void {
+        $jazykAktivity = $aktivita?->jazyk() ?? JazykAktivity::vychozi();
+        foreach (JazykAktivity::cases() as $jazyk) {
+            $xtpl->assign([
+                'jazykKod'      => $jazyk->value,
+                'jazykNazev'    => $jazyk->nazev(),
+                'jazykSelected' => $jazyk === $jazykAktivity
+                    ? 'selected'
+                    : '',
+            ]);
+            $xtpl->parse('upravy.tabulka.jazyk');
         }
     }
 
@@ -1286,6 +1307,9 @@ SQL
             $data[Sql::PROBEHLA_KOREKCE] = (int)!empty($data[Sql::PROBEHLA_KOREKCE]); // checkbox pro "probehla_korekce"
         }
         $data[Sql::CENA] = (int)($data[Sql::CENA] ?? 0);
+        if (array_key_exists(Sql::JAZYK, $data)) {
+            $data[Sql::JAZYK] = JazykAktivity::zFormulare($data[Sql::JAZYK])->value;
+        }
 
         if (empty($data[Sql::POPIS]) && empty($data[Sql::ID_AKCE])) {
             $data[Sql::POPIS] = 0; // uložíme později jako jako $markdownPopis,teď jenom vyřešíme "Field Sql::POPIS doesn't have a default value"
@@ -1624,6 +1648,12 @@ SQL
     public function kratkyPopis()
     {
         return $this->a['popis_kratky'];
+    }
+
+    public function jazyk(): JazykAktivity
+    {
+        return JazykAktivity::tryFrom((string)($this->a[Sql::JAZYK] ?? ''))
+            ?? JazykAktivity::vychozi();
     }
 
     /**
@@ -2371,14 +2401,14 @@ SQL
     }
 
     /**
-     * Vrátí formátovaný (html) popisek aktivity
+     * Vrátí formátovaný (html) popisek aktivity; anglická aktivita má anglickou typografii (uvozovky “…”), ostatní českou
      */
     public function popis(
         string $popis = null,
         bool   $resetujKorekci = false,
     ) {
         if ($popis === null) {
-            return markdown($this->a[Sql::POPIS]);
+            return markdown($this->a[Sql::POPIS], $this->jazyk()->getJazykTextu());
         }
         $oldPopis = $this->a[Sql::POPIS];
         $zmeny = [];
@@ -2456,21 +2486,25 @@ SQL
      */
     private function poslatMailSledujicim(array $pohlaviSVolnymMistem): void
     {
-        $emaily = dbOneArray('
-      SELECT uzivatele_hodnoty.email1_uzivatele
-      FROM akce_prihlaseni_spec
-      JOIN uzivatele_hodnoty ON uzivatele_hodnoty.id_uzivatele = akce_prihlaseni_spec.id_uzivatele
-      WHERE akce_prihlaseni_spec.id_akce = $0
-        AND akce_prihlaseni_spec.id_stavu_prihlaseni = $1
-        AND uzivatele_hodnoty.pohlavi IN ($2)
-    ', [$this->id(), StavPrihlaseni::SLEDUJICI, $pohlaviSVolnymMistem]);
+        $idsSledujicich = dbOneArray(<<<'SQL'
+            SELECT uzivatele_hodnoty.id_uzivatele
+            FROM akce_prihlaseni_spec
+            JOIN uzivatele_hodnoty ON uzivatele_hodnoty.id_uzivatele = akce_prihlaseni_spec.id_uzivatele
+            WHERE akce_prihlaseni_spec.id_akce = $0
+              AND akce_prihlaseni_spec.id_stavu_prihlaseni = $1
+              AND uzivatele_hodnoty.pohlavi IN ($2)
+            SQL, [$this->id(), StavPrihlaseni::SLEDUJICI, $pohlaviSVolnymMistem]);
+        if ($idsSledujicich === []) {
+            return;
+        }
         $sablony = EmailoveSablony::zGlobals();
-        foreach ($emaily as $email) {
+        foreach (Uzivatel::zIds($idsSledujicich) as $sledujici) {
+            $jazyk = $sablony->jazykProUcet(KodEmailoveSablonyEnum::UVOLNENE_MISTO, $sledujici);
             $sablony->vytvorMail(KodEmailoveSablonyEnum::UVOLNENE_MISTO, [
                 'aktivita' => $this->nazev(),
-                'cas'      => $this->denCasSkutecny(),
-            ])
-                ->adresat($email)
+                'cas'      => HodnotyEmailuVJazyce::terminAktivity($this, $jazyk),
+            ], $jazyk)
+                ->adresat($sledujici->mail())
                 ->odeslat();
         }
     }
@@ -3329,28 +3363,28 @@ SQL
                     $out .=
                         '<form method="post" style="display:inline">' .
                         '<input type="hidden" name="odhlasit" value="' . $this->id() . '">' .
-                        '<a href="#" onclick="this.parentNode.submit(); return false">odhlásit</a>' .
+                        '<a href="#" onclick="this.parentNode.submit(); return false">' . htmlspecialchars(\t('prihlasovatko.odhlasit')) . '</a>' .
                         '</form>';
                 }
                 if ($stav == StavPrihlaseni::PRIHLASEN_A_DORAZIL) {
-                    $out .= '<em>účast</em>';
+                    $out .= '<em>' . htmlspecialchars(\t('prihlasovatko.ucast')) . '</em>';
                 }
                 if ($stav == StavPrihlaseni::DORAZIL_JAKO_NAHRADNIK) {
-                    $out .= '<em>jako náhradník</em>';
+                    $out .= '<em>' . htmlspecialchars(\t('prihlasovatko.jako_nahradnik')) . '</em>';
                 }
                 if ($stav == StavPrihlaseni::PRIHLASEN_ALE_NEDORAZIL) {
-                    $out .= '<em>neúčast</em>';
+                    $out .= '<em>' . htmlspecialchars(\t('prihlasovatko.neucast')) . '</em>';
                 }
                 if ($stav == StavPrihlaseni::POZDE_ZRUSIL) {
-                    $out .= '<em>pozdní odhlášení</em>';
+                    $out .= '<em>' . htmlspecialchars(\t('prihlasovatko.pozdni_odhlaseni')) . '</em>';
                 }
             } elseif ($u->organizuje($this)) {
                 $out = $this->formatujDuvodProTesting('Tuto aktivitu organizuješ');
             } elseif (AktivitaTym::maAktivitaTym($this->id())) {
-                $hajeniTymuHodin = AktivitaTym::HAJENI_TEAMU_HODIN;
+                $hajeniTymu = htmlspecialchars(\t('prihlasovatko.hajeni_tymu', ['hodin' => AktivitaTym::HAJENI_TEAMU_HODIN]));
                 // todo(tym): tady se nedá přihlašovat pomocí nového způsobu
                 $out = <<<HTML
-<span class="hinted">&#128274;<!--🔒 zámek --><span class="hint">Kapitán týmu má celkem {$hajeniTymuHodin} hodin na vyplnění svého týmu</span></span>
+<span class="hinted">&#128274;<!--🔒 zámek --><span class="hint">{$hajeniTymu}</span></span>
 HTML
                        . $this->formatujDuvodProTesting('Aktivita už je zamknutá');
             } else {
@@ -3361,13 +3395,13 @@ HTML
                         ? $this->getPrihlasovatkoSUpozornenimNaVek($upozorneniNaVek)
                         : '<form method="post" style="display:inline">' .
                           '<input type="hidden" name="prihlasit" value="' . $this->id() . '">' .
-                          '<a href="#" onclick="this.parentNode.submit(); return false">přihlásit</a>' .
+                          '<a href="#" onclick="this.parentNode.submit(); return false">' . htmlspecialchars(\t('prihlasovatko.prihlasit')) . '</a>' .
                           '</form>';
                 } elseif ($volnoPro === VolnoProEnum::JEN_ZENY) {
                     // volno už je jen pro ženy → pro tohoto uživatele (muže) je plno, smí proto sledovat
-                    $out = 'pouze ženská místa' . $this->prihlasovatkoSledovani($u, ' | ');
+                    $out = htmlspecialchars(\t('prihlasovatko.jen_zenska_mista')) . $this->prihlasovatkoSledovani($u, ' | ');
                 } elseif ($volnoPro === VolnoProEnum::JEN_MUZI) {
-                    $out = 'pouze mužská místa' . $this->prihlasovatkoSledovani($u, ' | ');
+                    $out = htmlspecialchars(\t('prihlasovatko.jen_muzska_mista')) . $this->prihlasovatkoSledovani($u, ' | ');
                 } else {
                     $out = $this->prihlasovatkoSledovani($u);
                 }
@@ -3405,7 +3439,7 @@ HTML
         return '<form method="post" style="display:inline"'
                . " data-nadpis=\"{$nadpis}\" data-upozorneni=\"{$upozorneni}\" data-kontakt=\"{$kontakt}\">"
                . '<input type="hidden" name="prihlasit" value="' . $this->id() . '">'
-               . "<a href=\"#\" onclick=\"{$onclick}\">přihlásit</a>"
+               . "<a href=\"#\" onclick=\"{$onclick}\">" . htmlspecialchars(\t('prihlasovatko.prihlasit')) . '</a>'
                . '</form>';
     }
 
@@ -3429,10 +3463,10 @@ HTML
               . json_encode($upozorneni, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
               . ", function () { {$otevriTym}; })";
         $popisek    = $prihlasen
-            ? 'Nastavení týmu'
-            : 'Přihlásit tým';
+            ? \t('aktivity.nastaveni_tymu')
+            : \t('aktivity.prihlasit_tym');
 
-        return '<button onclick="' . htmlspecialchars($onclick, ENT_QUOTES) . '">' . $popisek . '</button>';
+        return '<button onclick="' . htmlspecialchars($onclick, ENT_QUOTES) . '">' . htmlspecialchars($popisek) . '</button>';
     }
 
     /**
@@ -3449,13 +3483,13 @@ HTML
             $formular =
                 '<form method="post" style="display:inline">' .
                 '<input type="hidden" name="odhlasSledujiciho" value="' . $this->id() . '">' .
-                '<a href="#" onclick="this.parentNode.submit(); return false">zrušit sledování</a>' .
+                '<a href="#" onclick="this.parentNode.submit(); return false">' . htmlspecialchars(\t('prihlasovatko.zrusit_sledovani')) . '</a>' .
                 '</form>';
         } else {
             $formular =
                 '<form method="post" style="display:inline">' .
                 '<input type="hidden" name="prihlasSledujiciho" value="' . $this->id() . '">' .
-                '<a href="#" onclick="this.parentNode.submit(); return false">sledovat</a>' .
+                '<a href="#" onclick="this.parentNode.submit(); return false">' . htmlspecialchars(\t('prihlasovatko.sledovat')) . '</a>' .
                 '</form>';
         }
 
@@ -3741,6 +3775,9 @@ HTML
     }
 
     /**
+     * České názvy štítků. Jsou to i klíče (editor aktivity, import a export, kopie aktivity),
+     * čtenáři webu patří {@see getNazvyTaguVJazyce()}.
+     *
      * @return string[]
      */
     public function tagy(): array
@@ -3748,6 +3785,18 @@ HTML
         return array_map(static fn(
             Tag $tag,
         ) => $tag->nazev(), $this->getObjektyTagu());
+    }
+
+    /**
+     * Názvy štítků pro čtenáře v jazyce stránky (nebo v předaném), bez anglického názvu české.
+     *
+     * @return string[]
+     */
+    public function getNazvyTaguVJazyce(?Jazyk $jazyk = null): array
+    {
+        return array_map(static fn(
+            Tag $tag,
+        ) => $tag->getNazevVJazyce($jazyk), $this->getObjektyTagu());
     }
 
     /**
@@ -4449,19 +4498,30 @@ SQL,
             if ((!$vypravec->jeVypravec() && !$vypravec->jePartner()) || $vypravec->mrtvyMail()) {
                 continue;
             }
+            $jazyk        = $emailoveSablony->jazykProUcet(KodEmailoveSablonyEnum::UZAVRENI_PREZENCE, $vypravec);
             $radkyAktivit = [];
             foreach ($neuzavreneAktivity as $neuzavrenaAktivita) {
                 $url            = $vypravec->mojeAktivityAdminUrl()
                                   . '#' . OnlinePrezenceHtml::nazevProAnchor($neuzavrenaAktivita);
-                $radkyAktivit[] = "<a href='" . htmlspecialchars($url, ENT_QUOTES) . "'>" . htmlspecialchars($neuzavrenaAktivita->nazev(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . "</a> (skončila {$neuzavrenaAktivita->konec()->formatCasNaMinutyStandard()})";
+                $konec          = $neuzavrenaAktivita->konec();
+                $skoncila       = $jazyk === Jazyk::CESTINA
+                    ? "skončila {$konec->formatCasNaMinutyStandard()}"
+                    : 'ended ' . DatumVJazyce::podleFormatuZeSablony($konec, 'FORMAT_CAS_NA_MINUTY_STANDARD', $jazyk);
+                $radkyAktivit[] = "<a href='" . htmlspecialchars($url, ENT_QUOTES) . "'>" . htmlspecialchars($neuzavrenaAktivita->nazev(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . "</a> ($skoncila)";
             }
+            $pocet = count($neuzavreneAktivity);
             $emailoveSablony
                 ->vytvorMail(KodEmailoveSablonyEnum::UZAVRENI_PREZENCE, [
-                    'na_aktivitach' => count($neuzavreneAktivity) === 1
-                        ? 'aktivitě'
-                        : (count($neuzavreneAktivity) . ' aktivitách'),
+                    'na_aktivitach' => match ($jazyk) {
+                        Jazyk::CESTINA    => $pocet === 1
+                            ? 'aktivitě'
+                            : ($pocet . ' aktivitách'),
+                        Jazyk::ANGLICTINA => $pocet === 1
+                            ? 'your activity'
+                            : ($pocet . ' activities'),
+                    },
                     'aktivity'      => implode('<br>', $radkyAktivit),
-                ])
+                ], $jazyk)
                 ->adresat($vypravec->mail())
                 ->odeslat();
         }

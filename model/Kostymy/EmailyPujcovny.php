@@ -7,6 +7,7 @@ namespace Gamecon\Kostymy;
 use Gamecon\Aktivita\Aktivita;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
+use Gamecon\Kanaly\EmailovaSablona\HodnotyEmailuVJazyce;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 
@@ -25,35 +26,35 @@ final class EmailyPujcovny
     {
         $zacatek = DateTimeCz::createFromInterface($aktivita->zacatek());
         $konec = DateTimeCz::createFromInterface($aktivita->konec());
+        $sablony = new EmailoveSablony($this->systemoveNastaveni);
+        $jazyk = $sablony->jazykProUcet(KodEmailoveSablonyEnum::KOSTYM_REZERVACE_POTVRZENA, $ucastnik);
 
-        (new EmailoveSablony($this->systemoveNastaveni))
+        $sablony
             ->vytvorMail(KodEmailoveSablonyEnum::KOSTYM_REZERVACE_POTVRZENA, [
                 'kostym'        => $rezervace->getNazevKostymu(),
                 'aktivita'      => $aktivita->nazev(),
-                'cas'           => $aktivita->denCasSkutecny(),
-                'vyzvednuti_od' => self::denACas((clone $zacatek)->modify(sprintf('-%d minutes', $this->nastaveni->getVydejMinutPredZacatkem()))),
-                'vratit_do'     => self::denACas((clone $konec)->modify(sprintf('+%d minutes', $this->nastaveni->getVraceniMinutPoKonci()))),
-                'uzaverka'      => self::denACas((clone $zacatek)->modify(sprintf('-%d hours', $this->nastaveni->getUzaverkaHodinPredZacatkem()))),
-                'odkaz'         => URL_WEBU . '/kostymy/moje',
-            ])
+                'cas'           => HodnotyEmailuVJazyce::terminAktivity($aktivita, $jazyk),
+                'vyzvednuti_od' => HodnotyEmailuVJazyce::denACas((clone $zacatek)->modify(sprintf('-%d minutes', $this->nastaveni->getVydejMinutPredZacatkem())), $jazyk),
+                'vratit_do'     => HodnotyEmailuVJazyce::denACas((clone $konec)->modify(sprintf('+%d minutes', $this->nastaveni->getVraceniMinutPoKonci())), $jazyk),
+                'uzaverka'      => HodnotyEmailuVJazyce::denACas((clone $zacatek)->modify(sprintf('-%d hours', $this->nastaveni->getUzaverkaHodinPredZacatkem())), $jazyk),
+                'odkaz'         => urlWebu('kostymy/moje', $jazyk),
+            ], $jazyk)
             ->adresat($ucastnik->mail())
             ->odeslat();
     }
 
     public function posliUvolneni(RezervaceKostymu $rezervace, Aktivita $aktivita, \Uzivatel $ucastnik): void
     {
-        (new EmailoveSablony($this->systemoveNastaveni))
+        $sablony = new EmailoveSablony($this->systemoveNastaveni);
+        $jazyk = $sablony->jazykProUcet(KodEmailoveSablonyEnum::KOSTYM_REZERVACE_UVOLNENA, $ucastnik);
+
+        $sablony
             ->vytvorMail(KodEmailoveSablonyEnum::KOSTYM_REZERVACE_UVOLNENA, [
                 'kostym'   => $rezervace->getNazevKostymu(),
                 'aktivita' => $aktivita->nazev(),
-                'cas'      => $aktivita->denCasSkutecny(),
-            ])
+                'cas'      => HodnotyEmailuVJazyce::terminAktivity($aktivita, $jazyk),
+            ], $jazyk)
             ->adresat($ucastnik->mail())
             ->odeslat();
-    }
-
-    private static function denACas(DateTimeCz $kdy): string
-    {
-        return $kdy->format('l G:i');
     }
 }

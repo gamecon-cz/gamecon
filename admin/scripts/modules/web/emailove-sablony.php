@@ -2,6 +2,7 @@
 
 use Gamecon\Admin\PosledniZmenaHtml;
 use Gamecon\Cas\DateTimeCz;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EditorSablonyHtml;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaKontrola;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaRepository;
@@ -12,6 +13,7 @@ use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Kanaly\EmailovaSablona\NahledSablony;
 use Gamecon\Kanaly\EmailovaSablona\ProblemSablony;
 use Gamecon\Kanaly\EmailovaSablona\ProblemySablonHtml;
+use Gamecon\Kanaly\EmailovaSablona\RozkladSymbolu;
 use Gamecon\Kanaly\EmailovaSablona\SystemoveHodnotyProSablony;
 use Gamecon\Kanaly\EmailovaSablona\UlozenaEmailovaSablona;
 use Gamecon\Kanaly\EmailovaSablona\VysledekZkusebnihoEmailuEnum;
@@ -67,6 +69,12 @@ if ($kodZUrl !== null) {
         oznameniPresmeruj('Takový e-mail neznáme.', URL_ADMIN . '/' . $urlModulu, Chyba::CHYBA);
     }
     $definice = EmailoveSablonyKatalog::dej($kod);
+    // Language of the wording being edited: Czech (required) or English (optional, only e-mails to participants)
+    $jazykZneni = Jazyk::tryFrom((string)(get('jazyk') ?? Jazyk::CESTINA->value));
+    if ($jazykZneni === null || !$definice->maVerziV($jazykZneni)) {
+        oznameniPresmeruj('Tenhle e-mail v tom jazyce není.', URL_ADMIN . '/' . EmailovaSablonaKontrola::odkazNaEditaci($kod), Chyba::CHYBA);
+    }
+    $odkazNaZneni = EmailovaSablonaKontrola::odkazNaEditaci($kod, $jazykZneni);
 
     // The editor asks for a preview of text it is still typing, not yet saved
     if (get('nahled') !== null) {
@@ -127,8 +135,15 @@ if ($kodZUrl !== null) {
         exit;
     }
 
+    $jeVolitelneZneni = $jazykZneni !== Jazyk::CESTINA;
+
+    if ($jeVolitelneZneni && post('smazat')) {
+        $repository->smaz($kod, $jazykZneni);
+        oznameniPresmeruj('Anglické znění smazáno, e-mail teď chodí česky', URL_ADMIN . '/' . $odkazNaZneni);
+    }
+
     $problemy = EmailovaSablonaKontrola::zNastaveni($systemoveNastaveni)->najdiProblemy();
-    $ulozena  = $repository->dej($kod);
+    $ulozena  = $repository->dej($kod, $jazykZneni);
     $predmet = $ulozena?->predmet ?? '';
     $text    = $ulozena?->text ?? '';
     $chyby   = [];
@@ -136,12 +151,50 @@ if ($kodZUrl !== null) {
     if (post('ulozit')) {
         $predmet = (string)post('predmet');
         $text    = (string)post('text');
+        // An empty optional wording means none: the e-mail goes out in Czech
+        if ($jeVolitelneZneni && RozkladSymbolu::jePrazdny($predmet) && RozkladSymbolu::jePrazdny($text)) {
+            $repository->smaz($kod, $jazykZneni);
+            oznameniPresmeruj('Anglické znění smazáno, e-mail teď chodí česky', URL_ADMIN . '/' . $odkazNaZneni);
+        }
         $chyby   = $validator->validuj($definice, $predmet, $text);
         if ($chyby === []) {
-            $repository->uloz($kod, $predmet, $text, $u->id());
-            oznameniPresmeruj('Text e-mailu uložen', URL_ADMIN . '/' . EmailovaSablonaKontrola::odkazNaEditaci($kod));
+            $repository->uloz($kod, $predmet, $text, $u->id(), $jazykZneni);
+            oznameniPresmeruj('Text e-mailu uložen', URL_ADMIN . '/' . $odkazNaZneni);
         }
     }
+
+    $prepinacJazyku = '';
+    if ($definice->maAnglickouVerzi) {
+        $odkazyJazyku = [];
+        foreach ($definice->jazyky() as $jazykOdkazu) {
+            $popisek        = match ($jazykOdkazu) {
+                Jazyk::CESTINA    => 'Česky',
+                Jazyk::ANGLICTINA => 'Anglicky' . ($repository->dej($kod, $jazykOdkazu) === null
+                        ? ' (zatím není)'
+                        : ''),
+            };
+            $odkazyJazyku[] = $jazykOdkazu === $jazykZneni
+                ? '<strong>' . htmlspecialchars($popisek, ENT_QUOTES) . '</strong>'
+                : '<a href="' . htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($kod, $jazykOdkazu), ENT_QUOTES) . '">'
+                  . htmlspecialchars($popisek, ENT_QUOTES) . '</a>';
+        }
+        $prepinacJazyku = '<p class="emailoveSablony_jazyky">Znění: ' . implode(' | ', $odkazyJazyku) . '</p>';
+        if ($jeVolitelneZneni) {
+            $prepinacJazyku .= '<p>Anglické znění dostane ten, kdo má na webu (u svého účtu) zvolenou angličtinu.'
+                . ' Bez anglického znění mu e-mail přijde česky. Smazat ho jde tlačítkem pod editorem.</p>';
+            $ceske = $repository->dej($kod);
+            if ($ceske !== null) {
+                $prepinacJazyku .= '<details class="emailoveSablony_ceskeZneni"><summary>České znění pro srovnání</summary>'
+                    . '<p>Předmět: <strong>' . htmlspecialchars($ceske->predmet, ENT_QUOTES) . '</strong></p>'
+                    . '<pre style="white-space: pre-wrap">' . htmlspecialchars($ceske->text, ENT_QUOTES) . '</pre></details>';
+            }
+        }
+    }
+
+    $smazani = $jeVolitelneZneni && $ulozena !== null
+        ? '<form method="post" onsubmit="return confirm(\'Smazat anglické znění? E-mail pak bude chodit všem česky.\')">'
+          . '<input type="hidden" name="smazat" value="1"><input type="submit" value="Smazat anglické znění"></form>'
+        : '';
 
     // Another tab may have changed the text meanwhile; without this, Back would show the old version.
     header('Cache-Control: no-store');
@@ -163,15 +216,17 @@ if ($kodZUrl !== null) {
         'zmeneno'    => $ulozena
             ? htmlspecialchars($kdoAKdyZmenil($ulozena), ENT_QUOTES)
             : 'nikdy',
+        'jazyky'     => $prepinacJazyku,
+        'smazani'    => $smazani,
         'editor'     => (new EditorSablonyHtml($systemoveHodnoty))->vykresli(
             $definice,
             $predmet,
             $text,
             $chyby,
-            EmailovaSablonaKontrola::odkazNaEditaci($kod) . '&nahled',
+            $odkazNaZneni . '&nahled',
             $urlModulu,
             'Zpět na seznam e-mailů',
-            EmailovaSablonaKontrola::odkazNaEditaci($kod) . '&test',
+            $odkazNaZneni . '&test',
             $u->mail() ?: null,
             ZachytavacEmailu::zGlobals()->getUrl(),
         ),
@@ -200,6 +255,7 @@ $sablonaStranky->assign([
 $odeslanoPodleSablon = MailLogger::zGlobals()->souhrnPodleSablon($rocnik);
 
 $ulozene          = $repository->vsechny();
+$ulozeneAnglicky  = $repository->vsechny(Jazyk::ANGLICTINA);
 $kodyProblemovych = array_flip(array_map(
     static fn(ProblemSablony $problem) => $problem->kod->value,
     $problemy,
@@ -216,7 +272,17 @@ foreach ($definicePodleSkupin as $skupina => $definiceSkupiny) {
         $sablona  = $ulozene[$definice->kod->value] ?? null;
         $zmena    = $zmenaProSeznam($sablona);
         $odeslano = $odeslanoPodleSablon[$definice->kod->value] ?? ['odeslano' => 0, 'prijemcu' => 0, 'selhalo' => 0];
+        $anglicky = '';
+        if ($definice->maAnglickouVerzi) {
+            $maAnglicke = isset($ulozeneAnglicky[$definice->kod->value]);
+            $anglicky   = '<a href="' . htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($definice->kod, Jazyk::ANGLICTINA), ENT_QUOTES) . '"'
+                . ($maAnglicke
+                    ? ' title="Má anglické znění">ano'
+                    : ' title="Anglické znění zatím není, anglicky mluvícím chodí česky">chybí')
+                . '</a>';
+        }
         $sablonaStranky->assign([
+            'anglicky'         => $anglicky,
             'kod'              => htmlspecialchars($definice->kod->value, ENT_QUOTES),
             'odkaz'            => htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($definice->kod), ENT_QUOTES),
             'nazev'            => htmlspecialchars($definice->nazev, ENT_QUOTES),

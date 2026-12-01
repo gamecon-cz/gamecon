@@ -9,6 +9,7 @@ class EmailovaSablonaSqlStruktura
     public const EMAILOVA_SABLONA_TABULKA = 'emailova_sablona';
 
     public const KOD         = 'kod';
+    public const JAZYK       = 'jazyk';
     public const PREDMET     = 'predmet';
     public const TEXT        = 'text';
     public const ZMENIL      = 'zmenil';

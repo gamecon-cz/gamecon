@@ -1,11 +1,11 @@
 <!-- begin: vypraveci -->
 <div class="vypraveci">
-  <h1>Vypravěči GameConu {rocnik}<!-- begin: nadpisSekce --> – {nazevVybraneSekce}<!-- end: nadpisSekce --></h1>
-  <p class="vypraveci_uvod">Kliknutím na vypravěče uvidíš i hry a program, které na GameConu vede.</p>
+  <h1>{nadpis}<!-- begin: nadpisSekce --> – {nazevVybraneSekce}<!-- end: nadpisSekce --></h1>
+  <p class="vypraveci_uvod">{t:vypraveci.uvod}</p>
 
   <!-- begin: filtr -->
-  <nav class="vypraveci_filtr" aria-label="Sekce">
-    <a href="vypraveci" class="vypraveci_sekce"{vsichniAktivni}>Všichni</a>
+  <nav class="vypraveci_filtr" aria-label="{t:vypraveci.sekce}">
+    <a href="vypraveci" class="vypraveci_sekce"{vsichniAktivni}>{t:vypraveci.vsichni}</a>
     <!-- begin: sekce -->
     <a href="vypraveci/{urlSekce}" class="vypraveci_sekce"{sekceAktivni}>{nazevSekce}</a>
     <!-- end: sekce -->
@@ -36,8 +36,8 @@
       </div>
       <!-- begin: oSobe -->
       <details class="medailonek_vice">
-        <summary>O sobě píše</summary>
-        <div class="medailonek_text">{oSobe}</div>
+        <summary>{t:vypraveci.o_sobe}</summary>
+        <div class="medailonek_text"{jazykOSobe}>{oSobe}</div>
       </details>
       <!-- end: oSobe -->
     </article>
@@ -46,11 +46,11 @@
   <!-- end: medailonky -->
 
   <!-- begin: zadni -->
-  <p class="vypraveci_zadni">Tady zatím nikdo není, vypravěče teprve skládáme. Mrkni sem později.</p>
+  <p class="vypraveci_zadni">{t:vypraveci.zadni}</p>
   <!-- end: zadni -->
 
   <!-- begin: zadniVSekci -->
-  <p class="vypraveci_zadni">V téhle sekci zatím nikdo nevede. Mrkni sem později, nebo se podívej na <a href="vypraveci">všechny vypravěče</a>.</p>
+  <p class="vypraveci_zadni">{zadniVSekci}</p>
   <!-- end: zadniVSekci -->
 </div>
 <!-- end: vypraveci -->

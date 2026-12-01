@@ -6,6 +6,7 @@ namespace Gamecon\Uzivatel;
 
 use Gamecon\Aktivita\StavAktivity;
 use Gamecon\Aktivita\TypAktivity;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Role\Role;
 
 /**
@@ -100,9 +101,23 @@ class PrehledVypravecu
     }
 
     /**
-     * Co o sobě vypravěč píše, jako HTML; prázdné, když nic nevyplnil.
+     * Co o sobě vypravěč píše, jako HTML v jazyce stránky, jinak v tom druhém (@see TextOSobe); prázdné, když nic
+     * nevyplnil. Kontejner dostane atribut z @see getAtributLangOSobe().
      */
-    public function oSobe(\Uzivatel $vypravec): string
+    public function oSobe(\Uzivatel $vypravec, ?Jazyk $jazykStranky = null): string
+    {
+        return trim($this->getMedailonek($vypravec)?->oSobe($jazykStranky) ?? '');
+    }
+
+    /**
+     * ` lang="…"` pro kontejner textu z @see oSobe(), nebo prázdné
+     */
+    public function getAtributLangOSobe(\Uzivatel $vypravec, ?Jazyk $jazykStranky = null): string
+    {
+        return $this->getMedailonek($vypravec)?->getTextOSobe()->getAtributLang($jazykStranky) ?? '';
+    }
+
+    private function getMedailonek(\Uzivatel $vypravec): ?Medailonek
     {
         if ($this->medailonky === null) {
             // jedním dotazem pro všechny, \Uzivatel::oSobe() by se ptal za každého zvlášť
@@ -113,7 +128,7 @@ class PrehledVypravecu
             }
         }
 
-        return trim(($this->medailonky[(int)$vypravec->id()] ?? null)?->oSobe() ?? '');
+        return $this->medailonky[(int)$vypravec->id()] ?? null;
     }
 
     /**

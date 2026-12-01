@@ -47,11 +47,13 @@ foreach ($organizatori as $o) {
     $fotka = $o->fotka();
     if (!$fotka) continue;
     $oSobe = trim((string)$o->oSobe());
+    // text o sobě v jiném jazyce, než je stránka, má vlastní lang (TextOSobe)
     $t->assign([
         'fotka'       => $fotka->kvalita(85)->pokryjOrez(240, 240),
         // jméno si vypravěč píše sám a XTemplate neescapuje
         'jmenoNaWebu' => htmlspecialchars((string)$o->jmenoNaWebu()),
         'oSobe'       => $oSobe,
+        'jazykOSobe'  => $o->getTextOSobe()?->getAtributLang() ?? '',
     ]);
     // prázdný popis by se rozbalil do ničeho
     if ($oSobe !== '') {

@@ -27,7 +27,8 @@ readonly class OdpovedAi
         $aktivita = SouborKorektur::ZNACKA_AKTIVITA;
 
         preg_match_all(
-            '~<' . $aktivita . '\s+id\s*=\s*["\']?(?<id>\d+)["\']?\s*(?<prazdny>/)?>~i',
+            // other attributes are let be: the input has jazyk="…" and a model may echo it, before the ID or after it
+            '~<' . $aktivita . '\s+(?:[^>]*?\s)?id\s*=\s*["\']?(?<id>\d+)["\']?(?:\s[^>]*?)?\s*(?<prazdny>/)?>~i',
             $odpoved,
             $otevreni,
             PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
