@@ -74,7 +74,8 @@
 
 <!-- begin:vseveda -->
 <hr style="clear: left">
-<p>
+<!-- Na #vseveda odkazují stránky Vševědy (repo gamecon-cz/vseveda), id nepřejmenovávat. -->
+<p id="vseveda">
   <a href="finance?vseveda=1" target="_blank" rel="noopener"><strong>🧙 Zeptat se Vševědy</strong></a>
   — odpovědi na finanční dotazy z kopie ostré databáze a ze zdrojového kódu, včetně exportu do Excelu.
 </p>
