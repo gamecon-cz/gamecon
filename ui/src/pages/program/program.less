@@ -1,6 +1,10 @@
 @import '../../../../web/soubory/blackarrow/program-nahled/program-nahled.less';
 @import (less) '../../../../web/soubory/blackarrow/_spolecne/hint.css';
 @import (less) '../../../../web/soubory/blackarrow/program/program-trida.css';
+// Web si posuvnou oblast načítá sám (perfectcache v web/index.php), admin ne:
+// bez ní tam tabulka nerolovala do strany, posouvala se celá stránka a lepkavá
+// lišta s hodinami (ProgramOrientace) by odjela s ní.
+@import '../../../../web/soubory/blackarrow/program-posuv/program-posuv.less';
 
 .programNahled_obsazenost {
   background: url('../blackarrow/program-nahled/clovek.svg') no-repeat 2px 30%;
