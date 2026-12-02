@@ -38,6 +38,8 @@ Pravidla **kdy** konzultovat / vytvořit dokument jsou v kořenovém `CLAUDE.md`
 - [stav-ucasti-na-infopultu](stav-ucasti-na-infopultu.md) — přihlášen → přítomen → odjel jako ročníkové role; kdo který krok na Infopultu odklikne a vrátí (vracet jen šéf infopultu a jen poslední krok, přihlášení jen bez aktivit (i vedených), objednávek a plateb, jinak odhlášení správcem financí), co stav „přítomen“ zamyká (odhlášení, přihláška, reporty), log vracení v `uzivatele_role_log`
 - [aktivita-ve-vice-mistnostech](aktivita-ve-vice-mistnostech.md) — místnosti aktivity (`akce_lokace`) a hlavní místnost: `akce_seznam.id_hlavni_lokace` jen výslovně zvolená, NULL = „automaticky“ (první z místností podle pořadí, vyhodnocuje se při každém čtení), jedno pravidlo pro PHP i SQL v `HlavniLokace`; odebraná zvolená se mezi místnosti nevrací a padne na automatickou; zápis v transakci; import (první v buňce, automatická zůstane automatickou), instance, reporty, API; editor skládá nabídku jen v JS; gotchas XTemplate (`?>` spolkne konec řádku v JS, `.xtpc` a cesta k šabloně v testu), `chyba(…, true)` zahazující úpravu a `NOT IN (NULL)`
 
+- [bonusy-vypravecu-po-rocnicich](bonusy-vypravecu-po-rocnicich.md) — bonus vypravěčům za vedení aktivit se neukládá, report aktivit ho dopočítá z hodnot ročníku aktivity: do 2021 tabulky z gitu, od 2022 poslední hodnota v `systemove_nastaveni_log` před koncem GC (před první změnou 280), do 2013 neznámý; nárok vypravěče podle rolí ročníku (ročníkové role až od 2023, trvalé jen dnešní)
+
 ## Povinné minimum dokumentu
 
 1. **TL;DR** na prvním řádku souboru (1–2 věty: co to je, co dokument pokrývá).

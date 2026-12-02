@@ -110,6 +110,16 @@ class Finance
         Aktivita           $aktivita,
         SystemoveNastaveni $systemoveNastaveni,
     ): int {
+        return self::bonusZaAktivituPodleBonusu($aktivita, $systemoveNastaveni->bonusyZaVedeniAktivity());
+    }
+
+    /**
+     * @param array<int, int> $bonusyZaVedeniAktivity max. délka v hodinách => bonus, vzestupně podle délky
+     */
+    public static function bonusZaAktivituPodleBonusu(
+        Aktivita $aktivita,
+        array    $bonusyZaVedeniAktivity,
+    ): int {
         if ($aktivita->nedavaBonus()) {
             return 0;
         }
@@ -117,7 +127,7 @@ class Finance
         if ($delkaAktivity == 0) {
             return 0;
         }
-        foreach ($systemoveNastaveni->bonusyZaVedeniAktivity() as $delka => $sleva) {
+        foreach ($bonusyZaVedeniAktivity as $delka => $sleva) {
             if ($delkaAktivity <= $delka) {
                 return $sleva;
             }

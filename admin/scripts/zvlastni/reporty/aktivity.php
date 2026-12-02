@@ -3,7 +3,7 @@
 use Gamecon\Aktivita\Aktivita;
 use Gamecon\Aktivita\StavPrihlaseni;
 use Gamecon\Aktivita\TypAktivity;
-use Gamecon\Uzivatel\Finance;
+use Gamecon\Uzivatel\HistorickeBonusyVypravecu;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 
 require __DIR__ . '/sdilene-hlavicky.php';
@@ -59,18 +59,22 @@ ORDER BY typ, nazev_akce, zacatek
 SQL,
 );
 
-$p                  = [];
-$systemoveNastaveni ??= SystemoveNastaveni::zGlobals();
+$p                         = [];
+$systemoveNastaveni        ??= SystemoveNastaveni::zGlobals();
+$historickeBonusyVypravecu = new HistorickeBonusyVypravecu($systemoveNastaveni);
 while ($r = mysqli_fetch_assoc($o)) {
     $a                                      = Aktivita::zId($r['id_akce']);
-    $bonusZaAktivitu                        = Finance::bonusZaAktivitu($a, $systemoveNastaveni);
-    $organizatoriSBonusemZaAktivitu         = Finance::nechOrganizatorySBonusemZaVedeniAktivit($a->organizatori());
-    $r['suma_priznanych_bonusu_vypravecum'] = $a
-        ? $bonusZaAktivitu * count($organizatoriSBonusemZaAktivitu)
+    // bonus podle ročníku aktivity; prázdný u ročníků, jejichž bonus neznáme (do 2013)
+    $bonusZaAktivitu                        = $a
+        ? $historickeBonusyVypravecu->bonusZaAktivitu($a)
         : 0;
-    $r['priznany_bonus_jednomu_vypraveci']  = $a
-        ? $bonusZaAktivitu
-        : 0;
+    $organizatoriSBonusem                   = $a
+        ? $historickeBonusyVypravecu->organizatoriSBonusem($a)
+        : [];
+    $r['suma_priznanych_bonusu_vypravecum'] = $bonusZaAktivitu === null
+        ? null
+        : $bonusZaAktivitu * count($organizatoriSBonusem);
+    $r['priznany_bonus_jednomu_vypraveci']  = $bonusZaAktivitu;
     $r['vypraveci_jmena']                   = '';
     $r['vypraveci_ids']                     = '';
     if ($a) {
