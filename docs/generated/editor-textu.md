@@ -28,7 +28,7 @@ Testy: `ui/src/editorTextu/*.test.ts` (vitest), `tests/Model/Web/EditorTextuPoza
   - Ctrl+S během ukládání nic neudělá: `requestSubmit()` odešle formulář i s vypnutým Uložit, a to je jediné, co db-form.xtpl proti druhému odeslání má (nová stránka by se vložila podruhé).
   - Dialog přejít na řádek je `<form>` uvnitř formuláře stránky; editor jeho `submit` zastaví na `view.dom`, jinak by probublal k obsluze db-form.xtpl a ta by text uložila.
   - Zkratky adminu (`jquery.hotkeys`: Alt+U omnibox, Alt+Z zrušit pracovního uživatele) se při psaní v poli nespouštějí. Plugin to poznával jen u `textarea` a `input`, CodeMirror ale píše do `contenteditable`, takže Alt+Z v editoru odešlo jinam i s rozepsaným textem. `admin/files/jquery.hotkeys-0.8.0.js` má proto úpravu (komentář „GameCon“) a šablony adminu ho načítají s otiskem (`?version=<md5>`), ať prohlížeč nepoužije starý; po další změně souboru otisk přepiš. jsdom `isContentEditable` nemá, ověřuje se v prohlížeči.
-- **Vzhled**: barvy z proměnných moderního vzhledu (`--m-*`) s náhradou pro klasický, tmavé podle třídy `moderni-tmave` na `<html>` (`.moderni-tmave &` v `EditorView.theme`), ne podle `prefers-color-scheme`. Styly vkládá CodeMirror sám, soubor nemá CSS.
+- **Vzhled**: barvy z proměnných moderního vzhledu (`--m-*`) s náhradou pro klasický, tmavé podle třídy `moderni-tmave` na `<html>` (`.moderni-tmave &` v `EditorView.theme`), ne podle `prefers-color-scheme`. Kurzor je vlastní `.cm-cursor` z `drawSelection()` (nativní je skrytý) s pevně černou základní barvou, proto má `borderLeftColor` z `--m-text`; `caretColor` by na něj nepůsobil a v tmavém režimu by kurzor zmizel. Styly vkládá CodeMirror sám, soubor nemá CSS.
 
 ## Sestavení
 

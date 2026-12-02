@@ -68,6 +68,10 @@ export const vzhled = EditorView.theme({
   ".cm-content, .cm-gutter": { minHeight: "20em" },
   ".cm-content": { padding: "8px 0", caretColor: "var(--m-text, #1f2328)" },
   ".cm-line": { padding: "0 10px" },
+  // drawSelection() skrývá nativní kurzor a kreslí vlastní `.cm-cursor`, jehož základní barva je pevně černá (světlou by
+  // CodeMirror dal jen vzhledu s `dark: true`, ten je jeden pro obě barevnosti), takže v tmavém režimu zmizí. `caretColor`
+  // na `.cm-content` ho neovlivní.
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--m-text, #1f2328)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
     backgroundColor: "var(--m-radek-zvyrazneny, #d7e4ff)",
   },
