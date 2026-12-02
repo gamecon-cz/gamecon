@@ -130,6 +130,7 @@ class HistorickeBonusyVypravecuTest extends AbstractTestDb
         self::assertSame(220, $historickeBonusy->bonusZaAktivitu($this->vlozAktivitu(2016)));
         self::assertSame(110, $historickeBonusy->bonusZaAktivitu($this->vlozAktivitu(2016, delkaVHodinach: 2)));
         self::assertSame(0, $historickeBonusy->bonusZaAktivitu($this->vlozAktivitu(2016, nedavaBonus: true)));
+        self::assertSame(870, $historickeBonusy->bonusZaAktivitu($this->vlozAktivitu(2021, delkaVHodinach: 13)), 'Ve 2021 nebyl bonus za 13 h trojnásobkem');
         self::assertNull($historickeBonusy->bonusZaAktivitu($this->vlozAktivitu(2010)));
     }
 
@@ -142,16 +143,18 @@ class HistorickeBonusyVypravecuTest extends AbstractTestDb
         $vypravec2025 = $this->vlozUzivatele([$roleVypravec2025]);
         $orgBezBonusu = $this->vlozUzivatele([$roleVypravec2024, $roleOrgBezBonusu]);
         $bezRoli = $this->vlozUzivatele([]);
-        $vsichniVypraveci = [$vypravec2024, $vypravec2025, $orgBezBonusu, $bezRoli];
+        $trvalyVypravec = $this->vlozUzivatele([$this->vlozRoli(SystemoveNastaveni::JAKYKOLI_ROCNIK, 'trvala', Pravo::PORADANI_AKTIVIT)]);
+        $bezBonusu2024 = $this->vlozUzivatele([$roleVypravec2024, $this->vlozRoli(2024, 'rocnikova', Pravo::BEZ_BONUSU_ZA_VEDENI_AKTIVIT)]);
+        $vsichniVypraveci = [$vypravec2024, $vypravec2025, $orgBezBonusu, $bezRoli, $trvalyVypravec, $bezBonusu2024];
         $historickeBonusy = $this->historickeBonusy();
 
         $aktivita2024 = $this->vlozAktivitu(2024, $vsichniVypraveci);
-        self::assertSame([$vypravec2024], $this->idsOrganizatoruSBonusem($historickeBonusy, $aktivita2024));
+        self::assertSame([$vypravec2024, $trvalyVypravec], $this->idsOrganizatoruSBonusem($historickeBonusy, $aktivita2024));
 
         // před ročníkovými rolemi nevíme, kdo měl právo pořádat aktivity, bonus nebere jen ten bez nároku
         $aktivita2019 = $this->vlozAktivitu(2019, $vsichniVypraveci);
         self::assertSame(
-            [$vypravec2024, $vypravec2025, $bezRoli],
+            [$vypravec2024, $vypravec2025, $bezRoli, $trvalyVypravec, $bezBonusu2024],
             $this->idsOrganizatoruSBonusem($historickeBonusy, $aktivita2019),
         );
     }
@@ -232,8 +235,9 @@ SQL,
             ],
         );
         foreach ($idsOrganizatoru as $idOrganizatora) {
-            dbQuery(
-                'INSERT INTO akce_organizatori(id_akce, id_uzivatele) VALUES ($0, $1)',
+            dbQuery(<<<'SQL'
+INSERT INTO akce_organizatori(id_akce, id_uzivatele) VALUES ($0, $1)
+SQL,
                 [
                     0 => $idAktivity,
                     1 => $idOrganizatora,
@@ -248,8 +252,9 @@ SQL,
     {
         $idRole = -random_int(100000, 999999);
         $kod = uniqid('TEST_BONUS_', false);
-        dbQuery(
-            "INSERT IGNORE INTO r_prava_soupis(id_prava, jmeno_prava, popis_prava) VALUES ($0, $1, 'test')",
+        dbQuery(<<<'SQL'
+INSERT IGNORE INTO r_prava_soupis(id_prava, jmeno_prava, popis_prava) VALUES ($0, $1, 'test')
+SQL,
             [
                 0 => $pravo,
                 1 => 'test_pravo_' . $pravo,
@@ -266,10 +271,14 @@ SQL,
                 3 => $typ,
             ],
         );
-        dbQuery('INSERT INTO prava_role(id_role, id_prava) VALUES ($0, $1)', [
-            0 => $idRole,
-            1 => $pravo,
-        ]);
+        dbQuery(<<<'SQL'
+INSERT INTO prava_role(id_role, id_prava) VALUES ($0, $1)
+SQL,
+            [
+                0 => $idRole,
+                1 => $pravo,
+            ],
+        );
 
         return $idRole;
     }
@@ -294,8 +303,9 @@ SQL,
         );
         $idUzivatele = dbInsertId();
         foreach ($idsRoli as $idRole) {
-            dbQuery(
-                'INSERT INTO uzivatele_role(id_uzivatele, id_role, posadil) VALUES ($0, $1, $0)',
+            dbQuery(<<<'SQL'
+INSERT INTO uzivatele_role(id_uzivatele, id_role, posadil) VALUES ($0, $1, $0)
+SQL,
                 [
                     0 => $idUzivatele,
                     1 => $idRole,

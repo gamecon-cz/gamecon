@@ -113,8 +113,8 @@ class HistorickeBonusyVypravecu
 
         return match (true) {
             $rocnik < self::PRVNI_ROCNIK_S_BONUSEM_PODLE_DELKY  => null,
-            $rocnik <= 2015                                     => self::BONUSY_2014_AZ_2015,
-            $rocnik <= 2020                                     => self::BONUSY_2016_AZ_2020,
+            $rocnik < 2016                                      => self::BONUSY_2014_AZ_2015,
+            $rocnik < 2021                                      => self::BONUSY_2016_AZ_2020,
             $rocnik < self::PRVNI_ROCNIK_S_BONUSEM_V_NASTAVENI => self::BONUSY_2021,
             default                                             => $this->systemoveNastaveni->bonusyZaVedeniAktivityZeStandardniho(
                 $this->bonusZaStandardniAktivituNaKonciGameconu($rocnik),
@@ -151,10 +151,14 @@ SELECT systemove_nastaveni_log.hodnota, systemove_nastaveni_log.kdy
 FROM systemove_nastaveni_log
 JOIN systemove_nastaveni ON systemove_nastaveni.id_nastaveni = systemove_nastaveni_log.id_nastaveni
 WHERE systemove_nastaveni.klic = $0
+    AND systemove_nastaveni.rocnik_nastaveni = $1
     AND systemove_nastaveni_log.hodnota IS NOT NULL
 ORDER BY systemove_nastaveni_log.kdy, systemove_nastaveni_log.id_nastaveni_log
 SQL,
-                [0 => SystemoveNastaveniKlice::BONUS_ZA_STANDARDNI_3H_AZ_5H_AKTIVITU],
+                [
+                    0 => SystemoveNastaveniKlice::BONUS_ZA_STANDARDNI_3H_AZ_5H_AKTIVITU,
+                    1 => SystemoveNastaveni::JAKYKOLI_ROCNIK,
+                ],
             );
             $this->zmenyBonusuZaStandardniAktivitu = array_map(
                 static fn(array $radek) => [

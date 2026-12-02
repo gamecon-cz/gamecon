@@ -150,10 +150,9 @@ class SystemoveNastaveni implements ZdrojRocniku, ZdrojVlnAktivit, ZdrojTed, Zdr
     {
         static $bonusyZaVedeniAktivity = null;
         if ($bonusyZaVedeniAktivity === null) {
-            foreach (self::MAX_HODIN_A_KLIC_BONUSU_ZA_VEDENI_AKTIVITY as $hodin => $klic) {
-                // ve formátu max. délka => sleva
-                $bonusyZaVedeniAktivity[$hodin] = $this->spocitejBonusZaVedeniAktivity($klic);
-            }
+            $bonusyZaVedeniAktivity = $this->bonusyZaVedeniAktivityZeStandardniho(
+                (int)$this->dejHodnotuZeZaznamuNastaveni(SystemoveNastaveniKlice::BONUS_ZA_STANDARDNI_3H_AZ_5H_AKTIVITU),
+            );
         }
 
         return $bonusyZaVedeniAktivity;
