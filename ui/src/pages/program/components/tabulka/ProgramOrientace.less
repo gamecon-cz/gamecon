@@ -1,0 +1,410 @@
+// Lepkavá hlavička s hodinami a sekcí, čára aktuálního času. Viz ProgramOrientace.tsx.
+
+@cervena: #E22630;
+@oranzova: #FDC689;
+@inkoust: #10111A;
+
+// ---------------------------------------------------------------- hlavička
+
+// Přes celou obrazovku („zvětšit“) není vidět nic, co by stálo nahoře nad
+// programem (panel programu účastníka v adminu nastavuje --program-lepka-top).
+.programNahled_obalProgramu-zvetseny {
+  --program-lepka-top: 0px;
+}
+
+.program_lepka {
+  position: sticky;
+  top: var(--program-lepka-top, 0px);
+  z-index: 6;
+  // překryje řádek hodin v tabulce a nic neodsune
+  height: var(--program-lepka-vyska, 20px);
+  margin-bottom: calc(-1 * var(--program-lepka-vyska, 20px));
+  pointer-events: none;
+}
+
+.program_lepka_panel {
+  // Lišta zakrývá horní řádky; ťuknutí na ni nesmí projít na aktivitu, která pod ní není vidět.
+  pointer-events: auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background-color: #fff;
+  transition: box-shadow 0.25s ease, padding 0.25s ease;
+}
+
+.program_lepka-prilepena .program_lepka_panel {
+  box-shadow: 0 8px 14px -10px rgba(16, 17, 26, 0.45);
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+
+.program_lepka_hodiny {
+  position: relative;
+  height: var(--program-lepka-vyska, 20px);
+}
+
+// hodiny nezajedou pod sloupec linií, stejně jako v tabulce
+.program_lepka_okno {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 0 0 var(--program-sloupec-linie, 0px));
+}
+
+.program_lepka_pas {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.program_lepka_hodina {
+  position: absolute;
+  bottom: 0;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: @inkoust;
+  transition: color 0.2s ease, font-weight 0.2s ease;
+
+  &-prichycena {
+    font-weight: bold;
+    padding: 0 6px;
+    margin-left: -6px;
+    border-radius: 10px;
+    background-color: fade(@oranzova, 45%);
+  }
+
+  &-ted {
+    color: @cervena;
+    font-weight: bold;
+  }
+
+  // pod štítkem aktuálního času
+  &-zakryta {
+    opacity: 0.2;
+  }
+}
+
+// široký sloupec linií (nad 1500 px): název sekce v rohu nad sloupcem
+.program_lepka_roh {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--program-sloupec-linie, 0px);
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 10px 0 16px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  font-weight: bold;
+  font-size: 14px;
+  line-height: 20px;
+  color: @inkoust;
+  background-color: @oranzova;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+
+  .program_lepka-prilepena & {
+    opacity: 1;
+    transform: none;
+  }
+
+  .program_lepka_sekce_text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// úzký sloupec linií: sekce vyjede pod hodinami, jen když je hlavička přilepená
+.program_lepka_sekce {
+  display: flex;
+  align-items: flex-end;
+  height: 0;
+  overflow: hidden;
+  transition: height 0.25s ease;
+
+  .program_lepka-prilepena & {
+    height: 26px;
+  }
+
+  .program_lepka_sekce_text {
+    flex: 0 1 auto;
+    max-width: calc(100% - 20px);
+    padding: 3px 12px 3px 10px;
+    box-sizing: border-box;
+    border-radius: 0 12px 12px 0;
+    background-color: @oranzova;
+    color: @inkoust;
+    font-weight: bold;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// změna sekce: nový název vyjede zespodu
+.program_lepka_sekce_text {
+  animation: program-sekce-zmena 0.3s ease-out;
+}
+
+@keyframes program-sekce-zmena {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+
+// štítek s aktuálním časem v hlavičce
+.program_lepka_ted {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  border: none;
+  margin: 0;
+  padding: 0 8px;
+  height: 20px;
+  border-radius: 10px;
+  background-color: @cervena;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 20px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(226, 38, 48, 0.35);
+  animation: program-ted-stitek 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: background-color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    background-color: darken(@cervena, 8%);
+  }
+
+  // čára je mimo viditelnou část – šipka ukazuje, kterým směrem
+  &-vlevo::before {
+    content: "‹ ";
+  }
+
+  &-vpravo::after {
+    content: " ›";
+  }
+}
+
+@keyframes program-ted-stitek {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+// ---------------------------------------------------------------- aktuální čas
+
+// vrstvy v posuvné oblasti, do kterých ProgramOrientace kreslí
+.program_vrstva {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+
+  &-pod {
+    z-index: 0;
+  }
+
+  &-nad {
+    // nad aktivitami, pod lepkavým sloupcem linií (z-index 3 v program.less)
+    z-index: 2;
+  }
+}
+
+.program_ted {
+  position: absolute;
+  left: 0;
+  width: 0;
+}
+
+.program_ted_cara {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background-color: @cervena;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75), 0 0 10px rgba(226, 38, 48, 0.45);
+  transform-origin: top;
+  animation: program-ted-cara 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  // tečka nahoře a pulzující kruh kolem ní
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: @cervena;
+  }
+
+  &::before {
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  &::after {
+    animation: program-ted-pulz 2.4s ease-out 0.9s infinite;
+  }
+}
+
+@keyframes program-ted-cara {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+@keyframes program-ted-pulz {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+// uplynulý čas dne: jemná šrafa mezi aktivitami (je za tabulkou)
+.program_ted_minulost {
+  position: absolute;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(16, 17, 26, 0.045) 0 6px,
+    transparent 6px 14px
+  );
+  border-right: 1px solid rgba(226, 38, 48, 0.25);
+  box-sizing: border-box;
+  animation: program-ted-minulost 0.9s ease-out both;
+}
+
+@keyframes program-ted-minulost {
+  from {
+    opacity: 0;
+  }
+}
+
+// ---------------------------------------------------------------- vrstvy tabulky
+
+// Lepkavý sloupec linií a nadpisy dnů musí být nad čarou času (z-index 2).
+// Selektory s obalem navíc: program-trida.css a program.less nastavují
+// z-index se stejnou specifičností a v bundlu jsou až za tímto souborem.
+.programPosuv_obal .program td[rowspan] {
+  z-index: 3;
+}
+
+.programPosuv_obal .program tbody td > .program_den_nadpis {
+  z-index: 4;
+}
+
+// šipky posuvu nad čarou času
+.programPosuv_obal2 .programPosuv_posuv > div {
+  z-index: 5;
+}
+
+// ---------------------------------------------------------------- telefon
+
+// Prázdná buňka v rohu nad linemi má jako ostatní hodiny min. 100 px, takže
+// pod 1500 px dělala ze sloupce linií (jinak 40 px) 100 px široký pruh.
+@media (max-width: 1500px) {
+  .program tr.program_casy > th:first-child {
+    min-width: 0;
+  }
+}
+
+// Na telefonu užší hodiny, ať je vidět víc než dvě a půl hodiny. Odkaz
+// s názvem aktivity má jinak min. 85 px a s odsazením buňky by držel každý
+// sloupec s hodinovou aktivitou na 105 px.
+@media (max-width: 800px) {
+  .program tr.program_casy > th {
+    min-width: 84px;
+  }
+
+  .programPosuv_obal .program td .programNahled_odkaz {
+    min-width: 0;
+  }
+}
+
+// ---------------------------------------------------------------- animace tabulky
+
+@media (prefers-reduced-motion: no-preference) {
+  // Po přepnutí dne / zobrazení naskočí aktivity postupně po řádcích.
+  // Jen při vložení (tbody má klíč podle výběru), obnova obsazenosti neanimuje.
+  // `backwards`: po doběhnutí na buňce žádný transform nezůstane (jinak by
+  // vytvářel nový kontext vrstev pro vyskakovací formuláře v buňkách).
+  .program td > div.aktivita {
+    animation: program-bunka-prijezd 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: ~"calc(min(var(--program-radek, 0), 16) * 22ms)";
+  }
+
+  // Název linie je pod 1500 px otočený přes transform (program-trida.css),
+  // posun by mu otočení během animace přepsal – jen se rozsvítí.
+  .program td > .program_nazevLinie {
+    animation: program-linie-prijezd 0.4s ease-out backwards;
+    animation-delay: ~"calc(min(var(--program-radek, 0), 16) * 22ms)";
+  }
+
+  // Jen stín: filter ani transform ne, vytvořily by nový kontext vrstev
+  // a bublina zámku (.hint, z-index 10) by se schovala pod okolní buňky.
+  .program td > div.aktivita {
+    transition: box-shadow 0.18s ease;
+  }
+
+  @media (hover: hover) {
+    .program td > div.aktivita:hover {
+      box-shadow: 0 6px 14px -6px rgba(16, 17, 26, 0.35);
+    }
+  }
+}
+
+@keyframes program-linie-prijezd {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes program-bunka-prijezd {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .program_lepka_panel,
+  .program_lepka_roh,
+  .program_lepka_sekce,
+  .program_lepka_ted {
+    transition: none;
+  }
+
+  .program_lepka_sekce_text,
+  .program_lepka_ted,
+  .program_ted_cara,
+  .program_ted_cara::after,
+  .program_ted_minulost {
+    animation: none;
+  }
+}
