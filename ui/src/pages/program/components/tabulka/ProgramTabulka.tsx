@@ -2,6 +2,8 @@ import { FunctionComponent } from "preact";
 import { useRef } from "preact/hooks";
 import { DNY_NÁZVY_S_HÁČKY, formátujDenVTýdnu, range } from "../../../../utils";
 import { ProgramPosuv } from "./ProgramPosuv";
+import { ProgramOrientace } from "./ProgramOrientace";
+import { PROGRAM_ČASY } from "./aktuálníČas";
 import {
   připravTabulkuAktivit,
   SeskupováníAktivit,
@@ -25,13 +27,6 @@ import { exitFullscreen, requestFullscreen } from "../../../../utils/dom";
 import { pražskéHodiny } from "../../../../utils/czech-time";
 
 type ProgramTabulkaProps = {};
-
-const PROGRAM_ČASY =
-  GAMECON_KONSTANTY.PROGRAM_ZACATEK < GAMECON_KONSTANTY.PROGRAM_KONEC
-    ? range(GAMECON_KONSTANTY.PROGRAM_ZACATEK, GAMECON_KONSTANTY.PROGRAM_KONEC)
-    : range(GAMECON_KONSTANTY.PROGRAM_ZACATEK, 24).concat(
-      range(0, GAMECON_KONSTANTY.PROGRAM_KONEC)
-    );
 
 const indexŘazení = (klíč: string) => {
   const index = GAMECON_KONSTANTY.PROGRAM_ŘAZENÍ_LINIE.findIndex(
@@ -105,7 +100,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
   );
 
   const tabulkaHlavičkaČasy = (
-    <tr>
+    <tr class="program_casy">
       <th></th>
       {PROGRAM_ČASY.map((čas) => (
         <th>{čas}:00</th>
@@ -119,11 +114,31 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
     </tr>
   );
 
-  const vytvořŘádkyZeSeskupiny = (tabulka: PředpřivenáTabulkaAktivit, zobrazitLinii: boolean, jeMístnost = false) =>
+  // Pořadí řádku v tabulce, podle něj naskakují aktivity postupně (animace v ProgramOrientace.less).
+  let pořadíŘádku = 0;
+
+  // Den řádku pro čáru aktuálního času (data-den): v zobrazení po dnech den
+  // skupiny, v „Můj program“ je skupinou sám den, jinak vybraný den.
+  const vybranýDenKlíč = urlStavVýběr.typ === "den"
+    ? formátujDenVTýdnu(urlStavVýběr.datum, true)
+    : "";
+
+  const vytvořŘádkyZeSeskupiny = (
+    tabulka: PředpřivenáTabulkaAktivit,
+    zobrazitLinii: boolean,
+    jeMístnost = false,
+    denKlíč: string | ((klíčSkupiny: string) => string) = vybranýDenKlíč,
+  ) =>
     Object.entries(tabulka)
       .sort((a, b) => indexŘazení(a[0]) - indexŘazení(b[0]))
       .flatMap(([klíč, skupina]) => {
         const řádků: number = Math.max(...skupina.map((x) => x.řádek)) + 1;
+        const denSkupiny = typeof denKlíč === "function" ? denKlíč(klíč) : denKlíč;
+        const atributyŘádku = () => ({
+          "data-den": denSkupiny,
+          "data-skupina": klíč,
+          style: { "--program-radek": pořadíŘádku++ },
+        });
 
         const nadpisSkupiny = (
           <td rowSpan={Math.max(řádků, 1)}>
@@ -133,7 +148,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
 
         if (řádků <= 0) {
           return (
-            <tr>
+            <tr {...atributyŘádku()}>
               {nadpisSkupiny}
               <td></td>
             </tr>
@@ -145,7 +160,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
 
           let posledníAktivitaDo = GAMECON_KONSTANTY.PROGRAM_ZACATEK;
           return (
-            <tr key={`${klíč}-${řádek}`}>
+            <tr key={`${klíč}-${řádek}`} {...atributyŘádku()}>
               {klíčSkupiny}
               {skupina
                 .filter((x) => x.řádek === řádek)
@@ -191,9 +206,14 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
                 <div class="program_den_nadpis">{denKlíč}</div>
               </td>
             </tr>,
-            ...vytvořŘádkyZeSeskupiny(tabulkaProDen, true, seskupPodle === SeskupováníAktivit.mistnost),
+            ...vytvořŘádkyZeSeskupiny(tabulkaProDen, true, seskupPodle === SeskupováníAktivit.mistnost, denKlíč),
           ])
-      : vytvořŘádkyZeSeskupiny(předpřipravenáTabulka as PředpřivenáTabulkaAktivit, seskupPodle === SeskupováníAktivit.den);
+      : vytvořŘádkyZeSeskupiny(
+        předpřipravenáTabulka as PředpřivenáTabulkaAktivit,
+        seskupPodle === SeskupováníAktivit.den,
+        false,
+        seskupPodle === SeskupováníAktivit.den ? (klíčSkupiny) => klíčSkupiny : vybranýDenKlíč,
+      );
 
   const tabulka = (
     <>
@@ -208,6 +228,17 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
   );
 
   const obalRef = useRef<HTMLDivElement>(null);
+  const tabulkaRef = useRef<HTMLTableElement>(null);
+  const vrstvaPodRef = useRef<HTMLDivElement>(null);
+  const vrstvaNadRef = useRef<HTMLDivElement>(null);
+
+  // Při změně výběru se tělo tabulky vloží znovu, aby aktivity naskočily s animací.
+  const klíčVýběru = [
+    urlStav.ročník,
+    urlStavVýběr.typ,
+    urlStavVýběr.typ === "den" ? vybranýDenKlíč : "",
+    seskupPodle,
+  ].join("|");
 
   const aktivitaNáhled = useAktivitaNáhled();
 
@@ -255,10 +286,21 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
         }}
       >
         <div class="programPosuv_obal2">
+          <ProgramOrientace
+            posuvRef={obalRef}
+            tabulkaRef={tabulkaRef}
+            vrstvaPodRef={vrstvaPodRef}
+            vrstvaNadRef={vrstvaNadRef}
+            zobrazDen={seskupPodle === SeskupováníAktivit.denALinie || seskupPodle === SeskupováníAktivit.mistnost}
+            klíčVýběru={klíčVýběru}
+            ročníkAktuální={urlStav.ročník === GAMECON_KONSTANTY.ROCNIK}
+          />
           <div class="programPosuv_obal" ref={obalRef}>
-            <table class="program">
-              <tbody>{tabulka}</tbody>
+            <div class="program_vrstva program_vrstva-pod" ref={vrstvaPodRef} />
+            <table class="program" ref={tabulkaRef}>
+              <tbody key={klíčVýběru}>{tabulka}</tbody>
             </table>
+            <div class="program_vrstva program_vrstva-nad" ref={vrstvaNadRef} />
           </div>
           <ProgramPosuv {...{ obalRef }} />
         </div>
