@@ -1,5 +1,7 @@
 <?php
 
+use Gamecon\Web\NavigaceSekci;
+
 /** @var Stranka|null $stranka */
 
 if (empty($stranka)) {
@@ -15,13 +17,25 @@ $this->info()
 
 $typ = $stranka->typ();
 
+$html = $stranka->html();
+$tridy = 'stranka';
+if ($stranka->isSNavigaciSekci()) {
+    $navigaceSekci = new NavigaceSekci($html, $stranka->url());
+    // bez nadpisů ## není co navigovat, stránka zůstane v obvyklé šířce
+    if ($navigaceSekci->getPolozky() !== []) {
+        $html  = $navigaceSekci->getHtml();
+        $tridy .= ' stranka-se-sekcemi';
+        $this->pridejJsSoubor(__DIR__ . '/../soubory/blackarrow/stranka/navigace-sekci.js');
+    }
+}
+
 ?>
 
-<div class="stranka">
+<div class="<?= $tridy ?>">
     <?php
     if ($typ) { ?>
       <a class="stranka_zpet" href="<?= $typ->url() ?>">zpět na <?= $typ->nazev() ?></a>
     <?php
     } ?>
-    <?= $stranka->html() ?>
+    <?= $html ?>
 </div>

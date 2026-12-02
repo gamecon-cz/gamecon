@@ -1,0 +1,220 @@
+// Stránka z adminu rozdělená na sekce s navigací (Gamecon\Web\NavigaceSekci, značka `(navigace-sekci)` v textu).
+// Od 1000 px navigace stojí vlevo vedle textu, pod tím je to vodorovný pruh nad textem. Oba jsou připíchnuté
+// pod menu, které je od 600 px také připíchnuté. Menu má podle šířky jeden nebo dva řádky, jeho skutečnou výšku
+// dosadí navigace-sekci.js do --stranka-menu-vyska (tady je jen výchozí hodnota pro stránku bez skriptu).
+
+@sekce-navigace-sirka: 230px;
+@sekce-mezera: 48px;
+@sekce-pozadi: #f5f5f7;
+@sekce-seda: #6b6c75;
+
+.stranka.stranka-se-sekcemi { // .stranka kvůli přednosti před max-width ze stranka.less
+  max-width: 800px + @sekce-navigace-sirka + @sekce-mezera;
+  --stranka-menu-vyska: 0px;
+
+  @media (min-width: 600px) {
+    --stranka-menu-vyska: 70px;
+  }
+
+  @media (min-width: 1000px) {
+    .stranka_uvod {
+      margin-left: @sekce-navigace-sirka + @sekce-mezera;
+    }
+  }
+
+  // kotvy (sekce i rozbalovací bloky jako #tymovky) se nesmí schovat pod připíchnuté menu a pruh
+  [id] {
+    scroll-margin-top: ~'calc(var(--stranka-menu-vyska) + 72px)'; // menu a pruh navigace
+
+    @media (min-width: 1000px) {
+      scroll-margin-top: ~'calc(var(--stranka-menu-vyska) + 24px)';
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.stranka-se-sekcemi) {
+    scroll-behavior: smooth;
+  }
+}
+
+.stranka_sekce-obal {
+  @media (min-width: 1000px) {
+    display: grid;
+    grid-template-columns: @sekce-navigace-sirka minmax(0, 1fr);
+    gap: @sekce-mezera;
+    align-items: start;
+  }
+}
+
+// navigace
+
+.stranka_navigace {
+  position: sticky;
+  z-index: 10;
+
+  ol {
+    position: relative; // offsetLeft odkazů v navigace-sekci.js
+    margin: 0;
+    list-style: none;
+  }
+}
+
+.stranka .stranka_navigace ol { // .stranka kvůli přednosti před .stranka ol ze stranka.less
+  padding: 0;
+}
+
+.stranka_navigace {
+
+  a {
+    display: block;
+    text-decoration: none;
+    color: @sekce-seda;
+    line-height: 1.35;
+    transition: color 150ms, background-color 150ms, border-color 150ms;
+
+    &:hover {
+      color: var(--gc-dark);
+    }
+
+    &[aria-current] {
+      color: var(--gc-red);
+      font-weight: bold;
+    }
+  }
+
+  // široký monitor: sloupec vlevo
+  @media (min-width: 1000px) {
+    top: ~'calc(var(--stranka-menu-vyska) + 24px)';
+    max-height: ~'calc(100vh - var(--stranka-menu-vyska) - 48px)';
+    overflow-y: auto;
+    padding-top: 6px;
+
+    ol {
+      border-left: 2px solid #e4e4ea;
+    }
+
+    a {
+      margin-left: -2px;
+      padding: 7px 0 7px 16px;
+      border-left: 2px solid transparent;
+      font-size: 15px;
+
+      &[aria-current] {
+        border-left-color: var(--gc-red);
+      }
+    }
+  }
+
+  // užší: vodorovný pruh nad textem
+  @media (max-width: 999px) {
+    top: var(--stranka-menu-vyska);
+    margin: 0 -15px 16px;
+    padding: 10px 15px;
+    background-color: #fff;
+    box-shadow: 0 6px 12px -10px rgba(16, 17, 26, .35);
+
+    ol {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    li {
+      flex: none;
+    }
+
+    a {
+      padding: 6px 14px;
+      border: 1px solid #dcdce2;
+      border-radius: 999px;
+      font-size: 14px;
+      white-space: nowrap;
+      background-color: #fff;
+
+      &[aria-current] {
+        color: #fff;
+        border-color: var(--gc-red);
+        background-color: var(--gc-red);
+      }
+    }
+  }
+}
+
+// sekce
+
+.stranka_sekce-obsah {
+  counter-reset: sekce;
+}
+
+.stranka-se-sekcemi .stranka_sekce {
+  margin-bottom: 28px;
+  padding: 6px 32px 26px;
+  border-radius: 18px;
+  background-color: @sekce-pozadi;
+
+  @media (max-width: 599px) {
+    margin: 0 -7px 20px;
+    padding: 2px 16px 18px;
+    border-radius: 14px;
+  }
+
+  > h2 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 26px 0 18px;
+    font-size: 30px;
+
+    @media (max-width: 599px) {
+      gap: 10px;
+      margin: 20px 0 14px;
+      font-size: 24px;
+    }
+
+    // pořadové číslo sekce
+    &::before {
+      content: counter(sekce, decimal-leading-zero);
+      counter-increment: sekce;
+      flex: none;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 14px;
+      letter-spacing: .05em;
+      line-height: 1;
+      color: #fff;
+      background-color: var(--gc-red);
+    }
+  }
+
+  > p:last-child {
+    margin-bottom: 0;
+  }
+
+  // rozbalovací bloky jako karty
+  details {
+    border-radius: 10px;
+    background-color: #fff;
+    box-shadow: 0 1px 3px rgba(16, 17, 26, .08);
+  }
+
+  summary {
+    border-radius: 10px;
+  }
+
+  details[open] > summary {
+    border-radius: 10px 10px 0 0;
+  }
+
+  details > article {
+    padding: .5em 1em .75em;
+    border: 0;
+    border-radius: 0 0 10px 10px;
+    background-color: #fff;
+  }
+}

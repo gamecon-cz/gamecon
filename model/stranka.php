@@ -1,6 +1,7 @@
 <?php
 
 use Gamecon\Aktivita\TypAktivity;
+use Gamecon\Web\NavigaceSekci;
 
 /**
  * For Doctrine entity equivalent @see \App\Entity\Page
@@ -25,9 +26,20 @@ class Stranka extends DbObject
             }, $html);
             // naříklad %PRVNI_VLNA_KDY|datum:FORMAT_ZACATEK_UDALOSTI%
             $html       = nahradPlaceholderyZaNastaveni($html);
+            $html       = NavigaceSekci::odstranZnacku($html);
             $this->html = $html;
         }
         return $this->html;
+    }
+
+    /** Jestli stránka chce sekce s navigací vedle textu, viz {@see NavigaceSekci} */
+    public function isSNavigaciSekci(): bool
+    {
+        $obsah = (string)$this->r['obsah'];
+
+        // levná kontrola před Markdownem; platí, jen co html() opravdu odstraní
+        return str_contains($obsah, NavigaceSekci::ZNACKA)
+            && NavigaceSekci::isZnackaVHtml(markdown($obsah));
     }
 
     public function nadpis(): string

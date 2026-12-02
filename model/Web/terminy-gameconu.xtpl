@@ -1,0 +1,35 @@
+<!-- begin:terminyGameconu -->
+<div class="terminy">
+  <!-- begin:gameconu -->
+  <div class="terminy_gc terminy_gc-{gcStav}">
+    <div class="terminy_gc-popisek">{gcPopisek}</div>
+    <time class="terminy_gc-datum" datetime="{gcDatetime}">{gcDatum}</time>
+    <!-- begin:terminyZMinulehoRocniku -->
+    <div class="terminy_gc-poznamka">Termíny ročníku {rocnik} doplníme, jakmile je budeme znát.</div>
+    <!-- end:terminyZMinulehoRocniku -->
+  </div>
+  <!-- end:gameconu -->
+  <ol class="terminy_seznam">
+    <!-- begin:termin -->
+    <li class="termin {trida}">
+      <time class="termin_kdy" datetime="{datetime}">
+        <span class="termin_datum">{datum}</span>
+        <span class="termin_den">{den}, {cas}</span>
+      </time>
+      <div class="termin_text">
+        <span class="termin_nazev">{nazev}</span>
+        <!-- begin:poznamka -->
+        <span class="termin_poznamka">{poznamka}</span>
+        <!-- end:poznamka -->
+      </div>
+      <!-- begin:probehl -->
+      <span class="termin_stav">proběhlo</span>
+      <!-- end:probehl -->
+      <!-- begin:nejblizsi -->
+      <span class="termin_stav"><span class="termin_stav-nejblizsi">Nejbližší</span> {zaJakDlouho}</span>
+      <!-- end:nejblizsi -->
+    </li>
+    <!-- end:termin -->
+  </ol>
+</div>
+<!-- end:terminyGameconu -->
