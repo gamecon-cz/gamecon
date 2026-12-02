@@ -194,6 +194,8 @@ HTML,
     public function prilisVnorenyTextJakoProstyText(): void
     {
         $text = str_repeat('>', 800) . " <b>x</b>\nřádek";
+        // špička se jinak počítá od začátku celého běhu testů, ne od tohoto testu
+        memory_reset_peak_usage();
         $pamet = memory_get_usage();
 
         self::assertTrue(BezpecneHtml::isPrilisVnoreny($text));
