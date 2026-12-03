@@ -1,5 +1,5 @@
 import { FunctionComponent } from "preact";
-import { useRef } from "preact/hooks";
+import { useMemo, useRef } from "preact/hooks";
 import { DNY_NÁZVY_S_HÁČKY, formátujDenVTýdnu, range } from "../../../../utils";
 import { ProgramPosuv } from "./ProgramPosuv";
 import { ProgramOrientace } from "./ProgramOrientace";
@@ -77,45 +77,11 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
   // místnosti bez aktivit, aby tabulka odpovídala kompletnímu rozpisu místností.
   // Seznam místností ze serveru platí pro aktuální ročník, takže ho použijeme
   // jen když je zobrazený právě ten – u starších ročníků by místnosti neseděly.
-  const prázdnéMístnosti =
+  const doplnitPrázdnéMístnosti =
     seskupPodle === SeskupováníAktivit.mistnost
-      && urlStav.zobrazPrázdné
+      && !!urlStav.zobrazPrázdné
       && urlStav.ročník === GAMECON_KONSTANTY.ROCNIK
-      && !obsahovýFiltrAktivní
-      ? GAMECON_KONSTANTY.PROGRAM_MISTNOSTI.map((místnost) => místnost.nazev)
-      : [];
-
-  // V hierarchickém zobrazení (po dnech) ukazujeme jen vybraný den, pokud je
-  // zvolený konkrétní den – jinak by přepínač dnů „nic nedělal“, protože by se
-  // pořád renderovaly všechny dny (zvlášť s vyplněnou kostrou místností).
-  const zobrazitDenVHierarchii = (denKlíč: string): boolean =>
-    urlStavVýběr.typ !== "den"
-      ? true
-      : denKlíč === formátujDenVTýdnu(urlStavVýběr.datum, true);
-
-  const předpřipravenáTabulka = připravTabulkuAktivit(
-    aktivityFiltrované,
-    seskupPodle,
-    prázdnéMístnosti
-  );
-
-  const tabulkaHlavičkaČasy = (
-    <tr class="program_casy">
-      <th></th>
-      {PROGRAM_ČASY.map((čas) => (
-        <th>{čas}:00</th>
-      ))}
-    </tr>
-  );
-
-  const tabulkaŽádnéAktivity = (
-    <tr>
-      <td colSpan={PROGRAM_ČASY.length + 1}>Žádné aktivity tento den</td>
-    </tr>
-  );
-
-  // Pořadí řádku v tabulce, podle něj naskakují aktivity postupně (animace v ProgramOrientace.less).
-  let pořadíŘádku = 0;
+      && !obsahovýFiltrAktivní;
 
   // Den řádku pro čáru aktuálního času (data-den): v zobrazení po dnech den
   // skupiny, v „Můj program“ je skupinou sám den, jinak vybraný den.
@@ -123,109 +89,151 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
     ? formátujDenVTýdnu(urlStavVýběr.datum, true)
     : "";
 
-  const vytvořŘádkyZeSeskupiny = (
-    tabulka: PředpřivenáTabulkaAktivit,
-    zobrazitLinii: boolean,
-    jeMístnost = false,
-    denKlíč: string | ((klíčSkupiny: string) => string) = vybranýDenKlíč,
-  ) =>
-    Object.entries(tabulka)
-      .sort((a, b) => indexŘazení(a[0]) - indexŘazení(b[0]))
-      .flatMap(([klíč, skupina]) => {
-        const řádků: number = Math.max(...skupina.map((x) => x.řádek)) + 1;
-        const denSkupiny = typeof denKlíč === "function" ? denKlíč(klíč) : denKlíč;
-        const atributyŘádku = () => ({
-          "data-den": denSkupiny,
-          "data-skupina": klíč,
-          style: { "--program-radek": pořadíŘádku++ },
+  // Tabulka se skládá jen při změně aktivit (i přihlášení na aktivitu, to může změnit výsledek filtru) nebo zobrazení.
+  // Otevření náhledu aktivity, stav přihlašování ani jiná změna stavu ji znovu neskládá: buňky (memo) se překreslují
+  // samy podle svých dat a stejné prvky Preact nepřekresluje. S celým programem jsou to stovky buněk a skládání při
+  // každém kliknutí bylo znát.
+  const tabulka = useMemo(() => {
+    const prázdnéMístnosti = doplnitPrázdnéMístnosti
+      ? GAMECON_KONSTANTY.PROGRAM_MISTNOSTI.map((místnost) => místnost.nazev)
+      : [];
+
+    // V hierarchickém zobrazení (po dnech) ukazujeme jen vybraný den, pokud je
+    // zvolený konkrétní den – jinak by přepínač dnů „nic nedělal“, protože by se
+    // pořád renderovaly všechny dny (zvlášť s vyplněnou kostrou místností).
+    const zobrazitDenVHierarchii = (denKlíč: string): boolean =>
+      urlStavVýběr.typ !== "den"
+        ? true
+        : denKlíč === formátujDenVTýdnu(urlStavVýběr.datum, true);
+
+    const předpřipravenáTabulka = připravTabulkuAktivit(
+      aktivityFiltrované,
+      seskupPodle,
+      prázdnéMístnosti
+    );
+
+    const tabulkaHlavičkaČasy = (
+      <tr class="program_casy">
+        <th></th>
+        {PROGRAM_ČASY.map((čas) => (
+          <th>{čas}:00</th>
+        ))}
+      </tr>
+    );
+
+    const tabulkaŽádnéAktivity = (
+      <tr>
+        <td colSpan={PROGRAM_ČASY.length + 1}>Žádné aktivity tento den</td>
+      </tr>
+    );
+
+    // Pořadí řádku v tabulce, podle něj naskakují aktivity postupně (animace v ProgramOrientace.less).
+    let pořadíŘádku = 0;
+
+    const vytvořŘádkyZeSeskupiny = (
+      tabulka: PředpřivenáTabulkaAktivit,
+      zobrazitLinii: boolean,
+      jeMístnost = false,
+      denKlíč: string | ((klíčSkupiny: string) => string) = vybranýDenKlíč,
+    ) =>
+      Object.entries(tabulka)
+        .sort((a, b) => indexŘazení(a[0]) - indexŘazení(b[0]))
+        .flatMap(([klíč, skupina]) => {
+          const řádků: number = Math.max(...skupina.map((x) => x.řádek)) + 1;
+          const denSkupiny = typeof denKlíč === "function" ? denKlíč(klíč) : denKlíč;
+          const atributyŘádku = () => ({
+            "data-den": denSkupiny,
+            "data-skupina": klíč,
+            style: { "--program-radek": pořadíŘádku++ },
+          });
+
+          const nadpisSkupiny = (
+            <td rowSpan={Math.max(řádků, 1)}>
+              <div class="program_nazevLinie">{klíč}</div>
+            </td>
+          );
+
+          if (řádků <= 0) {
+            return (
+              <tr {...atributyŘádku()}>
+                {nadpisSkupiny}
+                <td></td>
+              </tr>
+            );
+          }
+
+          return range(řádků).map((řádek) => {
+            const klíčSkupiny = řádek === 0 ? nadpisSkupiny : <></>;
+
+            let posledníAktivitaDo = GAMECON_KONSTANTY.PROGRAM_ZACATEK;
+            return (
+              <tr key={`${klíč}-${řádek}`} {...atributyŘádku()}>
+                {klíčSkupiny}
+                {skupina
+                  .filter((x) => x.řádek === řádek)
+                  .map((x) => x.aktivita)
+                  .sort((a1, a2) => a1.cas.od - a2.cas.od)
+                  .map((aktivita) => {
+                    const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
+                    const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
+
+                    const časOdsazení = (hodinOd - posledníAktivitaDo + 24) % 24;
+                    const odsazení = časOdsazení > 0
+                        ? <td colSpan={časOdsazení}></td>
+                        : <></>;
+                    posledníAktivitaDo = hodinDo;
+
+                    return (
+                      <>
+                        {odsazení}
+                        <ProgramTabulkaBuňka
+                          aktivitaId={aktivita.id}
+                          zobrazLinii={zobrazitLinii}
+                          kompaktní={kompaktní}
+                          lokaceNazev={jeMístnost ? klíč : undefined}
+                        />
+                      </>
+                    );
+                  })}
+                {
+                  <td colSpan={(GAMECON_KONSTANTY.PROGRAM_KONEC - posledníAktivitaDo + 24) % 24}></td>
+                }
+              </tr>
+            );
+          });
         });
 
-        const nadpisSkupiny = (
-          <td rowSpan={Math.max(řádků, 1)}>
-            <div class="program_nazevLinie">{klíč}</div>
-          </td>
+    const tabulkaŘádky =
+      (seskupPodle === SeskupováníAktivit.denALinie || seskupPodle === SeskupováníAktivit.mistnost)
+        ? Object.entries(předpřipravenáTabulka as PředpřivenáTabulkaAktivitHierarchie)
+            .filter(([denKlíč]) => zobrazitDenVHierarchii(denKlíč))
+            .flatMap(([denKlíč, tabulkaProDen]) => [
+              <tr key={`nadpis-${denKlíč}`}>
+                <td colSpan={PROGRAM_ČASY.length + 1}>
+                  <div class="program_den_nadpis">{denKlíč}</div>
+                </td>
+              </tr>,
+              ...vytvořŘádkyZeSeskupiny(tabulkaProDen, true, seskupPodle === SeskupováníAktivit.mistnost, denKlíč),
+            ])
+        : vytvořŘádkyZeSeskupiny(
+          předpřipravenáTabulka as PředpřivenáTabulkaAktivit,
+          seskupPodle === SeskupováníAktivit.den,
+          false,
+          seskupPodle === SeskupováníAktivit.den ? (klíčSkupiny) => klíčSkupiny : vybranýDenKlíč,
         );
 
-        if (řádků <= 0) {
-          return (
-            <tr {...atributyŘádku()}>
-              {nadpisSkupiny}
-              <td></td>
-            </tr>
-          );
-        }
-
-        return range(řádků).map((řádek) => {
-          const klíčSkupiny = řádek === 0 ? nadpisSkupiny : <></>;
-
-          let posledníAktivitaDo = GAMECON_KONSTANTY.PROGRAM_ZACATEK;
-          return (
-            <tr key={`${klíč}-${řádek}`} {...atributyŘádku()}>
-              {klíčSkupiny}
-              {skupina
-                .filter((x) => x.řádek === řádek)
-                .map((x) => x.aktivita)
-                .sort((a1, a2) => a1.cas.od - a2.cas.od)
-                .map((aktivita) => {
-                  const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
-                  const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
-
-                  const časOdsazení = (hodinOd - posledníAktivitaDo + 24) % 24;
-                  const odsazení = časOdsazení > 0
-                      ? <td colSpan={časOdsazení}></td>
-                      : <></>;
-                  posledníAktivitaDo = hodinDo;
-
-                  return (
-                    <>
-                      {odsazení}
-                      <ProgramTabulkaBuňka
-                        aktivitaId={aktivita.id}
-                        zobrazLinii={zobrazitLinii}
-                        kompaktní={kompaktní}
-                        lokaceNazev={jeMístnost ? klíč : undefined}
-                      />
-                    </>
-                  );
-                })}
-              {
-                <td colSpan={(GAMECON_KONSTANTY.PROGRAM_KONEC - posledníAktivitaDo + 24) % 24}></td>
-              }
-            </tr>
-          );
-        });
-      });
-
-  const tabulkaŘádky =
-    (seskupPodle === SeskupováníAktivit.denALinie || seskupPodle === SeskupováníAktivit.mistnost)
-      ? Object.entries(předpřipravenáTabulka as PředpřivenáTabulkaAktivitHierarchie)
-          .filter(([denKlíč]) => zobrazitDenVHierarchii(denKlíč))
-          .flatMap(([denKlíč, tabulkaProDen]) => [
-            <tr key={`nadpis-${denKlíč}`}>
-              <td colSpan={PROGRAM_ČASY.length + 1}>
-                <div class="program_den_nadpis">{denKlíč}</div>
-              </td>
-            </tr>,
-            ...vytvořŘádkyZeSeskupiny(tabulkaProDen, true, seskupPodle === SeskupováníAktivit.mistnost, denKlíč),
-          ])
-      : vytvořŘádkyZeSeskupiny(
-        předpřipravenáTabulka as PředpřivenáTabulkaAktivit,
-        seskupPodle === SeskupováníAktivit.den,
-        false,
-        seskupPodle === SeskupováníAktivit.den ? (klíčSkupiny) => klíčSkupiny : vybranýDenKlíč,
-      );
-
-  const tabulka = (
-    <>
-      {tabulkaHlavičkaČasy}
-      {aktivityFiltrované.length
-        || seskupPodle === SeskupováníAktivit.den
-        || seskupPodle === SeskupováníAktivit.denALinie
-        || (seskupPodle === SeskupováníAktivit.mistnost && prázdnéMístnosti.length)
-        ? tabulkaŘádky
-        : tabulkaŽádnéAktivity}
-    </>
-  );
+    return (
+      <>
+        {tabulkaHlavičkaČasy}
+        {aktivityFiltrované.length
+          || seskupPodle === SeskupováníAktivit.den
+          || seskupPodle === SeskupováníAktivit.denALinie
+          || (seskupPodle === SeskupováníAktivit.mistnost && prázdnéMístnosti.length)
+          ? tabulkaŘádky
+          : tabulkaŽádnéAktivity}
+      </>
+    );
+  }, [aktivityFiltrované, seskupPodle, doplnitPrázdnéMístnosti, urlStavVýběr, vybranýDenKlíč, kompaktní]);
 
   const obalRef = useRef<HTMLDivElement>(null);
   const tabulkaRef = useRef<HTMLTableElement>(null);

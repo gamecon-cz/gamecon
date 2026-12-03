@@ -274,3 +274,28 @@ export const filtrujAktivity = (
 
   return aktivityFiltrované;
 };
+
+/**
+ * Kolik aktivit by filtr vrátil, kdyby se do něj přidal štítek, podle id štítku (počty v nabídce filtru štítků).
+ *
+ * Stejné jako `filtrujAktivity(aktivity, {...filtr, filtrTagy: [...filtr.filtrTagy, štítek]})` pro každý štítek, jen
+ * rychlejší: štítků jsou stovky a filtr ročníku a dne převádí čas každé aktivity do pražského pásma (Intl), takže
+ * filtrovat pro každý štítek celý program trvalo kolem půl sekundy. Ročník, den a ostatní filtry jsou pro všechny
+ * štítky stejné, projdou se proto jednou a pro každý štítek se zbylé aktivity už jen proženou filtrem bez ročníku
+ * a dne. Počet vyjde stejně i s aktivitami přidanými přes `id=` (jsou v předfiltrovaných, druhý průchod je znovu
+ * přidá jen jednou) a s hledáním „*“ (oba průchody vrátí aktivity ročníku a dne bez ohledu na štítky).
+ */
+export const spočítejAktivityProŠtítky = (
+  aktivity: Aktivita[], filtr: FiltrAktivit, tagy: ApiTag[], mapováníTagů: MapováníTagů, pohlavi?: Pohlavi,
+): Map<number, number> => {
+  const bezŠtítků = filtrujAktivity(aktivity, { ...filtr, filtrTagy: undefined }, mapováníTagů, pohlavi);
+  const filtrBezRočníkuADne: FiltrAktivit = { ...filtr, ročník: undefined, výběr: undefined };
+
+  return new Map(tagy.map(tag => [
+    tag.id,
+    filtrujAktivity(bezŠtítků, {
+      ...filtrBezRočníkuADne,
+      filtrTagy: (filtr.filtrTagy ?? []).concat([tag.id]),
+    }, mapováníTagů, pohlavi).length,
+  ]));
+};
