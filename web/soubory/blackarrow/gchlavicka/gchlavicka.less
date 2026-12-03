@@ -1,8 +1,9 @@
 // Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
 // Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320.
-// Plátno se zmenšuje podle šířky, a když by se nevešlo na výšku okna, i podle výšky (s dolní mezí,
-// viz níže); pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje. Zarovnání (karta 1263) tak platí na každé šířce
-// i při zoomu prohlížeče, protože všechno včetně písma je ve stejné jednotce.
+// Desktop se škáluje jen podle šířky, stejně jako původní web (velikost chtěla autorka karty zachovat),
+// mobilní kompozice i podle výšky okna; pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje.
+// Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
+// písma je ve stejné jednotce.
 //
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
 // boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
@@ -31,36 +32,18 @@
     }
 }
 
-// Zmenšení podle výšky okna smí plátno zmenšit nejvýš na 85 % šířky (jinak by se hlavička při zoomu
-// prohlížeče zmenšovala, protože menu v px roste) a na nízkém okně (telefon na šířku) se nepoužije.
 .gchlavicka_platno {
-    --u: ~"clamp(100cqw * 0.85 / 1920, (100vh - 70px) / 860, 100cqw / 1920)";
+    --u: ~"calc(100cqw / 1920)";
     position: relative;
     height: ~"calc(860 * var(--u))";
-    @media (max-width: 990px) { // menu se tu může zalomit do dvou řádků (100–120px)
-        --u: ~"clamp(100cqw * 0.85 / 1920, (100vh - 120px) / 860, 100cqw / 1920)";
-    }
-    @media (max-height: 500px) {
-        --u: ~"calc(100cqw / 1920)";
-    }
-    @media @mobil {
+    @media @mobil { // tablet na výšku by podle šířky přetekl obrazovku, tady se zmenšuje i podle výšky
         --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
         height: ~"calc(469 * var(--u))";
     }
 }
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
     .gchlavicka_platno {
-        --u: ~"clamp(100vw * 0.85 / 1920, (100vh - 70px) / 860, 100vw / 1920)";
-    }
-    @media (max-width: 990px) {
-        .gchlavicka_platno {
-            --u: ~"clamp(100vw * 0.85 / 1920, (100vh - 120px) / 860, 100vw / 1920)";
-        }
-    }
-    @media (max-height: 500px) {
-        .gchlavicka_platno {
-            --u: ~"calc(100vw / 1920)";
-        }
+        --u: ~"calc(100vw / 1920)";
     }
     @media @mobil {
         .gchlavicka_platno {
@@ -122,9 +105,9 @@
     .ozdoba(carky, 96, 51);
     .d(168, 262);
 }
-.gchlavicka_ozdoba-skvrnaBila { // za M a E
+.gchlavicka_ozdoba-skvrnaBila { // za E
     .ozdoba(skvrna-bila, 217, 206);
-    .d(800, 330);
+    .d(822, 367);
 }
 .gchlavicka_ozdoba-spirala { // vykukuje zpoza videa
     .ozdoba(spirala, 120, 87);
@@ -180,8 +163,9 @@
 
 // obsah: rozměry a vztahy podle karty 1263
 // fotka 154–577 × 390–705, video 1075–1766 × 100–489 (okraj fotky zleva = okraj videa zprava),
-// GA zprava k fotce a shora k videu, CON zleva k videu a dole k fotce, M a E na středu mezery 826
-// se stejným překryvem 35 s linií GA a CON, mezera menu–video = mezera GA–claim = 100
+// GA zprava k fotce a shora k videu, CON zleva k videu a dole k fotce, M 100 vpravo od fotky
+// a E 100 vlevo od videa se stejným překryvem 35 s linií GA a CON,
+// mezera menu–video = mezera GA–claim = 100
 
 .gchlavicka_platno > .img1 {
     .rozmer(423);
@@ -213,12 +197,12 @@
     .d(289, 86.2);
     @media @mobil { .m(20, 60); }
 }
-.gchlavicka_platno > .p2 { // M: písmo 0.046–0.766em
-    .d(744.8, 192.2);
+.gchlavicka_platno > .p2 { // M: inkoust začíná 0.06em od počátku (změřeno v prohlížeči), levá hrana na 677
+    .d(665, 192.2);
     @media @mobil { .m(131, 68); }
 }
-.gchlavicka_platno > .p3 { // E: písmo 0.046–0.500em
-    .d(771.4, 444.2);
+.gchlavicka_platno > .p3 { // E: inkoust 0.046–0.500em, pravá hrana na 975
+    .d(875, 444.2);
     @media @mobil { .m(180.2, 68); } // hned za M, jako dřív „ME“
 }
 .gchlavicka_platno > .p4 { // CON: inkoust kulatého C začíná 0.03em od počátku
