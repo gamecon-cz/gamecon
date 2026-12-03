@@ -66,14 +66,17 @@ export const vzhled = EditorView.theme({
     lineHeight: "1.55",
   },
   ".cm-content, .cm-gutter": { minHeight: "20em" },
-  ".cm-content": { padding: "8px 0", caretColor: "var(--m-text, #1f2328)" },
+  ".cm-content": { padding: "8px 0" },
   ".cm-line": { padding: "0 10px" },
-  // drawSelection() skrývá nativní kurzor a kreslí vlastní `.cm-cursor`, jehož základní barva je pevně černá (světlou by
-  // CodeMirror dal jen vzhledu s `dark: true`, ten je jeden pro obě barevnosti), takže v tmavém režimu zmizí. `caretColor`
-  // na `.cm-content` ho neovlivní.
+  // Výchozí vzhled CodeMirroru je světlý (`&light …`, ten náš je jeden pro obě barevnosti, bez `dark: true`), takže
+  // každou jeho barvu je třeba přebít. Selektor tu stačí stejně silný jako ten jeho, náš vzhled se vkládá až za něj.
+  // drawSelection() skrývá nativní kurzor (`caretColor` nemá vliv) a kreslí vlastní `.cm-cursor`, pevně černý.
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--m-text, #1f2328)" },
-  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
-    backgroundColor: "var(--m-radek-zvyrazneny, #d7e4ff)",
+  // Výběr bez fokusu jako zvýrazněný řádek tabulky, s fokusem výraznější (`--m-radek-zvyrazneny` je ve světlých barvách
+  // na bílé skoro neviditelný). Selektor s fokusem musí být celý, kratší prohraje s CodeMirrorovým `#d7d4f0`.
+  ".cm-selectionBackground": { background: "var(--m-radek-zvyrazneny, #d7e4ff)" },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
+    background: "color-mix(in srgb, var(--m-fokus, #2563eb) 30%, var(--m-pole, #fff))",
   },
   ".cm-panels": {
     backgroundColor: "var(--m-plocha, #f6f7f9)",
@@ -82,6 +85,23 @@ export const vzhled = EditorView.theme({
   ".cm-panels-top": { borderBottom: "1px solid var(--m-okraj, #e2e5ea)", borderRadius: "6px 6px 0 0" },
   ".cm-panels-bottom": { borderTop: "1px solid var(--m-okraj, #e2e5ea)", borderRadius: "0 0 6px 6px" },
   ".cm-search input, .cm-search button, .cm-search label": { fontSize: "12px" },
+  // pole a tlačítka hledání a přechodu na řádek
+  ".cm-textfield": {
+    border: "1px solid var(--m-okraj-pole, #c4c9d1)",
+    borderRadius: "4px",
+    backgroundColor: "var(--m-pole, #fff)",
+    color: "inherit",
+  },
+  ".cm-button": {
+    border: "1px solid var(--m-okraj-pole, #c4c9d1)",
+    borderRadius: "4px",
+    backgroundColor: "var(--m-tlacitko, #fff)",
+    backgroundImage: "none",
+    color: "inherit",
+    cursor: "pointer",
+  },
+  ".cm-button:hover": { backgroundColor: "var(--m-hover, #e9ebee)" },
+  ".cm-button:active": { backgroundColor: "var(--m-tlacitko-stisk, #dfe2e6)", backgroundImage: "none" },
 
   ".et-lista": {
     display: "flex",
