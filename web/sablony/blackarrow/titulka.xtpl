@@ -1,18 +1,22 @@
 <!-- begin: titulka -->
 
-<style>
-/* hack kvůli nutné relativní výšce hlavičky */
-@media (min-width: 600px) {
-    .menu {
-        position: fixed;
-        width: 100%;
-    }
-}
-</style>
-
 <link rel="stylesheet" href="soubory/blackarrow/_spolecne/aos.css">
 
 <div class="gchlavicka">
+  <div class="gchlavicka_platno">
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-krizky"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-skvrnaOranzova"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-trojuhelnik"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-tahCerveny"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-carky"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-skvrnaBila"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-spirala"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-trojuhelniky"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-tahOranzovy"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-sipka"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilSkvrnaOranzova"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilTrojuhelniky"></div>
+    <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilSkvrnaBila"></div>
     <img
         alt=""
         class="img1"
@@ -31,22 +35,35 @@
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <script>
+        // video se načte až po zbytku stránky a jen tam, kde je vidět (na mobilu a tabletu na výšku
+        // je skryté), po otočení tabletu na šířku se donačte
         function deferVideoLoad() {
             let iframe = document.querySelector(".video");
+            if (iframe.offsetParent === null || iframe.dataset.nacteno) {
+                return;
+            }
+            iframe.dataset.nacteno = '1';
             iframe.src = "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1"
         };
-        window.addEventListener('load', deferVideoLoad);
+        window.addEventListener('load', () => {
+            deferVideoLoad();
+            window.addEventListener('resize', deferVideoLoad);
+        });
     </script>
     <div class="p p1" data-aos="zoom-out" data-aos-delay="200" data-aos-offset="0">GA</div>
-    <div class="p p2" data-aos="zoom-out" data-aos-delay="250" data-aos-offset="0">ME</div>
-    <div class="p p3" data-aos="zoom-out" data-aos-delay="550" data-aos-offset="0">C</div>
-    <div class="p p4" data-aos="zoom-out" data-aos-delay="600" data-aos-offset="0">ON</div>
-    <div class="gchlavicka_claim" data-aos="zoom-out">Největší festival nepočítačových her</div>
+    <div class="p p2" data-aos="zoom-out" data-aos-delay="250" data-aos-offset="0">M</div>
+    <div class="p p3" data-aos="zoom-out" data-aos-delay="300" data-aos-offset="0">E</div>
+    <div class="p p4" data-aos="zoom-out" data-aos-delay="550" data-aos-offset="0">C<span>ON</span></div>
+    <div class="gchlavicka_claim" data-aos="zoom-out">
+        <!-- textLength roztáhne text přesně na šířku fotky, ať prohlížeč měří písmo jakkoli -->
+        <svg viewBox="0 0 425 25.67"><text x="0" y="19.84" textLength="425" lengthAdjust="spacingAndGlyphs">Největší festival nepočítačových her</text></svg>
+    </div>
     <div class="gchlavicka_datum"
         data-aos="fade-top"
         data-aos-delay="200">{gcOd} &ndash; {gcDo} <span class="gchlavicka_rok">{gcRok}</span></div>
-    <div class="gchlavicka_misto" data-aos="zoom-out">O S T R A V A</div>
+    <div class="gchlavicka_misto" data-aos="zoom-out">Ostrava</div>
     <a class="gchlavicka_video" href="https://www.youtube.com/watch?v=-SBu7WGPkO4" target="_blank" data-aos="zoom-out" data-aos-offset="-200">přehrát video</a>
+  </div>
 </div>
 
 <div class="karty">

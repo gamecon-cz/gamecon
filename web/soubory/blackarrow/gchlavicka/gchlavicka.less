@@ -1,145 +1,302 @@
+// Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
+// Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320.
+// Plátno se zmenšuje podle šířky, a když by se nevešlo na výšku okna, i podle výšky; pak je obsah
+// uprostřed a ozdoby u kraje zůstávají u kraje. Zarovnání (karta 1263) tak platí na každé šířce
+// i při zoomu prohlížeče, protože všechno včetně písma je ve stejné jednotce.
+//
+// Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
+// boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
+
+// kompozice pro mobil a tablet na výšku
+@mobil: ~"(max-width: 599px), (max-aspect-ratio: 4/5)";
+
+// pozice v obsahu, který je na plátně uprostřed (desktop má střed na 960, mobil na 160)
+.d(@x, @y) {
+    left: ~"calc(50% + (@{x} - 960) * var(--u))";
+    top: ~"calc(@{y} * var(--u))";
+}
+.m(@x, @y) {
+    left: ~"calc(50% + (@{x} - 160) * var(--u))";
+    top: ~"calc(@{y} * var(--u))";
+}
+.rozmer(@w) {
+    width: ~"calc(@{w} * var(--u))";
+}
+
 .gchlavicka {
-    position: relative;
-    background: url('../blackarrow/gchlavicka/pozadi.avif') no-repeat 0 0 ~'/' 100% 100%;
-    height: 113vh;
+    container-type: inline-size;
     overflow: hidden;
-    @media (max-width: 600px) {
-        background-image: url('../blackarrow/gchlavicka/pozadi-mobil.avif');
+    @media (max-width: 599px) {
         margin-top: 6px;
-        background-size: 100% auto;
-        height: 160vw;
     }
 }
 
-.gchlavicka > .p {
+.gchlavicka_platno {
+    --u: ~"min(100cqw / 1920, (100vh - 70px) / 860)";
+    position: relative;
+    height: ~"calc(860 * var(--u))";
+    @media (max-width: 989px) { // menu se tu láme do dvou řádků (100–120px)
+        --u: ~"min(100cqw / 1920, (100vh - 120px) / 860)";
+    }
+    @media @mobil {
+        --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
+        height: ~"calc(469 * var(--u))";
+    }
+}
+@supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
+    .gchlavicka_platno {
+        --u: ~"min(100vw / 1920, (100vh - 70px) / 860)";
+    }
+    @media (max-width: 989px) {
+        .gchlavicka_platno {
+            --u: ~"min(100vw / 1920, (100vh - 120px) / 860)";
+        }
+    }
+    @media @mobil {
+        .gchlavicka_platno {
+            --u: ~"min(100vw / 320, (100vh - 100px) / 469)";
+        }
+    }
+}
+
+// béžový panel se zvlněným spodním okrajem (obkreslený z původního pozadí)
+.gchlavicka_platno::before {
+    content: '';
     position: absolute;
-    font-size: 200/19.2vw;
+    top: 0;
+    bottom: 0;
+    left: 1.5625%;
+    right: 1.5625%;
+    background: #f6f1eb;
+    clip-path: ~"polygon(0 0, 100% 0, 100% 100%, 98.98% calc(100% - 8 * var(--u)), 96.18% calc(100% - 18 * var(--u)), 92.85% calc(100% - 24 * var(--u)), 88.65% calc(100% - 27 * var(--u)), 78.75% calc(100% - 25 * var(--u)), 71.54% calc(100% - 17 * var(--u)), 68.75% calc(100% - 11 * var(--u)), 63.47% calc(100% - 10 * var(--u)), 58.63% calc(100% - 19 * var(--u)), 52.39% calc(100% - 42 * var(--u)), 49.17% calc(100% - 49 * var(--u)), 46.58% calc(100% - 49 * var(--u)), 43.03% calc(100% - 42 * var(--u)), 35.4% calc(100% - 37 * var(--u)), 27.86% calc(100% - 35 * var(--u)), 12.16% calc(100% - 36 * var(--u)), 6.89% calc(100% - 51 * var(--u)), 3.23% calc(100% - 67 * var(--u)), 0 calc(100% - 85 * var(--u)))";
+    @media @mobil {
+        left: 0;
+        right: 0;
+        clip-path: ~"polygon(0 0, 100% 0, 100% 100%, 97.5% calc(100% - 3 * var(--u)), 95.5% calc(100% - 5 * var(--u)), 87.64% calc(100% - 7.5 * var(--u)), 76.68% calc(100% - 6.5 * var(--u)), 68.86% calc(100% - 3 * var(--u)), 62.6% calc(100% - 3 * var(--u)), 56.65% calc(100% - 6.5 * var(--u)), 51.64% calc(100% - 11.5 * var(--u)), 50.39% calc(100% - 12.5 * var(--u)), 46.01% calc(100% - 13 * var(--u)), 42.57% calc(100% - 11 * var(--u)), 31.61% calc(100% - 9.5 * var(--u)), 12.21% calc(100% - 9.5 * var(--u)), 7.2% calc(100% - 13 * var(--u)), 0 calc(100% - 22 * var(--u)))";
+    }
+}
+
+.gchlavicka_platno > * {
+    position: absolute;
+}
+
+// ozdoby
+
+.gchlavicka_ozdoba {
+    background: no-repeat 0 0 ~'/' 100% 100%;
+}
+.ozdoba(@soubor, @w, @h) {
+    background-image: url('../blackarrow/gchlavicka/ozdoby/@{soubor}.avif');
+    width: ~"calc(@{w} * var(--u))";
+    height: ~"calc(@{h} * var(--u))";
+}
+// desktopové ozdoby se na mobilu nestahují (display: none u pozadí nestahuje obrázek) a naopak
+.gchlavicka_ozdoba-krizky {
+    .ozdoba(krizky, 57, 94);
+    left: ~"calc(88 * var(--u))"; // drží se levého kraje
+    top: ~"calc(30 * var(--u))";
+}
+.gchlavicka_ozdoba-skvrnaOranzova {
+    .ozdoba(skvrna-oranzova, 236, 165);
+    .d(563, -55);
+}
+.gchlavicka_ozdoba-trojuhelnik {
+    .ozdoba(trojuhelnik, 54, 40);
+    .d(830, 112);
+}
+.gchlavicka_ozdoba-tahCerveny { // tah pod GA
+    .ozdoba(tah-cerveny, 296, 103);
+    .d(259, 193);
+}
+.gchlavicka_ozdoba-carky {
+    .ozdoba(carky, 96, 51);
+    .d(168, 262);
+}
+.gchlavicka_ozdoba-skvrnaBila { // za M a E
+    .ozdoba(skvrna-bila, 217, 206);
+    .d(800, 330);
+}
+.gchlavicka_ozdoba-spirala { // vykukuje zpoza videa
+    .ozdoba(spirala, 120, 87);
+    .d(1745, 190);
+}
+.gchlavicka_ozdoba-trojuhelniky { // za místem konání, přesahují pravý kraj panelu
+    .ozdoba(trojuhelniky, 230, 144);
+    right: 0;
+    top: ~"calc(495 * var(--u))";
+}
+.gchlavicka_ozdoba-tahOranzovy { // tah pod CON
+    .ozdoba(tah-oranzovy, 317, 56);
+    .d(1275, 669);
+}
+.gchlavicka_ozdoba-sipka {
+    .ozdoba(sipka, 38, 45);
+    .d(807, 745);
+}
+.gchlavicka_ozdoba-mobilSkvrnaOranzova,
+.gchlavicka_ozdoba-mobilTrojuhelniky,
+.gchlavicka_ozdoba-mobilSkvrnaBila {
+    display: none;
+}
+@media @mobil {
+    .gchlavicka_ozdoba {
+        display: none;
+    }
+    .gchlavicka_ozdoba-mobilSkvrnaOranzova {
+        display: block;
+        .ozdoba(mobil-skvrna-oranzova, 114, 143);
+        left: 0;
+        top: ~"calc(80 * var(--u))";
+    }
+    .gchlavicka_ozdoba-mobilTrojuhelniky {
+        display: block;
+        .ozdoba(mobil-trojuhelniky, 52, 92);
+        right: 0;
+        top: ~"calc(100 * var(--u))";
+    }
+    .gchlavicka_ozdoba-mobilSkvrnaBila {
+        display: block;
+        .ozdoba(mobil-skvrna-bila, 63.5, 133);
+        right: 0;
+        top: ~"calc(264 * var(--u))";
+    }
+    .gchlavicka_ozdoba-sipka {
+        display: block;
+        .rozmer(14);
+        height: ~"calc(16.6 * var(--u))";
+        .m(151, 410);
+    }
+}
+
+// obsah: rozměry a vztahy podle karty 1263
+// fotka 154–577 × 390–705, video 1075–1766 × 100–489 (okraj fotky zleva = okraj videa zprava),
+// GA zprava k fotce a shora k videu, CON zleva k videu a dole k fotce, M a E na středu mezery 826
+// se stejným překryvem 35 s linií GA a CON, mezera menu–video = mezera GA–claim = 100
+
+.gchlavicka_platno > .img1 {
+    .rozmer(423);
+    .d(154, 390);
+    @media @mobil {
+        .rozmer(197);
+        .m(20, 246);
+    }
+}
+
+.gchlavicka_platno > .video {
+    .rozmer(691);
+    height: ~"calc(389 * var(--u))"; // 16:9
+    .d(1075, 100);
+    border: 0;
+    @media @mobil { display: none; }
+}
+
+.gchlavicka_platno > .p {
+    font-size: ~"calc(200 * var(--u))";
     font-weight: 800;
-    line-height: 0.58; // aby spodek písmen seděl se spodkem elementu
-    @media (max-width: 600px) {
-        font-size: 60/3.2vw;
-        line-height: 1.5;
+    line-height: 1;
+    white-space: nowrap;
+    @media @mobil {
+        font-size: ~"calc(60 * var(--u))";
     }
 }
-.p1 { bottom: 68%; left: 285/19.2vw; }
-.p2 { bottom: 57%; left: 688/19.2vw; }
-.p3 { bottom: 33%; left: 749/19.2vw; }
-.p4 { bottom: 16%; left: 933/19.2vw; }
-@media (max-width: 600px) {
-    .p1 { top:  45/3.2vw; left:  20/3.2vw; }
-    .p2 { top:  53/3.2vw; left: 131/3.2vw; }
-    .p3 { top: 126/3.2vw; left: 160/3.2vw; }
-    .p4 { top: 147/3.2vw; left: 221/3.2vw; }
+.gchlavicka_platno > .p1 { // GA: pravá hrana inkoustu 1.44em od počátku (změřeno v prohlížeči)
+    .d(289, 86.2);
+    @media @mobil { .m(20, 60); }
 }
-
-.gchlavicka > .img1 {
-    position: absolute;
-    width: 22.031vw;
-    top: 53%;
-    left: 8%;
-    @media (max-width: 600px) {
-        top: 77vw;
-        left: 20/3.2vw;
-        width: 197/3.2vw;
-    }
+.gchlavicka_platno > .p2 { // M: písmo 0.046–0.766em
+    .d(744.8, 192.2);
+    @media @mobil { .m(131, 68); }
 }
-
-.gchlavicka > .img2 {
-    position: absolute;
-    width: 26.042vw;
-    bottom: 34%;
-    left: 51.042vw;
-    @media (max-width: 600px) { display: none; }
+.gchlavicka_platno > .p3 { // E: písmo 0.046–0.500em
+    .d(771.4, 444.2);
+    @media @mobil { .m(180.2, 68); } // hned za M, jako dřív „ME“
 }
-
-.gchlavicka > .video {
-    position: absolute;
-    width: 36vw;
-    /* Keep 16/9 ratio */
-    height: 20.25vw;
-    bottom: 41%;
-    left: 51.042vw;
-    @media (max-width: 600px) { display: none; }
+.gchlavicka_platno > .p4 { // CON: inkoust kulatého C začíná 0.03em od počátku
+    .d(1069, 550.2);
+    @media @mobil { .m(160, 141); }
 }
-
-
-.gchlavicka_claim {
-    position: absolute;
-    font-size: 20px;
-    top: 48.5%;
-    left: 8%;
-    @media (max-width: 600px) {
-        font-size: 14/3.2vw;
-        top: 28/3.2vw;
-        left: 24/3.2vw;
+.gchlavicka_platno > .p4 > span {
+    @media @mobil { // na mobilu je ON odsazené schodem od C
+        position: relative;
+        left: ~"calc(17.9 * var(--u))";
+        top: ~"calc(21 * var(--u))";
     }
 }
 
-.gchlavicka_datum {
-    font-size: 42rel;
+.gchlavicka_platno > .gchlavicka_claim {
+    // SVG s textLength: inkoust písma od 154 do 577 jako fotka (počátek textu je 0.062em vlevo
+    // od inkoustu, konec 0.015em vpravo, proto 425 od 152.4); písmo 25.67 = 425 / 16.43em
+    .rozmer(425);
+    .d(152.4, 339.2); // horní hrana verzálek 100 pod účařím GA
+    @media @mobil {
+        .rozmer(231.8); // písmo 14
+        .m(24, 28);
+    }
+}
+.gchlavicka_claim svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+.gchlavicka_claim text {
+    font-size: 25.67px; // v jednotkách viewBoxu
+    fill: currentColor;
+}
+
+.gchlavicka_platno > .gchlavicka_datum {
+    font-size: ~"calc(42 * var(--u))";
     font-weight: bold;
     color: #fff;
     background: url('../blackarrow/gchlavicka/smouha.png');
     background-size: cover;
-    position: absolute;
-    width: 350rel;
-    padding: 20rel 0 15rel 30rel;
+    width: 8.333em;
+    padding: 0.476em 0 0.357em 0.714em;
     box-sizing: border-box;
-    // bottom: 32%;
-    bottom: calc(~"41% + 20.25vw + -0.8em");
-    // left: 61.7%;
-    left: 50.7%;
-    @media (max-width: 600px) {
-        top: 71.5vw;
-        bottom: unset;
-        left: 118.3/3.2vw;
+    letter-spacing: -0.024em;
+    word-spacing: -0.048em;
+    white-space: nowrap;
+    .d(1068, 47);
+    @media @mobil {
+        font-size: ~"calc(21.3 * var(--u))";
+        .m(118.3, 228.8);
     }
-    letter-spacing: -1px;
-    word-spacing: -2px;
 }
 
-.gchlavicka_misto {
-    position: absolute;
-    // width: 1em;
-    text-align: center;
+.gchlavicka_platno > .gchlavicka_misto {
+    // poslední písmeno končí na pravé hraně videa (1766); letter-spacing je i za ním, proto margin
+    font-size: ~"calc(42 * var(--u))";
     font-weight: 800;
-    font-size: 42rel;
-    line-height: 56rel;
-    bottom: calc(~"41% + -1.2em");
-    right: 4em;
-    @media (max-width: 1280px) {
-        width: 1em;
-        bottom: 33%;
-        left: 88.125vw;
-        right: unset;
-    }
-    @media (max-width: 600px) { display: none; }
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    margin-right: -0.3em;
+    white-space: nowrap;
+    right: ~"calc(50% - (1766 - 960) * var(--u))";
+    top: ~"calc(508.1 * var(--u))";
+    @media @mobil { display: none; }
 }
 
-.gchlavicka_video {
-    display: block;
-    position: absolute;
-    vertical-align: top;
-    top: 76%;
-    left: 81%;
-    line-height: 44px;
-    font-weight: bold;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    @media (max-width: 600px) {
-        top: 91vw;
-        left: 243/3.2vw;
+.gchlavicka_platno > .gchlavicka_video {
+    display: none;
+    @media @mobil {
+        display: block;
+        .m(243, 291);
+        font-size: ~"calc(12 * var(--u))";
+        line-height: ~"calc(36 * var(--u))";
+        font-weight: bold;
+        text-transform: uppercase;
+        text-decoration: none;
         color: transparent; // trik na zakrytí textu
+        white-space: nowrap;
     }
-    @media (min-width: 600px) { display: none; }
 }
 
 .gchlavicka_video::before {
     content: '';
     display: inline-block;
-    background-image: url('../blackarrow/gchlavicka/play.avif');
-    height: 44px;
-    width: 44px;
-    margin: 0 15px -16px 0;
+    background: url('../blackarrow/gchlavicka/play.avif') no-repeat 0 0 ~'/' 100% 100%;
+    height: ~"calc(36 * var(--u))";
+    width: ~"calc(36 * var(--u))";
+    vertical-align: top;
 }
