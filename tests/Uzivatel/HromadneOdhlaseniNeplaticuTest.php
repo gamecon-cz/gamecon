@@ -516,30 +516,43 @@ SQL;
     }
 
     /**
-     * Trello 1464: odhlašování naplánované na 20:16 (deset minut před třetí vlnou ve 20:26) spustil cron až ve 21:14,
-     * kdy už byla vlna otevřená, a odhlásil i přihlášky udělané právě ve vlně.
+     * Trello 1464, skutečný průběh podle logu hromadných akcí: odhlašování bylo naplánované na 20:16 (deset minut před
+     * třetí vlnou ve 20:26), vlnu ve 20:28:47 otevřel org ručně (47 aktivit) a cron pustil odhlášení až ve 21:16:23.
+     * Odhlásil i přihlášky udělané právě ve vlně. Automatická aktivace hned po něm už neměla co aktivovat.
      *
      * @test
      */
-    public function prvniOdhlasovaniNeprobehneKdyzUzBylaVlnaAktivovana()
+    public function prvniOdhlasovaniNeprobehnePoRucnimOtevreniVlnyJakoPriIncidentu()
     {
         $odhlasovaniKdy = $this->casIncidentu('20:16');
         $vlnaKdy = DateTimeGamecon::createFromInterface($this->casIncidentu('20:26'));
-        $this->zalogujAutomatickouAktivaciVlny($vlnaKdy, $this->casIncidentu('20:29'));
+        $rucniAktivaceKdy = $this->casIncidentu('20:28:47');
+        $behKdy = $this->casIncidentu('21:16:23');
+        // ruční aktivace se přes HromadneAkceAktivit zaloguje se skutečným časem, pro čas incidentu ji zapíšeme přímo
+        dbQuery(<<<'SQL'
+INSERT INTO hromadne_akce_log(skupina, akce, vysledek, provedl, kdy)
+VALUES ('aktivity', 'rucni-aktivace', '47', 1, $0)
+SQL, [
+            0 => $rucniAktivaceKdy->format(DateTimeCz::FORMAT_DB),
+        ]);
 
         $hromadneOdhlaseniNeplaticu = new HromadneOdhlaseniNeplaticu(
-            $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $this->casIncidentu('21:14')),
+            $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $behKdy),
         );
 
         try {
-            $hromadneOdhlaseniNeplaticu->neplaticiAKategorie($odhlasovaniKdy, null, $this->casIncidentu('21:14'))->current();
-            self::fail('Odhlašování po otevření vlny mělo skončit výjimkou ' . VlnaAktivitUzBylaOtevrena::class);
+            $hromadneOdhlaseniNeplaticu->neplaticiAKategorie($odhlasovaniKdy, null, $behKdy)->current();
+            self::fail('Odhlašování po ručním otevření vlny mělo skončit výjimkou ' . VlnaAktivitUzBylaOtevrena::class);
         } catch (VlnaAktivitUzBylaOtevrena $vlnaAktivitUzBylaOtevrena) {
             $zprava = $vlnaAktivitUzBylaOtevrena->getMessage();
             self::assertStringContainsString($odhlasovaniKdy->format(DateTimeCz::FORMAT_DB), $zprava, 'Zpráva má říct čas naplánovaného odhlašování');
             self::assertStringContainsString($vlnaKdy->format(DateTimeCz::FORMAT_DB), $zprava, 'Zpráva má říct čas vlny');
-            self::assertStringContainsString('aktivace vlny proběhla', $zprava, 'Zpráva má říct, kdy vlna proběhla');
-            self::assertStringContainsString($this->casIncidentu('21:14')->format(DateTimeCz::FORMAT_DB), $zprava, 'Zpráva má říct reálný čas běhu');
+            self::assertStringContainsString(
+                "aktivovány ručně v '{$rucniAktivaceKdy->format(DateTimeCz::FORMAT_DB)}'",
+                $zprava,
+                'Zpráva má říct, kdy vlnu někdo ručně otevřel',
+            );
+            self::assertStringContainsString($behKdy->format(DateTimeCz::FORMAT_DB), $zprava, 'Zpráva má říct čas spuštění odhlašování');
         }
     }
 
@@ -615,7 +628,7 @@ SQL;
             'v naplánovaný čas, před vlnou'                    => ['20:16'],
             'před vlnou'                                       => ['20:20'],
             '5 minut po vlně, aktivace ještě neproběhla'       => ['20:31'],
-            'čas incidentu, aktivace ještě neproběhla'         => ['21:14'],
+            '21:14, aktivace ještě neproběhla'                 => ['21:14'],
             'přesně hodinu po vlně, aktivace ještě neproběhla' => ['21:26'],
         ];
     }
@@ -771,9 +784,9 @@ SQL, [
         );
     }
 
-    private function casIncidentu(string $hodinyAMinuty): DateTimeImmutableStrict
+    private function casIncidentu(string $casVeDni): DateTimeImmutableStrict
     {
-        return new DateTimeImmutableStrict(ROCNIK . "-07-01 {$hodinyAMinuty}:00");
+        return new DateTimeImmutableStrict(ROCNIK . "-07-01 {$casVeDni}"); // "20:16" i "20:28:47"
     }
 
     private function pripravAktivituKAktivaci(): void

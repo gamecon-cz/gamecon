@@ -18,8 +18,6 @@ první hromadné odhlášení neplatičů NEPROBĚHLO, nikdo z neplatičů nebyl
 
 Důvod: %duvod%
 
-Odhlášení se schválně nespustilo: vlna aktivit už je (nebo mohla být) otevřená a odhlášení by zrušilo i přihlášky, které si účastníci ve vlně právě udělali.
-
 Co s tím: neplatiče buď odhlas ručně v adminu, nebo počkej na druhé hromadné odhlášení, které proběhne %druhe_odhlasovani%.
 
 GameCon'

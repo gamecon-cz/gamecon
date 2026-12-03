@@ -65,8 +65,9 @@ Texty v `emailova_sablona`, viz [emailove-sablony](emailove-sablony.md). Jednor�
 
 ## Gotchas
 
-- **Incident 1. 7. 2026 (Trello 1464):** odhlášení na 20:16 (vlna 20:26) pustil cron až v 21:14, kdy byla vlna otevřená 45 min; zrušil 219 přihlášek 56 lidí včetně čerstvých ze třetí vlny, tři účastníci místa ztratili nadobro. Tehdy se kontrolovalo jen okno „ne dřív než termín, nejvýš den po“ a `…PrilisBrzyPoVlne` porovnávající dva naplánované časy; skutečný čas běhu se s vlnou nesrovnával.
-- 21:14 je 48 min po vlně, takže **samotná šedesátiminutová záloha by incidentu nezabránila**; zabrání mu jen záznam `aktivace-<čas vlny>`. Ručně otevřenou vlnu pozná pojistka podle `rucni-aktivace` od dne před vlnou. (nejisté: zda tehdy vlnu otevřela automatická aktivace, z kódu nezjistíš.)
+- **Incident 1. 7. 2026 (Trello 1464):** podle `hromadne_akce_log` (anonymizovaný dump `migrace/pomocne/gc_anonymizovana_databaze.sql`) otevřel vlnu ve 20:28:47 org ručně (`rucni-aktivace`, 47 aktivit), odhlášení naplánované na 20:16 pustil cron až ve 21:16:23 (60 odhlášených účastníků; podle karty 219 přihlášek 56 lidí včetně čerstvých ze třetí vlny, tři účastníci místa ztratili nadobro) a automatická aktivace hned po něm ve 21:16:24 už neaktivovala nic (`aktivace-…`, výsledek 0). Stejně ručně se vlna otevírala i 5. 6. 2025 (20:28:54): ruční otevření je běžná praxe, ne výjimka. Tehdy se kontrolovalo jen okno „ne dřív než termín, nejvýš den po“ a `…PrilisBrzyPoVlne` porovnávající dva naplánované časy; skutečný čas běhu se s vlnou nesrovnával.
+- Incident proto zastaví **jen kontrola ruční aktivace**: automatická aktivace před odhlášením neproběhla a 21:16 je jen 50 min po vlně, takže by nezabrala ani šedesátiminutová záloha.
+- (nejisté) Cron zjevně běží v minutu :16, tedy přesně v naplánovaný čas odhlášení (20:16:00). Běh ve 20:16 odhlášení nepustil, nejspíš proběhl o pár sekund dřív a skončil jako `NaHromadneOdhlasovaniJeBrzy`; nastavení cron-job.org v repozitáři není.
 - Pojistka se týká jen termínu před nejbližší vlnou, tj. prakticky prvního odhlášení.
 - Záměrně neřešeno: odhlásit jen přihlášky udělané po termínu. `akce_prihlaseni` nemá čas přihlášení (jen `akce_prihlaseni_log`), kategorie 1 se odhlašuje z celého GC (`odhlasZGc()`) a dluh by se musel počítat bez nových aktivit.
 - Nastavení cron-job.org (kdy a s jakým `job`/`cas` se volá) je mimo repozitář.
