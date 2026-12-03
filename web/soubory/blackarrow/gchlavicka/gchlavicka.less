@@ -1,7 +1,7 @@
 // Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
 // Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320.
-// Plátno se zmenšuje podle šířky, a když by se nevešlo na výšku okna, i podle výšky; pak je obsah
-// uprostřed a ozdoby u kraje zůstávají u kraje. Zarovnání (karta 1263) tak platí na každé šířce
+// Plátno se zmenšuje podle šířky, a když by se nevešlo na výšku okna, i podle výšky (s dolní mezí,
+// viz níže); pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje. Zarovnání (karta 1263) tak platí na každé šířce
 // i při zoomu prohlížeče, protože všechno včetně písma je ve stejné jednotce.
 //
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
@@ -31,12 +31,17 @@
     }
 }
 
+// Zmenšení podle výšky okna smí plátno zmenšit nejvýš na 85 % šířky (jinak by se hlavička při zoomu
+// prohlížeče zmenšovala, protože menu v px roste) a na nízkém okně (telefon na šířku) se nepoužije.
 .gchlavicka_platno {
-    --u: ~"min(100cqw / 1920, (100vh - 70px) / 860)";
+    --u: ~"clamp(100cqw * 0.85 / 1920, (100vh - 70px) / 860, 100cqw / 1920)";
     position: relative;
     height: ~"calc(860 * var(--u))";
-    @media (max-width: 989px) { // menu se tu láme do dvou řádků (100–120px)
-        --u: ~"min(100cqw / 1920, (100vh - 120px) / 860)";
+    @media (max-width: 990px) { // menu se tu může zalomit do dvou řádků (100–120px)
+        --u: ~"clamp(100cqw * 0.85 / 1920, (100vh - 120px) / 860, 100cqw / 1920)";
+    }
+    @media (max-height: 500px) {
+        --u: ~"calc(100cqw / 1920)";
     }
     @media @mobil {
         --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
@@ -45,11 +50,16 @@
 }
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
     .gchlavicka_platno {
-        --u: ~"min(100vw / 1920, (100vh - 70px) / 860)";
+        --u: ~"clamp(100vw * 0.85 / 1920, (100vh - 70px) / 860, 100vw / 1920)";
     }
-    @media (max-width: 989px) {
+    @media (max-width: 990px) {
         .gchlavicka_platno {
-            --u: ~"min(100vw / 1920, (100vh - 120px) / 860)";
+            --u: ~"clamp(100vw * 0.85 / 1920, (100vh - 120px) / 860, 100vw / 1920)";
+        }
+    }
+    @media (max-height: 500px) {
+        .gchlavicka_platno {
+            --u: ~"calc(100vw / 1920)";
         }
     }
     @media @mobil {
