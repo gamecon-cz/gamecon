@@ -5,6 +5,10 @@
 // Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
 // písma je ve stejné jednotce.
 //
+// Desktop navíc vyplní výšku okna pod menu jako původní hlavička (113vh): zbylé místo --navic se
+// rozdělí na tři svislé mezery (menu–video a GA–claim, které musí zůstat stejné, a pod fotkou),
+// proto .d() bere i počet těch mezer nad prvkem. Mezera se roztáhne nejvýš na 2,5násobek.
+//
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
 // boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
 
@@ -12,9 +16,9 @@
 @mobil: ~"(max-width: 599px), (max-aspect-ratio: 4/5)";
 
 // pozice v obsahu, který je na plátně uprostřed (desktop má střed na 960, mobil na 160)
-.d(@x, @y) {
+.d(@x, @y, @mezer: 0) {
     left: ~"calc(50% + (@{x} - 960) * var(--u))";
-    top: ~"calc(@{y} * var(--u))";
+    top: ~"calc(@{y} * var(--u) + @{mezer} * var(--navic))";
 }
 .m(@x, @y) {
     left: ~"calc(50% + (@{x} - 160) * var(--u))";
@@ -34,10 +38,12 @@
 
 .gchlavicka_platno {
     --u: ~"calc(100cqw / 1920)";
+    --navic: ~"clamp(0px, (100vh - 70px - 860 * var(--u)) / 3, 150 * var(--u))";
     position: relative;
-    height: ~"calc(860 * var(--u))";
+    height: ~"calc(860 * var(--u) + 3 * var(--navic))";
     @media @mobil { // tablet na výšku by podle šířky přetekl obrazovku, tady se zmenšuje i podle výšky
         --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
+        --navic: 0px;
         height: ~"calc(469 * var(--u))";
     }
 }
@@ -87,7 +93,7 @@
 .gchlavicka_ozdoba-krizky {
     .ozdoba(krizky, 57, 94);
     left: ~"calc(88 * var(--u))"; // drží se levého kraje
-    top: ~"calc(30 * var(--u))";
+    top: ~"calc(30 * var(--u) + 0.5 * var(--navic))";
 }
 .gchlavicka_ozdoba-skvrnaOranzova {
     .ozdoba(skvrna-oranzova, 236, 165);
@@ -95,36 +101,36 @@
 }
 .gchlavicka_ozdoba-trojuhelnik {
     .ozdoba(trojuhelnik, 54, 40);
-    .d(830, 112);
+    .d(830, 112, 0.5);
 }
 .gchlavicka_ozdoba-tahCerveny { // tah pod GA
     .ozdoba(tah-cerveny, 296, 103);
-    .d(259, 193);
+    .d(259, 193, 1);
 }
 .gchlavicka_ozdoba-carky {
     .ozdoba(carky, 96, 51);
-    .d(168, 262);
+    .d(168, 262, 1.5);
 }
 .gchlavicka_ozdoba-skvrnaBila { // za E
     .ozdoba(skvrna-bila, 217, 206);
-    .d(822, 367);
+    .d(822, 367, 2);
 }
 .gchlavicka_ozdoba-spirala { // vykukuje zpoza videa
     .ozdoba(spirala, 120, 87);
-    .d(1745, 190);
+    .d(1745, 190, 1);
 }
 .gchlavicka_ozdoba-trojuhelniky { // za místem konání, přesahují pravý kraj panelu
     .ozdoba(trojuhelniky, 230, 144);
     right: 0;
-    top: ~"calc(495 * var(--u))";
+    top: ~"calc(495 * var(--u) + var(--navic))";
 }
 .gchlavicka_ozdoba-tahOranzovy { // tah pod CON
     .ozdoba(tah-oranzovy, 317, 56);
-    .d(1275, 669);
+    .d(1275, 669, 2);
 }
 .gchlavicka_ozdoba-sipka {
     .ozdoba(sipka, 38, 45);
-    .d(807, 745);
+    .d(807, 745, 2.5);
 }
 .gchlavicka_ozdoba-mobilSkvrnaOranzova,
 .gchlavicka_ozdoba-mobilTrojuhelniky,
@@ -165,11 +171,11 @@
 // fotka 154–577 × 390–705, video 1075–1766 × 100–489 (okraj fotky zleva = okraj videa zprava),
 // GA zprava k fotce a shora k videu, CON zleva k videu a dole k fotce, M 100 vpravo od fotky
 // a E 100 vlevo od videa se stejným překryvem 35 s linií GA a CON,
-// mezera menu–video = mezera GA–claim = 100
+// mezera menu–video = mezera GA–claim = 100 (+ --navic, viz nahoře)
 
 .gchlavicka_platno > .img1 {
     .rozmer(423);
-    .d(154, 390);
+    .d(154, 390, 2);
     @media @mobil {
         .rozmer(197);
         .m(20, 246);
@@ -179,7 +185,7 @@
 .gchlavicka_platno > .video {
     .rozmer(691);
     height: ~"calc(389 * var(--u))"; // 16:9
-    .d(1075, 100);
+    .d(1075, 100, 1);
     border: 0;
     @media @mobil { display: none; }
 }
@@ -194,19 +200,19 @@
     }
 }
 .gchlavicka_platno > .p1 { // GA: pravá hrana inkoustu 1.44em od počátku (změřeno v prohlížeči)
-    .d(289, 86.2);
+    .d(289, 86.2, 1);
     @media @mobil { .m(20, 60); }
 }
 .gchlavicka_platno > .p2 { // M: inkoust začíná 0.06em od počátku (změřeno v prohlížeči), levá hrana na 677
-    .d(665, 192.2);
+    .d(665, 192.2, 1);
     @media @mobil { .m(131, 68); }
 }
 .gchlavicka_platno > .p3 { // E: inkoust 0.046–0.500em, pravá hrana na 975
-    .d(875, 444.2);
+    .d(875, 444.2, 2);
     @media @mobil { .m(180.2, 68); } // hned za M, jako dřív „ME“
 }
 .gchlavicka_platno > .p4 { // CON: inkoust kulatého C začíná 0.03em od počátku
-    .d(1069, 550.2);
+    .d(1069, 550.2, 2);
     @media @mobil { .m(160, 141); }
 }
 .gchlavicka_platno > .p4 > span {
@@ -221,7 +227,7 @@
     // SVG s textLength: inkoust písma od 154 do 577 jako fotka (počátek textu je 0.062em vlevo
     // od inkoustu, konec 0.015em vpravo, proto 425 od 152.4); písmo 25.67 = 425 / 16.43em
     .rozmer(425);
-    .d(152.4, 339.2); // horní hrana verzálek 100 pod účařím GA
+    .d(152.4, 339.2, 2); // horní hrana verzálek 100 pod účařím GA
     @media @mobil {
         .rozmer(231.8); // písmo 14
         .m(24, 28);
@@ -250,7 +256,7 @@
     letter-spacing: -0.024em;
     word-spacing: -0.048em;
     white-space: nowrap;
-    .d(1068, 47);
+    .d(1068, 47, 1);
     @media @mobil {
         font-size: ~"calc(21.3 * var(--u))";
         .m(118.3, 228.8);
@@ -267,7 +273,7 @@
     margin-right: -0.3em;
     white-space: nowrap;
     right: ~"calc(50% - (1766 - 960) * var(--u))";
-    top: ~"calc(508.1 * var(--u))";
+    top: ~"calc(508.1 * var(--u) + var(--navic))";
     @media @mobil { display: none; }
 }
 

@@ -35,18 +35,28 @@
         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <script>
         // video se načte až po zbytku stránky a jen tam, kde je vidět (na mobilu a tabletu na výšku
-        // je skryté); po otočení tabletu na šířku se donačte, po skrytí se zastaví
+        // je skryté); po otočení tabletu na šířku se donačte, po skrytí se zastaví.
+        // Viditelnost podle display, ne offsetParent: video na celé obrazovce je position: fixed
+        // a offsetParent by vrátil null. Iframe se vyměňuje celý, protože změna src už načteného
+        // iframu přidává položku do historie (tlačítko Zpět by pak nejdřív listovalo videem).
+        const urlVidea = "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1";
         function prepniVideo() {
-            const iframe = document.querySelector(".video");
-            const nacteno = iframe.dataset.nacteno === '1';
-            const viditelne = iframe.offsetParent !== null;
+            if (document.fullscreenElement) {
+                return;
+            }
+            const iframe = document.querySelector(".gchlavicka .video");
+            const nacteno = iframe.hasAttribute('src');
+            const viditelne = getComputedStyle(iframe).display !== 'none';
             if (nacteno === viditelne) {
                 return;
             }
-            iframe.dataset.nacteno = viditelne ? '1' : '';
-            iframe.src = viditelne
-                ? "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1"
-                : "about:blank";
+            const novy = iframe.cloneNode(false);
+            if (viditelne) {
+                novy.src = urlVidea;
+            } else {
+                novy.removeAttribute('src');
+            }
+            iframe.replaceWith(novy);
         };
         window.addEventListener('load', () => {
             prepniVideo();
@@ -59,7 +69,7 @@
     <div class="p p4" data-aos="zoom-out" data-aos-delay="550" data-aos-offset="0">C<span>ON</span></div>
     <div class="gchlavicka_claim" data-aos="zoom-out">
         <!-- textLength roztáhne text přesně na šířku fotky, ať prohlížeč měří písmo jakkoli -->
-        <svg viewBox="0 0 425 25.67"><text x="0" y="19.84" textLength="425" lengthAdjust="spacingAndGlyphs">Největší festival nepočítačových her</text></svg>
+        <svg viewBox="0 0 425 25.67" role="img" aria-label="Největší festival nepočítačových her"><text x="0" y="19.84" textLength="425" lengthAdjust="spacingAndGlyphs">Největší festival nepočítačových her</text></svg>
     </div>
     <div class="gchlavicka_datum"
         data-aos="fade-top"
