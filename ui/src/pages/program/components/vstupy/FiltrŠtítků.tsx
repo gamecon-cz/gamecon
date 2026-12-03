@@ -4,6 +4,7 @@ import Select, { GroupBase, GroupProps, MultiValueProps, OptionsOrGroups, compon
 import { useAktivityFiltrované, useTagyPodleKategorie, useTagyPočetAktivit, useTagyVybranéPodleKategorie } from "../../../../store/program/selektory";
 import { nastavFiltrTagů } from "../../../../store/program/slices/urlSlice";
 import { asValueLabel } from "../../../../utils";
+import { menuNadProgramem } from "./menuNadProgramem";
 
 export type TagValueLabel = {
   value: number;
@@ -112,6 +113,7 @@ export const FiltrTagů: React.FC<TFiltrTagůProps> = (props) => {
       }}
       formatOptionLabel={formatOptionLabel}
       styles={{
+        menu: menuNadProgramem,
         option(base, props) {
           return {
             ...base,

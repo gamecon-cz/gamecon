@@ -22,6 +22,7 @@ import {
 import "./ReactSelect.less";
 import "./Filtry.less";
 import { FiltrTagů } from "./FiltrŠtítků";
+import { menuNadProgramem } from "./menuNadProgramem";
 import { asValueLabel } from "../../../../utils";
 import { useProgramStore } from "../../../../store/program";
 import { přepniKompaktní, přepniZvětšeno } from "../../../../store/program/slices/všeobecnéSlice";
@@ -74,6 +75,7 @@ export const Filtry: FunctionComponent<TFiltryProps> = (props) => {
                 nastavFiltrRočník(e?.value);
               }}
               options={ROKY_OPTIONS}
+              styles={{ menu: menuNadProgramem }}
             />
           </div>
           <div style={{ flex: "1", maxWidth: "400px" }}>
@@ -86,6 +88,7 @@ export const Filtry: FunctionComponent<TFiltryProps> = (props) => {
               onChange={(e) => {
                 nastavFiltrLinií(e.map((x) => x.value));
               }}
+              styles={{ menu: menuNadProgramem }}
             />
           </div>
           <div style={{ flex: "1" }}>
