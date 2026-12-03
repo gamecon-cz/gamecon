@@ -37,8 +37,11 @@
         // video se načte až po zbytku stránky a jen tam, kde je vidět (na mobilu a tabletu na výšku
         // je skryté); po otočení tabletu na šířku se donačte, po skrytí se zastaví.
         // Viditelnost podle display, ne offsetParent: video na celé obrazovce je position: fixed
-        // a offsetParent by vrátil null. Iframe se vyměňuje celý, protože změna src už načteného
-        // iframu přidává položku do historie (tlačítko Zpět by pak nejdřív listovalo videem).
+        // a offsetParent by vrátil null. Poprvé dostane src původní iframe: ještě nic nenačetl,
+        // takže to historii nepřidá, a hlavně ho zná AOS, který ho při window load teprve ukáže.
+        // Pak se iframe vyměňuje celý, protože změna src už načteného iframu přidává položku
+        // do historie (tlačítko Zpět by pak nejdřív listovalo videem). O klonu AOS neví, proto
+        // dostane třídu aos-animate sám, jinak by zůstal průhledný.
         const urlVidea = "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1";
         function prepniVideo() {
             if (document.fullscreenElement) {
@@ -50,7 +53,13 @@
             if (nacteno === viditelne) {
                 return;
             }
+            if (viditelne && !iframe.hasAttribute('data-nacitano')) {
+                iframe.setAttribute('data-nacitano', '');
+                iframe.src = urlVidea;
+                return;
+            }
             const novy = iframe.cloneNode(false);
+            novy.classList.add('aos-animate');
             if (viditelne) {
                 novy.src = urlVidea;
             } else {
