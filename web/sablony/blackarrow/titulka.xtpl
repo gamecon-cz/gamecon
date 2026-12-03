@@ -29,25 +29,28 @@
         data-aos-delay="250"
         width="560"
         height="315"
-        src="_blank"
         title="YouTube video player"
         frameborder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <script>
         // video se načte až po zbytku stránky a jen tam, kde je vidět (na mobilu a tabletu na výšku
-        // je skryté), po otočení tabletu na šířku se donačte
-        function deferVideoLoad() {
-            let iframe = document.querySelector(".video");
-            if (iframe.offsetParent === null || iframe.dataset.nacteno) {
+        // je skryté); po otočení tabletu na šířku se donačte, po skrytí se zastaví
+        function prepniVideo() {
+            const iframe = document.querySelector(".video");
+            const nacteno = iframe.dataset.nacteno === '1';
+            const viditelne = iframe.offsetParent !== null;
+            if (nacteno === viditelne) {
                 return;
             }
-            iframe.dataset.nacteno = '1';
-            iframe.src = "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1"
+            iframe.dataset.nacteno = viditelne ? '1' : '';
+            iframe.src = viditelne
+                ? "https://www.youtube.com/embed/GNVFqDw12bY?playlist=GNVFqDw12bY&autoplay=1&loop=1&mute=1"
+                : "about:blank";
         };
         window.addEventListener('load', () => {
-            deferVideoLoad();
-            window.addEventListener('resize', deferVideoLoad);
+            prepniVideo();
+            window.addEventListener('resize', prepniVideo);
         });
     </script>
     <div class="p p1" data-aos="zoom-out" data-aos-delay="200" data-aos-offset="0">GA</div>
