@@ -43,6 +43,7 @@ enum KodEmailoveSablonyEnum: string
     case CFO_NESPAROVANE_PLATBY = 'cfo_nesparovane_platby';
     case CFO_NEPLATICI_VAROVANI_ODESLANO = 'cfo_neplatici_varovani_odeslano';
     case CFO_ODHLASENI_NEPLATICU_PROVEDENO = 'cfo_odhlaseni_neplaticu_provedeno';
+    case CFO_ODHLASENI_NEPLATICU_PRESKOCENO = 'cfo_odhlaseni_neplaticu_preskoceno';
     case CFO_PODEZRELE_VYSOKA_PLATBA = 'cfo_podezrele_vysoka_platba';
     case CFO_PROMLCENI_NIKDO = 'cfo_promlceni_nikdo';
     case CFO_PROMLCENI_PRED = 'cfo_promlceni_pred';
