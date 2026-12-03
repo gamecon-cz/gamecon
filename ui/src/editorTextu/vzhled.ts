@@ -9,7 +9,12 @@ import { tags } from "@lezer/highlight";
  * Styly vkládá CodeMirror sám, editor je jediný soubor bez CSS (style.css patří programu).
  */
 
-const TMAVE = ".moderni-tmave &";
+/**
+ * Tmavé barvy platí jen na obrazovce, vytištěná stránka zůstane světlá jako proměnné `--m-*` v moderni.css. Uvnitř
+ * `@media` style-mod `&` nepřeloží (vzal by ho jako vnoření do `@media`), proto tmavé pravidlo není `.moderni-tmave &
+ * .trida`, ale `.trida` s touto příponou, o třídu silnější než světlé `.trida`.
+ */
+const VE_TMAVEM = ":is(.moderni-tmave *)";
 
 /** Třídy místo barev ve stylu, ať je tmavé barvy můžou přebarvit */
 export const zvyrazneni = HighlightStyle.define([
@@ -42,12 +47,27 @@ const BARVY = {
   htmlHodnota: barvy("#15803d", "#86efac"),
   komentar: barvy("#6b7280", "#8b93a3"),
   chyba: barvy("#b42318", "#ff9b8f"),
+  // Výběr s fokusem je `--m-fokus` z 30 % smíchaný s `--m-pole`, bez fokusu šedý jako v CodeMirroru. Pevné barvy,
+  // ne `color-mix()`: prohlížeč, který ho nezná, by výběr nevykreslil vůbec (nativní je skrytý).
+  vyber: barvy("#bed0f9", "#2e3e5f"),
+  vyberBezFokusu: barvy("#dcdfe4", "#2c313a"),
 };
 
-const obarvi = (trida: string, barva: { svetla: string; tmava: string }) => ({
-  [`.${trida}`]: { color: barva.svetla },
-  [`${TMAVE} .${trida}`]: { color: barva.tmava },
-});
+/** Třídy obarvené podle `BARVY` */
+const OBARVENI: [string, { svetla: string; tmava: string }][] = [
+  ["et-stav-chyba", BARVY.chyba],
+  ["et-nadpis", BARVY.nadpis],
+  ["et-odkaz", BARVY.odkaz],
+  ["et-znacka", BARVY.znacka],
+  ["et-kod", BARVY.kod],
+  ["et-citace", BARVY.citace],
+  ["et-html-znacka", BARVY.htmlZnacka],
+  ["et-html-atribut", BARVY.htmlAtribut],
+  ["et-html-hodnota", BARVY.htmlHodnota],
+  ["et-klicove-slovo", BARVY.htmlZnacka],
+  ["et-komentar", BARVY.komentar],
+  ["et-entita", BARVY.kod],
+];
 
 export const vzhled = EditorView.theme({
   "&": {
@@ -69,28 +89,32 @@ export const vzhled = EditorView.theme({
   ".cm-content": { padding: "8px 0" },
   ".cm-line": { padding: "0 10px" },
   // Výchozí vzhled CodeMirroru je světlý (`&light …`, ten náš je jeden pro obě barevnosti, bez `dark: true`), takže
-  // každou jeho barvu je třeba přebít. Selektor tu stačí stejně silný jako ten jeho, náš vzhled se vkládá až za něj.
+  // každou jeho barvu, která by na tmavém pozadí zůstala světlá, je třeba přebít. Průsvitné zvýraznění výskytů hledání
+  // a červené řídicí znaky fungují na obou. Selektor tu stačí stejně silný jako ten jeho, náš vzhled se vkládá až za něj.
   // drawSelection() skrývá nativní kurzor (`caretColor` nemá vliv) a kreslí vlastní `.cm-cursor`, pevně černý.
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--m-text, #1f2328)" },
-  // Výběr bez fokusu jako zvýrazněný řádek tabulky, s fokusem výraznější (`--m-radek-zvyrazneny` je ve světlých barvách
-  // na bílé skoro neviditelný). Selektor s fokusem musí být celý, kratší prohraje s CodeMirrorovým `#d7d4f0`.
-  ".cm-selectionBackground": { background: "var(--m-radek-zvyrazneny, #d7e4ff)" },
-  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
-    background: "color-mix(in srgb, var(--m-fokus, #2563eb) 30%, var(--m-pole, #fff))",
-  },
+  // Selektor výběru s fokusem musí být celý, kratší prohraje s CodeMirrorovým `#d7d4f0`.
+  ".cm-selectionBackground": { background: BARVY.vyberBezFokusu.svetla },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { background: BARVY.vyber.svetla },
   ".cm-panels": {
     backgroundColor: "var(--m-plocha, #f6f7f9)",
     color: "var(--m-text, #1f2328)",
   },
   ".cm-panels-top": { borderBottom: "1px solid var(--m-okraj, #e2e5ea)", borderRadius: "6px 6px 0 0" },
   ".cm-panels-bottom": { borderTop: "1px solid var(--m-okraj, #e2e5ea)", borderRadius: "0 0 6px 6px" },
-  ".cm-search input, .cm-search button, .cm-search label": { fontSize: "12px" },
-  // pole a tlačítka hledání a přechodu na řádek
+  // Hledání a přechod na řádek. CodeMirror má pole a tlačítka na 70 % a popisky na 80 % písma editoru, v dialogu
+  // přechodu na řádek by pole mělo 7 px. Popisky hledání mají ve výchozím vzhledu selektor `.cm-panel.cm-search label`.
+  ".cm-panel.cm-search label, .cm-dialog label, .cm-textfield, .cm-button": { fontSize: "12px" },
   ".cm-textfield": {
     border: "1px solid var(--m-okraj-pole, #c4c9d1)",
     borderRadius: "4px",
     backgroundColor: "var(--m-pole, #fff)",
     color: "inherit",
+  },
+  ".cm-textfield:focus": { borderColor: "var(--m-fokus, #2563eb)" },
+  // jako ostatní pole adminu (moderni.css): menší písmo iOS při psaní přiblíží a stránka „uskočí“
+  "@media (max-width: 1023.98px)": {
+    ".cm-textfield": { fontSize: "16px" },
   },
   ".cm-button": {
     border: "1px solid var(--m-okraj-pole, #c4c9d1)",
@@ -156,26 +180,20 @@ export const vzhled = EditorView.theme({
     fontSize: "12px",
     fontStyle: "italic",
   },
-  ".et-stav-chyba": { color: BARVY.chyba.svetla },
-  [`${TMAVE} .et-stav-chyba`]: { color: BARVY.chyba.tmava },
-
   ".et-nadpis": { fontWeight: "bold" },
   ".et-tucne": { fontWeight: "bold" },
   ".et-kurziva": { fontStyle: "italic" },
   ".et-preskrtnute": { textDecoration: "line-through" },
   ".et-odkaz": { textDecoration: "underline", textDecorationColor: "color-mix(in srgb, currentColor 40%, transparent)" },
   ".et-citace": { fontStyle: "italic" },
-  ...obarvi("et-nadpis", BARVY.nadpis),
-  ...obarvi("et-odkaz", BARVY.odkaz),
-  ...obarvi("et-znacka", BARVY.znacka),
-  ...obarvi("et-kod", BARVY.kod),
-  ...obarvi("et-citace", BARVY.citace),
-  ...obarvi("et-html-znacka", BARVY.htmlZnacka),
-  ...obarvi("et-html-atribut", BARVY.htmlAtribut),
-  ...obarvi("et-html-hodnota", BARVY.htmlHodnota),
-  ...obarvi("et-klicove-slovo", BARVY.htmlZnacka),
-  ...obarvi("et-komentar", BARVY.komentar),
-  ...obarvi("et-entita", BARVY.kod),
+  ...Object.fromEntries(OBARVENI.map(([trida, barva]) => [`.${trida}`, { color: barva.svetla }])),
+
+  "@media screen": {
+    ...Object.fromEntries(OBARVENI.map(([trida, barva]) => [`.${trida}${VE_TMAVEM}`, { color: barva.tmava }])),
+    [`.cm-selectionBackground${VE_TMAVEM}`]: { background: BARVY.vyberBezFokusu.tmava },
+    // stejně silný jako světlý výběr s fokusem výše
+    ".cm-selectionLayer .cm-selectionBackground:is(.moderni-tmave .cm-focused *)": { background: BARVY.vyber.tmava },
+  },
 });
 
 /** Popisky CodeMirroru (hledání a nahrazení, přechod na řádek) česky */
