@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Gamecon\Uzivatel\HromadneOdhlaseniNeplaticu;
 use Gamecon\Uzivatel\Exceptions\NevhodnyCasProHromadneOdhlasovani;
+use Gamecon\Uzivatel\Exceptions\VlnaAktivitUzBylaOtevrena;
+use Gamecon\Cron\CronErrorNotifier;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Logger\Zaznamnik;
@@ -25,6 +27,46 @@ global $systemoveNastaveni;
 
 $hromadneOdhlaseniNeplaticu = new HromadneOdhlaseniNeplaticu($systemoveNastaveni);
 
+/**
+ * Odhlášení naplánované před vlnou aktivit se nespustilo, protože vlna už je otevřená (Trello 1464).
+ * Neplatiči tak zůstali přihlášení a CFO to musí vědět. Pošleme to jednou, ne každou hodinu, kdy cron znovu narazí.
+ * Chyba odeslání se nesmí propsat ven: v `_cron_job.php` by přeskočila aktivaci vlny, která běží hned po tomhle jobu.
+ */
+$oznamCfoPreskoceniOdhlaseni = static function (
+    VlnaAktivitUzBylaOtevrena $vlnaAktivitUzBylaOtevrena,
+) use ($systemoveNastaveni, $hromadneOdhlaseniNeplaticu, $znovu): void {
+    try {
+        $hromadneOdhlasovaniKdy = $systemoveNastaveni->nejblizsiHromadneOdhlasovaniKdy();
+        if (!$znovu || $systemoveNastaveni->jsmeNaOstre()) {
+            $cfoNotifikovanKdy = $hromadneOdhlaseniNeplaticu->cfoNotifikovanOPreskoceniHromadnehoOdhlaseniKdy($hromadneOdhlasovaniKdy);
+            if ($cfoNotifikovanKdy) {
+                logs("E-mail pro CFO o neprovedeném hromadném odhlášení už byl odeslán {$cfoNotifikovanKdy->format(DateTimeCz::FORMAT_DB)}");
+
+                return;
+            }
+        }
+
+        $druheOdhlasovani = $systemoveNastaveni->druheHromadneOdhlasovani();
+        (new EmailoveSablony($systemoveNastaveni))
+            ->vytvorMail(KodEmailoveSablonyEnum::CFO_ODHLASENI_NEPLATICU_PRESKOCENO, [
+                'duvod'             => $vlnaAktivitUzBylaOtevrena->getMessage(),
+                'druhe_odhlasovani' => $druheOdhlasovani->format('l') . ' ' . $druheOdhlasovani->formatCasZacatekUdalosti(),
+            ])
+            ->adresati(array_values(array_unique([...(Uzivatel::cfosEmaily() ?: ['info@gamecon.cz']), 'it@gamecon.cz'])))
+            ->odeslat();
+
+        $hromadneOdhlaseniNeplaticu->zalogujNotifikovaniCfoOPreskoceniHromadnehoOdhlaseni(
+            $hromadneOdhlasovaniKdy,
+            Uzivatel::zId(Uzivatel::SYSTEM),
+        );
+        logs('E-mail pro CFO o neprovedeném hromadném odhlášení odeslán');
+    } catch (Throwable $chyba) {
+        logs("E-mail pro CFO o neprovedeném hromadném odhlášení se nepodařilo odeslat: {$chyba->getMessage()}");
+        (new CronErrorNotifier($systemoveNastaveni))
+            ->ohlas($chyba, 'e-mail CFO o neprovedeném hromadném odhlášení neplatičů');
+    }
+};
+
 if (!$znovu || $systemoveNastaveni->jsmeNaOstre()) {
     $odhlaseniProvedenoKdy = $hromadneOdhlaseniNeplaticu->odhlaseniProvedenoKdy();
     if ($odhlaseniProvedenoKdy) {
@@ -37,6 +79,10 @@ if (!$znovu || $systemoveNastaveni->jsmeNaOstre()) {
 try {
     /** musíme použít @see \Generator::current aby se kód spustil a vyhodnotil se */
     $hromadneOdhlaseniNeplaticu->neplaticiAKategorie()->current();
+} catch (VlnaAktivitUzBylaOtevrena $vlnaAktivitUzBylaOtevrena) {
+    logs($vlnaAktivitUzBylaOtevrena->getMessage());
+    $oznamCfoPreskoceniOdhlaseni($vlnaAktivitUzBylaOtevrena);
+    return;
 } catch (NevhodnyCasProHromadneOdhlasovani $nevhodnyCasProHromadneOdhlasovani) {
     logs($nevhodnyCasProHromadneOdhlasovani->getMessage());
     return;
@@ -57,6 +103,10 @@ require __DIR__ . '/../zaloha_databaze.php';
 $zaznamnik = new Zaznamnik();
 try {
     $hromadneOdhlaseniNeplaticu->hromadneOdhlasit(zdrojOdhlaseniZaklad: 'automaticky', zaznamnik: $zaznamnik);
+} catch (VlnaAktivitUzBylaOtevrena $vlnaAktivitUzBylaOtevrena) {
+    logs($vlnaAktivitUzBylaOtevrena->getMessage());
+    $oznamCfoPreskoceniOdhlaseni($vlnaAktivitUzBylaOtevrena);
+    return;
 } catch (NevhodnyCasProHromadneOdhlasovani $nevhodnyCasProHromadneOdhlasovani) {
     logs($nevhodnyCasProHromadneOdhlasovani->getMessage());
     return;

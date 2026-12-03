@@ -46,4 +46,25 @@ SQL,
             : null;
     }
 
+    /**
+     * Na rozdíl od posledniHromadnaAkceKdy() pro akci, která se opakuje pod stejným názvem (třeba ruční aktivace),
+     * a jen pro akci, která něco udělala (výsledek je kladné číslo): akce s výsledkem 0 se loguje taky.
+     */
+    private function posledniUcinnaHromadnaAkceOdKdy(string $skupina, string $akce, \DateTimeInterface $od): ?DateTimeImmutableStrict
+    {
+        $kdy = dbFetchSingle(<<<'SQL'
+SELECT MAX(kdy)
+FROM hromadne_akce_log
+WHERE skupina = $0
+    AND akce = $1
+    AND kdy >= $2
+    AND CAST(vysledek AS SIGNED) > 0
+SQL,
+            [0 => $skupina, 1 => $akce, 2 => $od->format(DateTimeCz::FORMAT_DB)],
+        );
+        return $kdy
+            ? new DateTimeImmutableStrict($kdy)
+            : null;
+    }
+
 }

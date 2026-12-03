@@ -167,6 +167,15 @@ Platnost současné vlny hromadné aktivace byla '%s' (%s), teď je '%s' a aktiv
         return $this->posledniHromadnaAkceKdy(self::SKUPINA_AKTIVITY, $nazevAkce);
     }
 
+    /**
+     * Poslední ruční hromadná aktivace od daného okamžiku, která nějaké aktivity aktivovala (kliknutí, které nic
+     * neaktivovalo, žádnou vlnu neotevřelo). Ruční aktivace se loguje bez času vlny, proto se hledá podle času.
+     */
+    public function rucniAktivaceProvedenaKdy(\DateTimeInterface $od): ?\DateTimeInterface
+    {
+        return $this->posledniUcinnaHromadnaAkceOdKdy(self::SKUPINA_AKTIVITY, $this->nazevAkceHromadneRucniAktivace(), $od);
+    }
+
     private function sestavNazevAkceHromadneAktivace(\DateTimeInterface $vlnaKdy): string
     {
         return 'aktivace-' . $vlnaKdy->format(DateTimeCz::FORMAT_CAS_SOUBOR);
