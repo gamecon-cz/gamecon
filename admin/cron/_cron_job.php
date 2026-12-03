@@ -19,6 +19,8 @@ try {
     // Aktivace aktivit musí následovat hned po odhlášení neplatičů, aby pracovala
     // s dokončeným odhlášením. Zároveň zůstává uvnitř try - když odhlášení spadne,
     // catch aktivaci přeskočí (nesmí aktivovat nad polovičatě odhlášeným stavem).
+    // Odhlášení, které se kvůli času nespustí (NevhodnyCasProHromadneOdhlasovani, včetně
+    // VlnaAktivitUzBylaOtevrena), job chytí sám a skončí normálně, takže aktivace proběhne.
     if (in_array($job, ['aktivace_aktivit', 'aktivity_hromadne'])) {
         require __DIR__ . '/jobs/aktivace_aktivit.php';
         if ($job === 'aktivace_aktivit') {

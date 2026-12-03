@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Uzivatel;
 
 use Gamecon\Aktivita\Aktivita;
+use Gamecon\Aktivita\HromadneAkceAktivit;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Cas\DateTimeImmutableStrict;
@@ -16,12 +17,22 @@ use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Gamecon\Uzivatel\Exceptions\HromadneOdhlasovaniJePrilisBrzyPoVlne;
 use Gamecon\Uzivatel\Exceptions\NaHromadneOdhlasovaniJeBrzy;
 use Gamecon\Uzivatel\Exceptions\NaHromadneOdhlasovaniJePozde;
+use Gamecon\Uzivatel\Exceptions\VlnaAktivitUzBylaOtevrena;
 use Chyba;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 
 class HromadneOdhlaseniNeplaticu
 {
     private const SKUPINA = 'uzivatele';
+
+    /**
+     * Jak dlouho po naplánovaném čase vlny smí ještě proběhnout odhlášení naplánované před ní, když aktivace vlny
+     * v logu není. Cron běží každou hodinu a v jobu `aktivity_hromadne` pouští aktivaci vlny až po odhlášení,
+     * takže odhlášení a aktivace, které se zpozdí spolu (až o hodinu), poběží ve správném pořadí a odhlášení
+     * nic nepokazí. Déle už věříme spíš tomu, že vlnu otevřel někdo jinak než cronem, nebo že záznam o aktivaci chybí.
+     */
+    public const NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT = 60;
+    private const NEJPOZDEJI_PO_NAPLANOVANE_VLNE = '+' . self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT . ' minutes';
 
     use LogHomadnychAkciTrait;
 
@@ -34,6 +45,7 @@ class HromadneOdhlaseniNeplaticu
     /**
      * @throws NaHromadneOdhlasovaniJeBrzy
      * @throws NaHromadneOdhlasovaniJePozde
+     * @throws VlnaAktivitUzBylaOtevrena
      */
     public function hromadneOdhlasit(
         string             $zdrojOdhlaseniZaklad,
@@ -223,6 +235,7 @@ SQL,
      * @return \Generator{array{neplatic: \Uzivatel, kategorie_neplatice: KategorieNeplatice}}
      * @throws NaHromadneOdhlasovaniJeBrzy
      * @throws NaHromadneOdhlasovaniJePozde
+     * @throws VlnaAktivitUzBylaOtevrena
      */
     public function neplaticiAKategorie(
         \DateTimeInterface $nejblizsiHromadneOdhlasovaniKdy = null,
@@ -263,7 +276,9 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
         }
 
         $nejblizsiVlnaKdy = $this->systemoveNastaveni->nejblizsiVlnaKdy($platnostZpetneKDatu, false);
-        if ($nejblizsiHromadneOdhlasovaniKdy >= $nejblizsiVlnaKdy) {
+        if ($nejblizsiHromadneOdhlasovaniKdy < $nejblizsiVlnaKdy) {
+            $this->overVlnaJesteNeniOtevrena($nejblizsiHromadneOdhlasovaniKdy, $nejblizsiVlnaKdy, $kDatu);
+        } else {
             $tydenPoVlne = (clone $nejblizsiVlnaKdy)->modify('+1 week');
             if ($nejblizsiHromadneOdhlasovaniKdy < $tydenPoVlne) {
                 throw new HromadneOdhlasovaniJePrilisBrzyPoVlne(
@@ -290,6 +305,70 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
                 ];
             }
         }
+    }
+
+    /**
+     * Odhlašování naplánované před vlnou aktivit (to první, deset minut před třetí vlnou) smí běžet jen
+     * dokud vlna není otevřená. Jinak by odhlásilo i přihlášky, které si účastníci ve vlně právě udělali
+     * (Trello 1464: cron se zpozdil o hodinu a odhlásil 219 přihlášek, část z nich čerstvých ze třetí vlny).
+     *
+     * @throws VlnaAktivitUzBylaOtevrena
+     */
+    private function overVlnaJesteNeniOtevrena(
+        \DateTimeInterface $hromadneOdhlasovaniKdy,
+        \DateTimeInterface $vlnaKdy,
+        \DateTimeInterface $kDatu,
+    ): void {
+        // Škodu dělá otevření vlny, ne naplánovaný čas: rozhoduje proto hlavně záznam o aktivaci vlny.
+        $aktivaceVlnyKdy = (new HromadneAkceAktivit($this->systemoveNastaveni))->automatickaAktivaceProvedenaKdy($vlnaKdy);
+        $nejpozdejiKdy   = DateTimeImmutableStrict::createFromInterface($vlnaKdy)
+            ->modifyStrict(self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE);
+        if ($aktivaceVlnyKdy === null && $kDatu <= $nejpozdejiKdy) {
+            return;
+        }
+
+        throw new VlnaAktivitUzBylaOtevrena(
+            sprintf(
+                "Hromadné odhlášení naplánované na '%s' neproběhlo, protože vlna aktivit naplánovaná na '%s' už je otevřená (%s). Odhlášení by zrušilo i přihlášky, které si účastníci ve vlně právě udělali. Odhlašování teď běželo v '%s'.",
+                $hromadneOdhlasovaniKdy->format(DateTimeCz::FORMAT_DB),
+                $vlnaKdy->format(DateTimeCz::FORMAT_DB),
+                $aktivaceVlnyKdy !== null
+                    ? sprintf("aktivace vlny proběhla v '%s'", $aktivaceVlnyKdy->format(DateTimeCz::FORMAT_DB))
+                    : sprintf(
+                        "aktivace vlny v logu není, ale od naplánovaného času vlny uběhlo víc než %d minut",
+                        self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT,
+                    ),
+                $kDatu->format(DateTimeCz::FORMAT_DB),
+            ),
+        );
+    }
+
+    public function cfoNotifikovanOPreskoceniHromadnehoOdhlaseniKdy(
+        \DateTimeInterface $hromadneOdhlasovaniKdy,
+    ): ?DateTimeImmutableStrict {
+        return $this->posledniHromadnaAkceKdy(
+            self::SKUPINA,
+            $this->sestavNazevAkceEmailuCfoOPreskoceni($hromadneOdhlasovaniKdy),
+        );
+    }
+
+    public function zalogujNotifikovaniCfoOPreskoceniHromadnehoOdhlaseni(
+        \DateTimeInterface $hromadneOdhlasovaniKdy,
+        \Uzivatel          $odeslal,
+        \DateTimeInterface $stalaSeKdy = null,
+    ): void {
+        $this->zalogujHromadnouAkci(
+            self::SKUPINA,
+            $this->sestavNazevAkceEmailuCfoOPreskoceni($hromadneOdhlasovaniKdy),
+            1,
+            $odeslal,
+            $stalaSeKdy,
+        );
+    }
+
+    private function sestavNazevAkceEmailuCfoOPreskoceni(\DateTimeInterface $hromadneOdhlasovaniKdy): string
+    {
+        return 'email-cfo-odhlaseni-preskoceno-' . $hromadneOdhlasovaniKdy->format(DateTimeCz::FORMAT_CAS_SOUBOR);
     }
 
     public function cfoNotifikovanOBrzkemHromadnemOdhlaseniKdy(
