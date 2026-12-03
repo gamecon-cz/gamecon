@@ -8,6 +8,7 @@ Harmonogram ročníku s přeškrtnutými proběhlými termíny (widget `terminy`
 - `model/Web/NavigaceSekci.php`: rozdělení podle `<h2>`, id sekcí, navigace.
 - Styly `web/soubory/blackarrow/stranka/terminy.less` a `navigace-sekci.less`, skript `navigace-sekci.js`.
 - Migrace `migrace/2026-12-02-233529_prakticke-informace-terminy-a-sekce.php` přepsala text stránky (blok termínů → `## Důležité termíny` + `(widget:terminy)`, značka pod `# Nadpis`).
+- Migrace `migrace/2026-12-03-105051_prakticke-informace-v-markdownu.php` převedla HTML v textu stránky na Markdown (vykreslené HTML → DOM → Markdown) a uloží ho, jen když se nový text vykreslí stejně; HTML zůstalo u `<details>`/`<summary>`, nadpisů s id, obrázků a odstavců s atributy, odkazů s `target` a `<br>`.
 
 ## Pravidla
 
@@ -30,6 +31,7 @@ Harmonogram ročníku s přeškrtnutými proběhlými termíny (widget `terminy`
 
 - **`<base href>` na kořen webu** (`web/sablony/blackarrow/index.xtpl`): holý odkaz `#sekce` vede na titulní stránku, ne na sekci. Odkazy navigace proto nesou cestu stránky (`prakticke-informace#areal`), `NavigaceSekci` ji dostává v konstruktoru. Totéž platí pro odkazy `#…` psané přímo do textu stránky. Při ověřování v prohlížeči klikat na odkazy, ne posouvat skriptem (`scrollIntoView` chybu neodhalí).
 
+- **Markdown uvnitř `<details>` potřebuje `markdown="1"`.** Markdown Extra obsah blokového HTML (`<details>`, `<summary>`, `<article>`, `<div>`…) nezpracuje, na stránce by zůstalo doslova `**tučně**` a `[odkaz](url)`. Atribut musí mít každý blok na cestě k textu, tedy `<details markdown="1">` i `<article markdown="1">`, a Markdown uvnitř má kolem sebe prázdné řádky; `<summary>` zůstává HTML. Atribut parser z výstupu odstraní. Řádky Markdownu v bloku se neodsazují, čtyři mezery na začátku jsou blok kódu.
 - **Dělí se regulárním výrazem, ne DOMem.** `<h2>` uvnitř jiného prvku (např. v `<details>`) by sekci rozřízlo uprostřed prvku. Markdown `##` dává `<h2>` vždy na nejvyšší úrovni, HTML nadpis uvnitř bloku do takové stránky nepatří.
 - **Less počítá lomítko:** `grid-column: 1 / -1` přeloží na `-1`. Psát `~'1 / -1'` (stejně `calc()` s proměnnými a `min()`).
 - **Pořadí Less souborů a `.stranka ol`:** `soubory/blackarrow/*/*.less` se skládají abecedně, `navigace-sekci.less` je před `stranka.less`, takže stejná specificita prohraje. `stranka.less` navíc dává `.stranka ol { padding-left: 18px }`, což by posunulo body časové osy mimo čáru a odkazy navigace mimo linku. Proto `.stranka.stranka-se-sekcemi`, `.stranka .terminy_seznam` a `.stranka .stranka_navigace ol`.
