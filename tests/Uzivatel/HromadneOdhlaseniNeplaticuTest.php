@@ -620,6 +620,98 @@ SQL;
     }
 
     /**
+     * Varovné e-maily volají neplaticiAKategorie() s časem posunutým do budoucna (teď + posun). Když se jeden běh cronu
+     * vynechá, simulovaný čas přeskočí vlnu + 60 minut, ale skutečný čas je pořád dny před vlnou: varování musí odejít.
+     *
+     * @test
+     */
+    public function varovaniSPosunutymCasemProjdeIPoVynechanemBehuCronu()
+    {
+        $odhlasovaniKdy = $this->casIncidentu('20:16');
+        $vlnaKdy = DateTimeGamecon::createFromInterface($this->casIncidentu('20:26'));
+        $posun = '+3 day';
+        // běh ve 21:14 tři dny předem se vynechal, další je ve 22:14
+        $ted = $this->casIncidentu('22:14')->modify('-3 days');
+        $simulovanyBehKdy = $ted->modify($posun);
+        self::assertGreaterThan(
+            (clone $vlnaKdy)->modify('+' . HromadneOdhlaseniNeplaticu::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT . ' minutes'),
+            $simulovanyBehKdy,
+            'Pro tento test potřebujeme simulovaný čas běhu až za časovou zálohou pojistky',
+        );
+
+        $hromadneOdhlaseniNeplaticu = new HromadneOdhlaseniNeplaticu(
+            $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $ted),
+        );
+
+        $hromadneOdhlaseniNeplaticu->neplaticiAKategorie($odhlasovaniKdy, null, $simulovanyBehKdy)->current();
+        $this->addToAssertionCount(1); // výjimka by test shodila
+    }
+
+    /**
+     * Cron nepoběží, vlnu otevře org ručně tlačítkem v modulu Aktivity a cron se pak vzpamatuje.
+     *
+     * @test
+     */
+    public function prvniOdhlasovaniNeprobehnePoRucniAktivaciVlny()
+    {
+        // ruční aktivace se loguje se skutečným časem, proto vlna kolem skutečného teď
+        $ted = new DateTimeImmutableStrict();
+        $vlnaKdy = DateTimeGamecon::createFromInterface($ted->modify('-5 minutes'));
+        $odhlasovaniKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modify('-10 minutes');
+        $systemoveNastaveni = $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $ted);
+        (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+
+        $this->expectException(VlnaAktivitUzBylaOtevrena::class);
+        $this->expectExceptionMessage('aktivovány ručně');
+        (new HromadneOdhlaseniNeplaticu($systemoveNastaveni))->neplaticiAKategorie($odhlasovaniKdy, null, $ted)->current();
+    }
+
+    /**
+     * Ruční hromadná aktivace dávno před vlnou (třeba kvůli předchozí vlně) tuhle vlnu neotevřela.
+     *
+     * @test
+     */
+    public function staraRucniAktivaceOdhlasovaniNezablokuje()
+    {
+        // ruční aktivace se zaloguje teď, vlna a odhlašování jsou víc než den po ní
+        $vlnaKdy = DateTimeGamecon::createFromInterface((new DateTimeImmutableStrict())->modify('+1 day +1 hour'));
+        $odhlasovaniKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modify('-10 minutes');
+        $systemoveNastaveni = $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $odhlasovaniKdy);
+        (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+
+        (new HromadneOdhlaseniNeplaticu($systemoveNastaveni))->neplaticiAKategorie($odhlasovaniKdy, null, $odhlasovaniKdy)->current();
+        $this->addToAssertionCount(1); // výjimka by test shodila
+    }
+
+    /**
+     * @test
+     */
+    public function hromadneOdhlaseniPoAktivaciVlnyNikohoNeodhlasi()
+    {
+        $odhlasovaniKdy = $this->casIncidentu('20:16');
+        $vlnaKdy = DateTimeGamecon::createFromInterface($this->casIncidentu('20:26'));
+        $this->zalogujAutomatickouAktivaciVlny($vlnaKdy, $this->casIncidentu('20:29'));
+        $hromadneOdhlaseniNeplaticu = new HromadneOdhlaseniNeplaticu(
+            $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $this->casIncidentu('21:14')),
+        );
+
+        try {
+            $hromadneOdhlaseniNeplaticu->hromadneOdhlasit(
+                zdrojOdhlaseniZaklad: 'test',
+                zaznamnik: null,
+                nejblizsiHromadneOdhlasovaniKdy: $odhlasovaniKdy,
+            );
+            self::fail('Odhlášení po otevření vlny mělo skončit výjimkou ' . VlnaAktivitUzBylaOtevrena::class);
+        } catch (VlnaAktivitUzBylaOtevrena) {
+            self::assertSame(0, $hromadneOdhlaseniNeplaticu->odhlasenoCelkem());
+            self::assertNull(
+                $hromadneOdhlaseniNeplaticu->odhlaseniProvedenoKdy($odhlasovaniKdy),
+                'Přeskočené odhlášení se nesmí zapsat jako provedené',
+            );
+        }
+    }
+
+    /**
      * @test
      */
     public function muzuZalogovatNotifikovaniCfoOPreskoceniHromadnehoOdhlaseniAZpetnePrecistKdy()

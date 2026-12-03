@@ -34,6 +34,13 @@ class HromadneOdhlaseniNeplaticu
     public const NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT = 60;
     private const NEJPOZDEJI_PO_NAPLANOVANE_VLNE = '+' . self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT . ' minutes';
 
+    /**
+     * Ruční hromadná aktivace (tlačítko v modulu Aktivity) se loguje bez času vlny. Aktivuje ale všechny připravené
+     * aktivity ročníku, takže den před vlnou nebo po ní je to otevření té vlny (typicky když cron nepoběží).
+     * Předchozí vlny jsou týdny pryč, den je bezpečné okno.
+     */
+    private const RUCNI_AKTIVACE_OTEVIRA_VLNU_OD = '-1 day';
+
     use LogHomadnychAkciTrait;
 
     private int $odhlasenoCelkem = 0;
@@ -277,7 +284,7 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
 
         $nejblizsiVlnaKdy = $this->systemoveNastaveni->nejblizsiVlnaKdy($platnostZpetneKDatu, false);
         if ($nejblizsiHromadneOdhlasovaniKdy < $nejblizsiVlnaKdy) {
-            $this->overVlnaJesteNeniOtevrena($nejblizsiHromadneOdhlasovaniKdy, $nejblizsiVlnaKdy, $kDatu);
+            $this->overVlnaJesteNeniOtevrena($nejblizsiHromadneOdhlasovaniKdy, $nejblizsiVlnaKdy);
         } else {
             $tydenPoVlne = (clone $nejblizsiVlnaKdy)->modify('+1 week');
             if ($nejblizsiHromadneOdhlasovaniKdy < $tydenPoVlne) {
@@ -312,33 +319,46 @@ Platnost současného hromadného odhlašování byla '%s' (%s), teď je '%s' a 
      * dokud vlna není otevřená. Jinak by odhlásilo i přihlášky, které si účastníci ve vlně právě udělali
      * (Trello 1464: cron se zpozdil o hodinu a odhlásil 219 přihlášek, část z nich čerstvých ze třetí vlny).
      *
+     * Časová záloha se porovnává se skutečným časem běhu, ne s `$kDatu`: varovné e-maily volají
+     * `neplaticiAKategorie()` s časem posunutým do budoucna (teď + posun), a s ním by po jediném vynechaném
+     * běhu cronu varování neodešlo vůbec.
+     *
      * @throws VlnaAktivitUzBylaOtevrena
      */
     private function overVlnaJesteNeniOtevrena(
         \DateTimeInterface $hromadneOdhlasovaniKdy,
         \DateTimeInterface $vlnaKdy,
-        \DateTimeInterface $kDatu,
     ): void {
-        // Škodu dělá otevření vlny, ne naplánovaný čas: rozhoduje proto hlavně záznam o aktivaci vlny.
-        $aktivaceVlnyKdy = (new HromadneAkceAktivit($this->systemoveNastaveni))->automatickaAktivaceProvedenaKdy($vlnaKdy);
-        $nejpozdejiKdy   = DateTimeImmutableStrict::createFromInterface($vlnaKdy)
+        $ted = $this->systemoveNastaveni->ted();
+        $nejpozdejiKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)
             ->modifyStrict(self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE);
-        if ($aktivaceVlnyKdy === null && $kDatu <= $nejpozdejiKdy) {
+        // Škodu dělá otevření vlny, ne naplánovaný čas: rozhoduje proto hlavně záznam o aktivaci vlny,
+        // automatické (cronem) i ruční (tlačítko v modulu Aktivity, třeba když cron nepoběží).
+        $hromadneAkceAktivit = new HromadneAkceAktivit($this->systemoveNastaveni);
+        $aktivaceVlnyKdy = $hromadneAkceAktivit->automatickaAktivaceProvedenaKdy($vlnaKdy);
+        $rucniAktivaceKdy = $hromadneAkceAktivit->rucniAktivaceProvedenaKdy(
+            DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modifyStrict(self::RUCNI_AKTIVACE_OTEVIRA_VLNU_OD),
+        );
+        if ($aktivaceVlnyKdy === null && $rucniAktivaceKdy === null && $ted <= $nejpozdejiKdy) {
             return;
         }
+
+        $proc = match (true) {
+            $aktivaceVlnyKdy !== null  => sprintf("aktivace vlny proběhla v '%s'", $aktivaceVlnyKdy->format(DateTimeCz::FORMAT_DB)),
+            $rucniAktivaceKdy !== null => sprintf("aktivity byly hromadně aktivovány ručně v '%s'", $rucniAktivaceKdy->format(DateTimeCz::FORMAT_DB)),
+            default                    => sprintf(
+                "aktivace vlny v logu není, ale od naplánovaného času vlny uběhlo víc než %d minut",
+                self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT,
+            ),
+        };
 
         throw new VlnaAktivitUzBylaOtevrena(
             sprintf(
                 "Hromadné odhlášení naplánované na '%s' neproběhlo, protože vlna aktivit naplánovaná na '%s' už je otevřená (%s). Odhlášení by zrušilo i přihlášky, které si účastníci ve vlně právě udělali. Odhlašování teď běželo v '%s'.",
                 $hromadneOdhlasovaniKdy->format(DateTimeCz::FORMAT_DB),
                 $vlnaKdy->format(DateTimeCz::FORMAT_DB),
-                $aktivaceVlnyKdy !== null
-                    ? sprintf("aktivace vlny proběhla v '%s'", $aktivaceVlnyKdy->format(DateTimeCz::FORMAT_DB))
-                    : sprintf(
-                        "aktivace vlny v logu není, ale od naplánovaného času vlny uběhlo víc než %d minut",
-                        self::NEJPOZDEJI_PO_NAPLANOVANE_VLNE_MINUT,
-                    ),
-                $kDatu->format(DateTimeCz::FORMAT_DB),
+                $proc,
+                $ted->format(DateTimeCz::FORMAT_DB),
             ),
         );
     }
