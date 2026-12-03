@@ -6,6 +6,7 @@ namespace Gamecon\Tests\Uzivatel;
 
 use Gamecon\Aktivita\Aktivita;
 use Gamecon\Aktivita\HromadneAkceAktivit;
+use Gamecon\Aktivita\StavAktivity;
 use Gamecon\Aktivita\StavPrihlaseni;
 use Gamecon\Aktivita\TypAktivity;
 use Gamecon\Cas\DateTimeCz;
@@ -659,7 +660,9 @@ SQL;
         $vlnaKdy = DateTimeGamecon::createFromInterface($ted->modify('-5 minutes'));
         $odhlasovaniKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modify('-10 minutes');
         $systemoveNastaveni = $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $ted);
-        (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+        $this->pripravAktivituKAktivaci();
+        $aktivovano = (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+        self::assertGreaterThan(0, $aktivovano, 'Ruční aktivace měla něco aktivovat');
 
         $this->expectException(VlnaAktivitUzBylaOtevrena::class);
         $this->expectExceptionMessage('aktivovány ručně');
@@ -677,9 +680,36 @@ SQL;
         $vlnaKdy = DateTimeGamecon::createFromInterface((new DateTimeImmutableStrict())->modify('+1 day +1 hour'));
         $odhlasovaniKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modify('-10 minutes');
         $systemoveNastaveni = $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $odhlasovaniKdy);
-        (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+        $this->pripravAktivituKAktivaci();
+        $aktivovano = (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+        self::assertGreaterThan(0, $aktivovano, 'Ruční aktivace měla něco aktivovat');
 
         (new HromadneOdhlaseniNeplaticu($systemoveNastaveni))->neplaticiAKategorie($odhlasovaniKdy, null, $odhlasovaniKdy)->current();
+        $this->addToAssertionCount(1); // výjimka by test shodila
+    }
+
+    /**
+     * Kliknutí na „aktivovat vše“, když nic připravené není, žádnou vlnu neotevřelo.
+     *
+     * @test
+     */
+    public function rucniAktivaceBezAktivovanychAktivitOdhlasovaniNezablokuje()
+    {
+        $ted = new DateTimeImmutableStrict();
+        $vlnaKdy = DateTimeGamecon::createFromInterface($ted->modify('-5 minutes'));
+        $odhlasovaniKdy = DateTimeImmutableStrict::createFromInterface($vlnaKdy)->modify('-10 minutes');
+        $systemoveNastaveni = $this->dejSystemoveNastaveniSNejblizsiVlnou($vlnaKdy, $odhlasovaniKdy, $ted);
+        dbQuery(<<<'SQL'
+UPDATE akce_seznam SET stav = $0 WHERE stav = $1 AND rok = $2
+SQL, [
+            0 => StavAktivity::NOVA,
+            1 => StavAktivity::PRIPRAVENA,
+            2 => $systemoveNastaveni->rocnik(),
+        ]);
+        $aktivovano = (new HromadneAkceAktivit($systemoveNastaveni))->hromadneAktivovatRucne(\Uzivatel::zIdUrcite(1));
+        self::assertSame(0, $aktivovano, 'Pro tento test nesmí ruční aktivace nic aktivovat');
+
+        (new HromadneOdhlaseniNeplaticu($systemoveNastaveni))->neplaticiAKategorie($odhlasovaniKdy, null, $ted)->current();
         $this->addToAssertionCount(1); // výjimka by test shodila
     }
 
@@ -744,6 +774,16 @@ SQL;
     private function casIncidentu(string $hodinyAMinuty): DateTimeImmutableStrict
     {
         return new DateTimeImmutableStrict(ROCNIK . "-07-01 {$hodinyAMinuty}:00");
+    }
+
+    private function pripravAktivituKAktivaci(): void
+    {
+        dbQuery(<<<'SQL'
+UPDATE akce_seznam SET stav = $0 WHERE id_akce = $1
+SQL, [
+            0 => StavAktivity::PRIPRAVENA,
+            1 => self::ID_JINE_AKTIVITY,
+        ]);
     }
 
     private function zalogujAutomatickouAktivaciVlny(DateTimeGamecon $vlnaKdy, DateTimeImmutableStrict $ted): void

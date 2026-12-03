@@ -27,7 +27,7 @@
 1. `NaHromadneOdhlasovaniJeBrzy` — termín je po `$kDatu`.
 2. `NaHromadneOdhlasovaniJePozde` — termín je víc než den před `$kDatu`.
 3. Nejbližší vlna se bere k `$kDatu − 1 den` (`nejblizsiVlnaKdy(…, false)`):
-   - termín **před** vlnou (první odhlášení) → `overVlnaJesteNeniOtevrena()`: `VlnaAktivitUzBylaOtevrena`, když v logu je automatická aktivace té vlny (`automatickaAktivaceProvedenaKdy($vlnaKdy)`, akce `aktivace-<čas vlny>` ve skupině `aktivity`), **nebo** ruční hromadná aktivace od dne před vlnou (`rucniAktivaceProvedenaKdy()`, akce `rucni-aktivace`, `RUCNI_AKTIVACE_OTEVIRA_VLNU_OD`), **nebo** je **skutečný čas běhu** (`ted()`, ne `$kDatu`) víc než 60 min po naplánovaném čase vlny.
+   - termín **před** vlnou (první odhlášení) → `overVlnaJesteNeniOtevrena()`: `VlnaAktivitUzBylaOtevrena`, když v logu je automatická aktivace té vlny (`automatickaAktivaceProvedenaKdy($vlnaKdy)`, akce `aktivace-<čas vlny>` ve skupině `aktivity`), **nebo** ruční hromadná aktivace od dne před vlnou, která něco aktivovala (`rucniAktivaceProvedenaKdy()`, akce `rucni-aktivace` s výsledkem > 0, `RUCNI_AKTIVACE_OTEVIRA_VLNU_OD`; kliknutí bez připravených aktivit se loguje s výsledkem 0 a vlnu neotevřelo), **nebo** je **čas spuštění požadavku** (`ted()`, ne `$kDatu`) víc než 60 min po naplánovaném čase vlny. `ted()` je pevný od startu požadavku, druhá kontrola v jobu (po stažení plateb a záloze) tak hranici může překročit asi o minutu.
    - termín **po** vlně → `HromadneOdhlasovaniJePrilisBrzyPoVlne`, je-li dřív než týden po vlně (porovnává dva naplánované časy, ne skutečný běh).
 
 Proč pojistka stojí hlavně na záznamu aktivace (záměr): škodu dělá otevření vlny, ne naplánovaný čas. Zpožděný cron, který v jednom běhu `aktivity_hromadne` pustí odhlášení i aktivaci, je pořád pustí ve správném pořadí a odhlášení se nesmí ztratit. Ruční hromadná aktivace (tlačítko „aktivovat vše“ v modulu Aktivity, `hromadneAktivovatRucne()`) se loguje bez času vlny, proto se hledá podle času: aktivuje všechny připravené aktivity ročníku, takže den před vlnou nebo po ní je to otevření té vlny, typicky když cron nepoběží. 60 min je záloha pro chybějící záznam; aktivace jednotlivých aktivit se do `hromadne_akce_log` nezapisuje vůbec.
@@ -60,7 +60,7 @@ Texty v `emailova_sablona`, viz [emailove-sablony](emailove-sablony.md). Jednor�
 
 - `cfo_brzke_odhlaseni_neplaticu` — CFO se seznamem, kdo bude odhlášen; posuny `+1 hour` / `+1 day` / `+1 week`, akce `email-cfo-brzke-odhlaseni-<pořadí>-<termín>`.
 - `varovani_brzke_odhlaseni_neplatic` neplatičům + `cfo_neplatici_varovani_odeslano` CFO; posun `+3 day`.
-- Oba joby volají `neplaticiAKategorie()` se simulovaným `$kDatu = teď + posun`. Proto se časová záloha pojistky porovnává se skutečným `ted()`: se simulovaným časem by po jediném vynechaném běhu cronu varování neodešlo vůbec (okno by se zúžilo z 24 h na ~70 min). Záznamy o aktivaci platí i pro varování: po otevření vlny se varování přeskočí, což sedí (odhlášení už neproběhne).
+- Oba joby volají `neplaticiAKategorie()` se simulovaným `$kDatu = teď + posun`. Proto se časová záloha pojistky porovnává s časem spuštění `ted()`: se simulovaným časem by po jediném vynechaném běhu cronu varování neodešlo vůbec (okno by se zúžilo z 24 h na ~70 min). Záznamy o aktivaci platí i pro varování: po otevření vlny se varování přeskočí, což sedí (odhlášení už neproběhne).
 - `cfo_odhlaseni_neplaticu_provedeno` — po odhlášení; `cfo_odhlaseni_neplaticu_preskoceno` — viz Cron.
 
 ## Gotchas

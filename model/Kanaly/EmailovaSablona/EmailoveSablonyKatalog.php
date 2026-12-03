@@ -602,15 +602,15 @@ class EmailoveSablonyKatalog
             new EmailovaSablonaDefinice(
                 kod: KodEmailoveSablonyEnum::CFO_ODHLASENI_NEPLATICU_PRESKOCENO,
                 skupina: self::SKUPINA_CFO,
-                nazev: 'Hromadné odhlášení neplatičů neproběhlo, vlna už byla otevřená',
-                kdyOdchazi: 'Jednou, když se první hromadné odhlášení neplatičů (před třetí vlnou aktivit) zpozdí a vlna aktivit už je otevřená, takže se odhlášení nespustí.',
+                nazev: 'Hromadné odhlášení neplatičů neproběhlo kvůli vlně aktivit',
+                kdyOdchazi: 'Jednou, když se první hromadné odhlášení neplatičů (před třetí vlnou aktivit) zpozdí až za otevření vlny aktivit, nebo víc než hodinu za její naplánovaný čas, takže se odhlášení nespustí.',
                 prijemce: 'CFO a IT',
                 format: GcMail::FORMAT_TEXT,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'duvod',
                         popis: 'proč odhlášení neproběhlo, s časy naplánovaného odhlášení, vlny a jejího otevření',
-                        ukazka: "Hromadné odhlášení naplánované na '2026-06-02 19:50:00' neproběhlo, protože vlna aktivit naplánovaná na '2026-06-02 20:00:00' už je otevřená (aktivace vlny proběhla v '2026-06-02 20:00:03'). Odhlášení by zrušilo i přihlášky, které si účastníci ve vlně právě udělali. Odhlašování teď běželo v '2026-06-02 20:05:01'.",
+                        ukazka: "Hromadné odhlášení naplánované na '2026-06-02 19:50:00' neproběhlo, protože vlna aktivit naplánovaná na '2026-06-02 20:00:00' už je otevřená (aktivace vlny proběhla v '2026-06-02 20:00:03'). Odhlášení po otevření vlny by zrušilo i přihlášky, které si účastníci ve vlně právě udělali. Odhlašování bylo spuštěno v '2026-06-02 20:05:01'.",
                     ),
                     new EmailovaPromenna(
                         nazev: 'druhe_odhlasovani',

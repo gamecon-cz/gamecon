@@ -11,14 +11,14 @@ $this->q(<<<'SQL'
 INSERT IGNORE INTO emailova_sablona (kod, predmet, text)
 VALUES (
 'cfo_odhlaseni_neplaticu_preskoceno',
-'Hromadné odhlášení neplatičů NEPROBĚHLO, vlna aktivit už byla otevřená',
+'Hromadné odhlášení neplatičů NEPROBĚHLO',
 'Ahoj,
 
 první hromadné odhlášení neplatičů NEPROBĚHLO, nikdo z neplatičů nebyl odhlášen.
 
 Důvod: %duvod%
 
-Odhlášení se schválně nespustilo: po otevření vlny by zrušilo i přihlášky, které si účastníci ve vlně právě udělali.
+Odhlášení se schválně nespustilo: vlna aktivit už je (nebo mohla být) otevřená a odhlášení by zrušilo i přihlášky, které si účastníci ve vlně právě udělali.
 
 Co s tím: neplatiče buď odhlas ručně v adminu, nebo počkej na druhé hromadné odhlášení, které proběhne %druhe_odhlasovani%.
 
