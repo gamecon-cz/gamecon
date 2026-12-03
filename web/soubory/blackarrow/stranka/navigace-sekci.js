@@ -1,5 +1,6 @@
 // Zvýrazní v navigaci sekcí (Gamecon\Web\NavigaceSekci) sekci, ve které čtenář právě je.
-// Na telefonu je navigace vodorovný pruh, aktivní odkaz se do něj posune, aby byl vidět.
+// Na užším okně ukazuje lišta nad textem, kolikátá sekce to je, její název a postup stránkou, a po klepnutí
+// rozbalí celý obsah. Bez skriptu zůstane místo lišty vodorovný pruh odkazů.
 (function () {
   const navigace = document.querySelector('.stranka_navigace')
   if (!navigace) {
@@ -21,6 +22,8 @@
 
   const stranka = navigace.closest('.stranka-se-sekcemi')
   const seznam = navigace.querySelector('ol')
+  const obsah = navigace.nextElementSibling
+  const lista = vytvorListu()
   const menu = document.querySelector('.menu')
   let vyskaMenu = 0
   let aktivni = null
@@ -37,20 +40,92 @@
     stranka?.style.setProperty('--stranka-menu-vyska', `${vyskaMenu}px`)
   }
 
-  // vodorovný pruh nad textem (užší okno), jinak sloupec vedle textu
-  const jePruh = () => getComputedStyle(seznam).display === 'flex'
+  // lišta nad textem (užší okno), jinak sloupec vedle textu; hranice 1000 px je i v navigace-sekci.less
+  const uzkeOkno = window.matchMedia('(max-width: 999px)')
+  const jeLista = () => uzkeOkno.matches
+
+  function vytvorListu() {
+    seznam.id ||= 'stranka-navigace-seznam'
+    const tlacitko = document.createElement('button')
+    tlacitko.type = 'button'
+    tlacitko.className = 'stranka_navigace-lista'
+    tlacitko.setAttribute('aria-expanded', 'false')
+    tlacitko.setAttribute('aria-controls', seznam.id)
+    tlacitko.innerHTML = '<span class="stranka_navigace-poradi"></span>'
+      + '<span class="stranka_navigace-nazev"></span>'
+      + '<span class="stranka_navigace-sipka" aria-hidden="true"></span>'
+    navigace.prepend(tlacitko)
+    navigace.classList.add('stranka_navigace-s-listou')
+
+    return {
+      tlacitko,
+      poradi: tlacitko.querySelector('.stranka_navigace-poradi'),
+      nazev: tlacitko.querySelector('.stranka_navigace-nazev'),
+    }
+  }
+
+  function rozbal(otevrit) {
+    navigace.classList.toggle('stranka_navigace-otevrena', otevrit)
+    lista.tlacitko.setAttribute('aria-expanded', String(otevrit))
+    if (!otevrit) {
+      // na širokém okně by výška ze skriptu zkrátila sloupec navigace
+      seznam.style.removeProperty('max-height')
+      return
+    }
+    pripichniListu()
+    zmerVyskuSeznamu()
+    if (aktivni) {
+      seznam.scrollTop = Math.max(0, aktivni.offsetTop - (seznam.clientHeight - aktivni.offsetHeight) / 2)
+    }
+  }
+
+  const volnoPodListou = () => window.innerHeight - navigace.getBoundingClientRect().bottom - 18
+
+  // Nahoře stránky lišta ještě není připíchnutá a pod ní nemusí zbýt místo (telefon na šířku má pod menu
+  // a nadpisem jen pár pixelů). Pak se stránka posune, aby se lišta připíchla a seznam měl okno pod ní.
+  function pripichniListu() {
+    const nahore = navigace.getBoundingClientRect().top
+    if (nahore > vyskaMenu + 1 && volnoPodListou() < Math.min(seznam.scrollHeight, window.innerHeight / 2)) {
+      // hned, ne plynule (scroll-behavior: smooth), ať se seznam změří u připíchnuté lišty; behavior: 'instant'
+      // starší prohlížeče neznají a vyhodily by výjimku
+      const html = document.documentElement
+      html.style.scrollBehavior = 'auto'
+      window.scrollTo(0, window.scrollY + nahore - vyskaMenu)
+      html.style.removeProperty('scroll-behavior')
+    }
+  }
+
+  // Seznam musí skončit nad spodním okrajem okna, jinak by poslední sekce byly pod okrajem a stránku by přes
+  // seznam posunout nešlo. Měří se při otevření a při každém posunu stránky, dokud je otevřený.
+  function zmerVyskuSeznamu() {
+    seznam.style.maxHeight = `${Math.max(120, Math.round(volnoPodListou()))}px`
+  }
+
+  const jeRozbalena = () => navigace.classList.contains('stranka_navigace-otevrena')
+
+  // Postup od začátku sekcí po konec stránky, 0 až 1, kreslí ho čára pod lištou.
+  function zmerPostup() {
+    const zacatek = obsah.getBoundingClientRect().top + window.scrollY - hranice()
+    const konec = document.documentElement.scrollHeight - window.innerHeight
+    const postup = konec > zacatek ? (window.scrollY - zacatek) / (konec - zacatek) : 1
+    navigace.style.setProperty('--stranka-postup', String(Math.min(1, Math.max(0, postup))))
+  }
 
   // Sekce je aktivní, když její začátek přejel horní třetinu okna. Hranice ale musí být pod tím, co zakrývá
-  // připíchnuté menu a pruh, jinak by sekce, na kterou se klikne (kotva ji zastaví pod nimi, viz scroll-margin-top
+  // připíchnuté menu a lišta, jinak by sekce, na kterou se klikne (kotva ji zastaví pod nimi, viz scroll-margin-top
   // v navigace-sekci.less), na nízkém okně (telefon na šířku) nikdy aktivní nebyla.
   function hranice() {
-    const zakryto = vyskaMenu + (jePruh() ? navigace.offsetHeight : 0)
+    const zakryto = vyskaMenu + (jeLista() ? navigace.offsetHeight : 0)
 
     return Math.max(zakryto + 32, Math.min(window.innerHeight / 3, 260))
   }
 
   function aktualizuj() {
     naplanovano = false
+    zmerPostup()
+    if (jeRozbalena()) {
+      zmerVyskuSeznamu()
+    }
     if (zvoleny) {
       zvyrazni(zvoleny)
       return
@@ -79,16 +154,9 @@
     }
     odkaz.setAttribute('aria-current', 'true')
     aktivni = odkaz
-    posunOdkazDoPruhu(odkaz)
-  }
-
-  // Jen vodorovně uvnitř navigace (scrollIntoView by na telefonu posouval i stránku) a bez plynulé animace:
-  // stránka se po kliknutí na kotvu sama posouvá plynule a druhá plynulá animace by ji mohla zastavit.
-  function posunOdkazDoPruhu(odkaz) {
-    if (!seznam || seznam.scrollWidth <= seznam.clientWidth) {
-      return
-    }
-    seznam.scrollLeft = Math.max(0, odkaz.offsetLeft - (seznam.clientWidth - odkaz.offsetWidth) / 2)
+    const poradi = polozky.findIndex((polozka) => polozka.odkaz === odkaz) + 1
+    lista.poradi.textContent = `${poradi}/${polozky.length}`
+    lista.nazev.textContent = odkaz.textContent
   }
 
   function naplanuj() {
@@ -101,28 +169,83 @@
   const odkazPodleKotvy = () => polozky.find(({odkaz}) => odkaz.hash === window.location.hash)?.odkaz ?? null
 
   function zvol(odkaz) {
+    if (odkaz === zvoleny) {
+      return
+    }
     zvoleny = odkaz
     naplanuj()
   }
 
   navigace.addEventListener('click', (udalost) => {
+    if (udalost.target.closest('.stranka_navigace-lista')) {
+      rozbal(!jeRozbalena())
+      return
+    }
     const odkaz = udalost.target.closest('a')
     if (polozky.some((polozka) => polozka.odkaz === odkaz)) {
       zvol(odkaz)
+      // fokus po skoku na kotvu přejde na sekci (prohlížeč), další Tab pokračuje v ní
+      rozbal(false)
+    }
+  })
+  // Rozbalený obsah zavře klepnutí jinam, odchod fokusu a Escape. Klepnutí vedle jen zavírá, nesmí zároveň otevřít
+  // odkaz nebo rozbalovací blok pod prstem. Zavírá se už na pointerdown: iOS Safari na neklikatelné prvky (text,
+  // pozadí sekce) click do dokumentu neposílá. Klik, který po takovém klepnutí přijde, se zahodí. Když z klepnutí
+  // byl posun (pointercancel), žádný klik nepřijde; klik z klávesnice (detail 0) se nezahazuje nikdy.
+  let zahoditKlik = false
+  document.addEventListener('pointerdown', (udalost) => {
+    zahoditKlik = jeRozbalena() && !navigace.contains(udalost.target)
+    if (zahoditKlik) {
+      rozbal(false)
+    }
+  }, {capture: true})
+  document.addEventListener('pointercancel', () => {
+    zahoditKlik = false
+  }, {capture: true})
+  document.addEventListener('click', (udalost) => {
+    if (zahoditKlik && udalost.detail !== 0 && !navigace.contains(udalost.target)) {
+      udalost.preventDefault()
+      udalost.stopPropagation()
+    }
+    zahoditKlik = false
+  }, {capture: true})
+  navigace.addEventListener('focusout', (udalost) => {
+    if (jeRozbalena() && udalost.relatedTarget && !navigace.contains(udalost.relatedTarget)) {
+      rozbal(false)
+    }
+  })
+  document.addEventListener('keydown', (udalost) => {
+    if (udalost.key === 'Escape' && jeRozbalena()) {
+      rozbal(false)
+      lista.tlacitko.focus()
     }
   })
   // kotva odjinud (zpět a vpřed, odkaz v textu stránky), bez kotvy rozhoduje poloha
   window.addEventListener('hashchange', () => zvol(odkazPodleKotvy()))
-  // čtenář posouvá sám (mousedown i kvůli tažení posuvníku, před kliknutím na odkaz navigace)
-  for (const udalost of ['wheel', 'touchstart', 'keydown', 'mousedown']) {
-    window.addEventListener(udalost, () => zvol(null), {passive: true})
+  // Čtenář posouvá sám (mousedown i kvůli tažení posuvníku, před kliknutím na odkaz navigace). Stisk lišty
+  // jen rozbaluje obsah a klávesy v navigaci (Enter, mezerník, Escape, Tab) ho jen ovládají, zvolená sekce musí
+  // zůstat; tah prstem, kolečko nebo šipky začaté na liště ale posouvají.
+  const jeStiskListy = (udalost) => udalost.type === 'keydown'
+    ? ['Enter', ' ', 'Escape', 'Tab'].includes(udalost.key) && navigace.contains(udalost.target)
+    : ['mousedown', 'touchstart'].includes(udalost.type) && Boolean(udalost.target.closest?.('.stranka_navigace-lista'))
+  for (const udalost of ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown']) {
+    window.addEventListener(udalost, (udalost) => {
+      if (!jeStiskListy(udalost)) {
+        zvol(null)
+      }
+    }, {passive: true})
   }
 
   window.addEventListener('scroll', naplanuj, {passive: true})
   window.addEventListener('resize', () => {
     zmerMenu()
     naplanuj()
+    if (jeRozbalena() && jeLista()) {
+      zmerVyskuSeznamu()
+    }
   })
+  // na širokém okně je obsah sloupcem vedle textu, rozbalení nemá co zavírat
+  uzkeOkno.addEventListener('change', () => rozbal(false))
   zmerMenu()
   zvoleny = odkazPodleKotvy()
   aktualizuj()

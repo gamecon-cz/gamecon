@@ -1,5 +1,6 @@
 // Stránka z adminu rozdělená na sekce s navigací (Gamecon\Web\NavigaceSekci, značka `(navigace-sekci)` v textu).
-// Od 1000 px navigace stojí vlevo vedle textu, pod tím je to vodorovný pruh nad textem. Oba jsou připíchnuté
+// Od 1000 px navigace stojí vlevo vedle textu, pod tím je to lišta nad textem s aktuální sekcí, která rozbalí
+// celý obsah (bez skriptu vodorovný pruh odkazů). Oba jsou připíchnuté
 // pod menu, které je od 600 px také připíchnuté. Menu má podle šířky jeden nebo dva řádky, jeho skutečnou výšku
 // dosadí navigace-sekci.js do --stranka-menu-vyska (tady je jen výchozí hodnota pro stránku bez skriptu).
 
@@ -22,9 +23,9 @@
     }
   }
 
-  // kotvy (sekce i rozbalovací bloky jako #tymovky) se nesmí schovat pod připíchnuté menu a pruh
+  // kotvy (sekce i rozbalovací bloky jako #tymovky) se nesmí schovat pod připíchnuté menu a lištu navigace
   [id] {
-    scroll-margin-top: ~'calc(var(--stranka-menu-vyska) + 72px)'; // menu a pruh navigace
+    scroll-margin-top: ~'calc(var(--stranka-menu-vyska) + 72px)'; // menu a lišta navigace
 
     @media (min-width: 1000px) {
       scroll-margin-top: ~'calc(var(--stranka-menu-vyska) + 24px)';
@@ -54,7 +55,7 @@
   z-index: 10;
 
   ol {
-    position: relative; // offsetLeft odkazů v navigace-sekci.js
+    position: relative; // offsetTop odkazů v navigace-sekci.js (rozbalený obsah na užším okně je absolute)
     margin: 0;
     list-style: none;
   }
@@ -106,7 +107,7 @@
     }
   }
 
-  // užší: vodorovný pruh nad textem
+  // užší bez skriptu: vodorovný pruh odkazů nad textem
   @media (max-width: 999px) {
     top: var(--stranka-menu-vyska);
     margin: 0 -15px 16px;
@@ -143,6 +144,144 @@
         background-color: var(--gc-red);
       }
     }
+  }
+
+  // užší se skriptem: lišta „3/9 Název sekce“ s postupem stránkou, klepnutí rozbalí celý obsah (navigace-sekci.js)
+  @media (max-width: 999px) {
+    &.stranka_navigace-s-listou {
+      padding-top: 8px;
+      padding-bottom: 8px;
+
+      // postup stránkou
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background-color: var(--gc-red);
+        transform: scaleX(var(--stranka-postup, 0));
+        transform-origin: left;
+      }
+
+      ol {
+        display: none;
+      }
+    }
+
+    &.stranka_navigace-otevrena ol {
+      display: block;
+      position: absolute;
+      top: ~'calc(100% + 6px)';
+      right: 15px;
+      left: 15px;
+      max-height: ~'calc(100vh - var(--stranka-menu-vyska) - 96px)'; // přesnou výšku podle polohy lišty dosadí skript
+      overflow-y: auto;
+      box-sizing: border-box; // výška ze skriptu je i s paddingem
+      padding: 6px;
+      border-radius: 14px;
+      background-color: #fff;
+      box-shadow: 0 12px 32px -8px rgba(16, 17, 26, .35), 0 0 0 1px rgba(16, 17, 26, .06);
+      counter-reset: polozka;
+      overscroll-behavior: contain;
+    }
+
+    &.stranka_navigace-otevrena {
+      li {
+        counter-increment: polozka;
+      }
+
+      a {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 10px;
+        font-size: 16px;
+        white-space: normal;
+
+        &::before {
+          content: counter(polozka, decimal-leading-zero);
+          flex: none;
+          min-width: 22px; // 10 a 11 jsou v tomhle písmu užší než 01, text za nimi by uskočil
+          font-size: 13px;
+          font-weight: bold;
+          letter-spacing: .05em;
+          color: #a3a4ad;
+        }
+
+        &[aria-current] {
+          color: var(--gc-red);
+          background-color: #fdeced;
+
+          &::before {
+            color: var(--gc-red);
+          }
+        }
+      }
+    }
+  }
+}
+
+.stranka_navigace-lista {
+  display: none;
+
+  @media (max-width: 999px) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid #dcdce2;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--gc-dark);
+    background-color: #fff;
+    cursor: pointer;
+  }
+}
+
+.stranka_navigace-poradi {
+  flex: none;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: .05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background-color: var(--gc-red);
+}
+
+.stranka_navigace-nazev {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stranka_navigace-sipka {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms;
+
+  .stranka_navigace-otevrena & {
+    margin-top: 4px;
+    margin-bottom: 0;
+    transform: rotate(225deg);
   }
 }
 
