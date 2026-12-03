@@ -113,7 +113,8 @@ export const PripravaTymu: FunctionComponent<PripravaTymuProps> = ({
           && aktivitaTymu.cas.do > aktivitaKapitana.cas.od
         )
     )
-    , [vsechnyAktivity, jeVýběrKol]);
+    // aktivityTymu se skládá z dataTymu.aktivityTymuId: bez něj by po změně týmu zůstaly staré překryvy
+    , [vsechnyAktivity, jeVýběrKol, dataTymu.aktivityTymuId]);
 
   // Pokud vypršel čas, označíme to
   useEffect(() => {

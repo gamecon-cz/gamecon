@@ -1,9 +1,11 @@
 import produce from "immer";
 import { FunctionComponent, JSX } from "preact";
+import { memo } from "preact/compat";
+import { useMemo } from "preact/hooks";
 import { jeNeúčast } from "../../../../api/program";
 import { Pohlavi } from "../../../../api/přihlášenýUživatel";
 import { generujUrl } from "../../../../store/program/logic/url";
-import { useAktivita, useUrlStav, useÚčastníkPohlaví } from "../../../../store/program/selektory";
+import { useAktivita, useUrlStavBezNáhledu, useÚčastníkPohlaví } from "../../../../store/program/selektory";
 import { nastavUrlAktivitaNáhledId } from "../../../../store/program/slices/urlSlice";
 import { jePlnoZObsazenost } from "../../../../utils";
 import { Obsazenost } from "./Obsazenost";
@@ -59,14 +61,24 @@ type TProgramTabulkaBuňkaProps = {
   lokaceNazev?: string;
 };
 
+// memo: tabulka se při změně stavu nepřekresluje celá, buňka se překreslí jen při změně své aktivity nebo filtrů
 export const ProgramTabulkaBuňka: FunctionComponent<
   TProgramTabulkaBuňkaProps
-> = (props) => {
+> = memo((props) => {
   const { aktivitaId, zobrazLinii, kompaktní, lokaceNazev } = props;
 
   const aktivita = useAktivita(aktivitaId);
   const pohlavi = useÚčastníkPohlaví();
-  const urlStav = useUrlStav();
+  // bez náhledu: otevření náhledu jiné aktivity nepřekreslí všechny buňky programu
+  const urlStav = useUrlStavBezNáhledu();
+  const odkazNáhledu = useMemo(
+    () => generujUrl(
+      produce(urlStav, (s) => {
+        s.aktivitaNáhledId = aktivitaId;
+      })
+    ),
+    [urlStav, aktivitaId],
+  );
 
   const onAktivitaOdkazKlik = (
     e: JSX.TargetedMouseEvent<HTMLAnchorElement>
@@ -90,11 +102,7 @@ export const ProgramTabulkaBuňka: FunctionComponent<
       <td colSpan={rozsah}>
         <div class={tabulkaBuňkaAktivitaTřídy(aktivita, pohlavi)}>
           <a
-            href={generujUrl(
-              produce(urlStav, (s) => {
-                s.aktivitaNáhledId = aktivita.id;
-              })
-            )}
+            href={odkazNáhledu}
             class="programNahled_odkaz"
             onClick={onAktivitaOdkazKlik}
           >
@@ -123,11 +131,7 @@ export const ProgramTabulkaBuňka: FunctionComponent<
       <td colSpan={rozsah}>
         <div class={"kompaktni " + tabulkaBuňkaAktivitaTřídy(aktivita, pohlavi)} >
           <a
-            href={generujUrl(
-              produce(urlStav, (s) => {
-                s.aktivitaNáhledId = aktivita.id;
-              })
-            )}
+            href={odkazNáhledu}
             class="programNahled_odkaz"
             onClick={onAktivitaOdkazKlik}
           >
@@ -137,6 +141,6 @@ export const ProgramTabulkaBuňka: FunctionComponent<
       </td>
     </>
   );
-};
+});
 
 ProgramTabulkaBuňka.displayName = "ProgramTabulkaBuňka";

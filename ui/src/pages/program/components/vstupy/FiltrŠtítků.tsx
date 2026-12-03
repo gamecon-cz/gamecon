@@ -61,8 +61,8 @@ export const FiltrTagů: React.FC<TFiltrTagůProps> = (props) => {
   const tagySPočtemAktivit = useTagyPočetAktivit();
   const početAktivit = useAktivityFiltrované().length;
 
-  const tagyMožnosti: OptionsOrGroups<TagValueLabel, GroupBase<TagValueLabel>> =
-    tagyPodleKategorie.map(({ kategorie, tagy }) => ({
+  const tagyMožnosti: OptionsOrGroups<TagValueLabel, GroupBase<TagValueLabel>> = useMemo(
+    () => tagyPodleKategorie.map(({ kategorie, tagy }) => ({
       label: kategorie,
       options: tagy
         .map(((tag) => {
@@ -70,7 +70,7 @@ export const FiltrTagů: React.FC<TFiltrTagůProps> = (props) => {
             value: tag.id,
             label: tag.nazev,
           };
-          const početAktivitTagu = tagySPočtemAktivit.find(x => x.tagId === tag.id)?.počet ?? -1;
+          const početAktivitTagu = tagySPočtemAktivit.get(tag.id) ?? -1;
           if (početAktivitTagu >= 0) {
             valueLabel.početMožností = početAktivitTagu;
             if (početAktivitTagu >= početAktivit) {
@@ -80,7 +80,9 @@ export const FiltrTagů: React.FC<TFiltrTagůProps> = (props) => {
           }
           return valueLabel;
         }))
-    }));
+    })),
+    [tagyPodleKategorie, tagySPočtemAktivit, početAktivit],
+  );
 
   const vybranéTagySKategorií = useMemo(
     () => {
