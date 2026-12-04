@@ -27,6 +27,9 @@ $medailonek = $u
     ? new MedailonekVNastaveni($u, $systemoveNastaveni->rocnik())
     : null;
 
+// nápověda, jestli je přezdívka volná, Registrace::inputPrezdivky()
+$this->pridejJsSoubor(__DIR__ . '/../soubory/kontrola-prezdivky.js');
+
 if ($u) {
     // čtečka QR kódu pro přihlášení jiného zařízení, Registrace::zobrazHtml()
     $this->pridejJsSoubor(__DIR__ . '/../soubory/ctecka-qr.js');

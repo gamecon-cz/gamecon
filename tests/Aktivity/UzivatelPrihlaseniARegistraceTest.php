@@ -40,11 +40,28 @@ class UzivatelPrihlaseniARegistraceTest extends AbstractTestDb
     {
         parent::setUpBeforeClass();
 
-        // "oběť" pro testy kolizí
-        \Uzivatel::registruj(array_merge(self::$uzivatelTab, [
-            Sql::LOGIN_UZIVATELE  => 'login@obeti.cz',
+        // "oběť" pro testy kolizí, se starou přezdívkou se zavináčem: nová ho mít nesmí, staré účty s ním ale jsou
+        $idObeti = \Uzivatel::registruj(array_merge(self::$uzivatelTab, [
+            Sql::LOGIN_UZIVATELE  => 'obet-se-zavinacem',
             Sql::EMAIL1_UZIVATELE => 'email@obeti.cz',
         ]));
+        self::nastavPrezdivkuMimoValidaci($idObeti, 'login@obeti.cz');
+        \Uzivatel::registruj(array_merge(self::$uzivatelTab, [
+            Sql::LOGIN_UZIVATELE  => 'obet',
+            Sql::EMAIL1_UZIVATELE => 'obet@obeti.cz',
+        ]));
+    }
+
+    /**
+     * Přezdívka, jakou mají staré účty a jakou dnes registrace ani úprava nepustí.
+     */
+    private static function nastavPrezdivkuMimoValidaci(int $idUzivatele, string $prezdivka): void
+    {
+        \dbUpdate(Sql::UZIVATELE_HODNOTY_TABULKA, [
+            Sql::LOGIN_UZIVATELE => $prezdivka,
+        ], [
+            Sql::ID_UZIVATELE => $idUzivatele,
+        ]);
     }
 
     private function uzivatel($prepis = [])
@@ -85,8 +102,10 @@ class UzivatelPrihlaseniARegistraceTest extends AbstractTestDb
         return [
             ['nekolizni_login', 'email@obeti.cz', 'email1_uzivatele', '/e-mail.*zaregistrovaný/'],
             ['nekolizni_login', 'login@obeti.cz', 'email1_uzivatele', '/e-mail.*zaregistrovaný/'],
-            ['login@obeti.cz', 'ok@mail.com', 'login_uzivatele', '/přezdívka.*zabraná/'],
-            ['email@obeti.cz', 'ok@mail.com', 'login_uzivatele', '/přezdívka.*zabraná/'],
+            ['obet', 'ok@mail.com', 'login_uzivatele', '/přezdívka.*zabraná/'],
+            // přezdívka se zavináčem neprojde už pravidly přezdívky, dřív než kontrola obsazenosti
+            ['login@obeti.cz', 'ok@mail.com', 'login_uzivatele', '/přezdívka nesmí obsahovat zavináč/'],
+            ['email@obeti.cz', 'ok@mail.com', 'login_uzivatele', '/přezdívka nesmí obsahovat zavináč/'],
         ];
     }
 
@@ -224,11 +243,13 @@ class UzivatelPrihlaseniARegistraceTest extends AbstractTestDb
     public function testJmenoNaWebuBezPrezdivkyPouzijeFallbackNaCeleJmeno(): void
     {
         $id = \Uzivatel::registruj($this->uzivatel([
-            Sql::LOGIN_UZIVATELE    => 'bez.prezdivky.' . uniqid('', true) . '@example.com',
+            Sql::LOGIN_UZIVATELE    => 'bez.prezdivky.' . uniqid('', true),
             Sql::EMAIL1_UZIVATELE   => 'kontakt.' . uniqid('', true) . '@example.com',
             Sql::JMENO_UZIVATELE    => 'Jana',
             Sql::PRIJMENI_UZIVATELE => 'Novakova',
         ]));
+        // starý účet s e-mailem místo přezdívky, nová přezdívka zavináč mít nesmí
+        self::nastavPrezdivkuMimoValidaci($id, 'bez.prezdivky.' . uniqid('', true) . '@example.com');
 
         self::assertSame('Jana Novakova', \Uzivatel::zId($id)->jmenoNaWebu());
 
@@ -244,11 +265,13 @@ class UzivatelPrihlaseniARegistraceTest extends AbstractTestDb
     {
         $email = 'pouze-login.' . uniqid('', true) . '@example.com';
         $id = \Uzivatel::registruj($this->uzivatel([
-            Sql::LOGIN_UZIVATELE    => $email,
+            Sql::LOGIN_UZIVATELE    => 'pouze-login.' . uniqid('', true),
             Sql::EMAIL1_UZIVATELE   => $email,
             Sql::JMENO_UZIVATELE    => 'Eva',
             Sql::PRIJMENI_UZIVATELE => 'Evová',
         ]));
+        // starý účet s e-mailem místo přezdívky, nová přezdívka zavináč mít nesmí
+        self::nastavPrezdivkuMimoValidaci($id, $email);
 
         // nick je prázdný (login obsahuje @), a POUZE_PREZDIVKA padá na fallback = celé jméno
         self::assertSame('Eva Evová', \Uzivatel::zId($id)->jmenoNaWebu());
@@ -469,6 +492,64 @@ class UzivatelPrihlaseniARegistraceTest extends AbstractTestDb
         foreach ($this->zamceneUdajeATypTagu() as $klic => $tag) {
             $this->assertPoleVRegistraciNeniDisabled($html, $klic, $tag);
         }
+    }
+
+    public function testWebFormEscapujeHodnotyPoli(): void
+    {
+        $u = $this->novyUzivatel();
+        \dbUpdate(Sql::UZIVATELE_HODNOTY_TABULKA, [
+            Sql::MESTO_UZIVATELE => 'Brno" autofocus onfocus="alert(1)',
+        ], [
+            Sql::ID_UZIVATELE => $u->id(),
+        ]);
+        $u->otoc();
+
+        $html = (new Registrace(
+            \Gamecon\SystemoveNastaveni\SystemoveNastaveni::zGlobals(),
+            $u,
+        ))->povinneUdajeProUbytovaniHtml();
+
+        self::assertStringContainsString('value="Brno&quot; autofocus onfocus=&quot;alert(1)"', $html);
+        self::assertStringNotContainsString('onfocus="alert(1)"', $html);
+    }
+
+    public function testPolePrezdivkyNeseNapovedu(): void
+    {
+        $u = $this->novyUzivatel();
+        self::nastavPrezdivkuMimoValidaci($u->id(), 'Drak "Ohnivý" & spol.');
+        $u->otoc();
+
+        ob_start();
+        try {
+            (new Registrace(\Gamecon\SystemoveNastaveni\SystemoveNastaveni::zGlobals(), $u))->zobrazHtml();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+
+        $escapovana = 'Drak &quot;Ohnivý&quot; &amp; spol.';
+        self::assertMatchesRegularExpression('~<input[^>]+id="input_login_uzivatele"[^>]+value="' . preg_quote($escapovana, '~') . '"~', $html);
+        self::assertStringContainsString('data-puvodni-prezdivka="' . $escapovana . '"', $html);
+        self::assertStringContainsString('data-kontrola-prezdivky="' . URL_WEBU . '/api/prezdivkaVolna"', $html);
+        self::assertStringContainsString('maxlength="255"', $html);
+        self::assertStringContainsString('data-prihlaseni-url=""', $html, 'přihlášenému se přihlášení nenabízí');
+        self::assertStringContainsString('data-napoveda="napoveda_login_uzivatele"', $html);
+        self::assertStringContainsString('<span id="napoveda_login_uzivatele" class="formular_napovedaPrezdivky" aria-live="polite"></span>', $html);
+    }
+
+    public function testChybaPoleSeEscapuje(): void
+    {
+        $_COOKIE['CHYBY_CLASS_VALIDACE'] = json_encode([
+            Sql::LOGIN_UZIVATELE => '<img src=x onerror=alert(1)>',
+        ]);
+        ob_start();
+        try {
+            (new Registrace(\Gamecon\SystemoveNastaveni\SystemoveNastaveni::zGlobals(), null))->zobrazHtml();
+        } finally {
+            $html = (string) ob_get_clean();
+            unset($_COOKIE['CHYBY_CLASS_VALIDACE']);
+        }
+
+        self::assertStringContainsString('<div class="formular_chyba">&lt;img src=x onerror=alert(1)&gt;</div>', $html);
     }
 
     public function testUdajeAdresyADokladuJsouVRegistraciNepovinne(): void

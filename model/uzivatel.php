@@ -24,6 +24,7 @@ use Gamecon\Uzivatel\Exceptions\DuplicitniLogin;
 use Gamecon\Uzivatel\Finance;
 use Gamecon\Uzivatel\Medailonek;
 use Gamecon\Uzivatel\Pohlavi;
+use Gamecon\Uzivatel\PravidlaPrezdivky;
 use Gamecon\Uzivatel\PrepnutiNaUzivatele;
 use Gamecon\Uzivatel\SqlStruktura\UzivateleHodnotySqlStruktura as Sql;
 use Gamecon\Uzivatel\TrvalePrihlaseni;
@@ -2453,6 +2454,16 @@ SQL,
             $dbTab[Sql::EMAIL1_UZIVATELE] = mb_strtolower($dbTab[Sql::EMAIL1_UZIVATELE]);
         }
 
+        if (isset($dbTab[Sql::LOGIN_UZIVATELE])) {
+            $dbTab[Sql::LOGIN_UZIVATELE] = PravidlaPrezdivky::normalizuj($dbTab[Sql::LOGIN_UZIVATELE]);
+            // Nezměněnou přezdívku nepřepisuje ani nekontroluje: se starou nevyhovující (třeba „-“) jde uložit zbytek
+            // údajů, a kdyby se uložila upravená, mohla by se srazit s cizí (stará „Drak“ s neviditelným znakem, cizí „Drak“).
+            // Velikost písmen rozhoduje, i „změna“ jen velikosti písmen musí pravidla splnit.
+            if ($u && $dbTab[Sql::LOGIN_UZIVATELE] === PravidlaPrezdivky::normalizuj((string) $u->r[Sql::LOGIN_UZIVATELE])) {
+                unset($dbTab[Sql::LOGIN_UZIVATELE]);
+            }
+        }
+
         if (! $u) {
             $dbTab[Sql::ZPUSOB_ZOBRAZENI_NA_WEBU] ??= (string) ZpusobZobrazeniNaWebu::vychozi()->value;
         }
@@ -2467,6 +2478,12 @@ SQL,
         ) {
             if (empty($login)) {
                 return 'vyber si prosím přezdívku';
+            }
+
+            // jen nová a změněná přezdívka, nezměněnou výše z $dbTab vyřadilo porovnání s uloženou
+            $chybaFormatu = PravidlaPrezdivky::chybaFormatu($login);
+            if ($chybaFormatu !== null) {
+                return $chybaFormatu;
             }
 
             $u2 = Uzivatel::zNicku($login) ?? Uzivatel::zEmailu($login);
