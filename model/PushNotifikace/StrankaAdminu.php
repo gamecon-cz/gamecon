@@ -97,8 +97,8 @@ final readonly class StrankaAdminu
             'zakazano'   => $lzeOdeslat
                 ? ''
                 : 'disabled',
-            'limitOdesilatele' => ZaznamOdeslani::LIMIT_ODESILATELE,
-            'limitPrijemce'    => ZaznamOdeslani::LIMIT_PRIJEMCE,
+            'limitOdesilatele' => $this->pushNotifikace->getZaznamOdeslani()->getLimitOdesilatele(),
+            'limitPrijemce'    => $this->pushNotifikace->getZaznamOdeslani()->getLimitPrijemce(),
             'oknoMinut'        => intdiv(ZaznamOdeslani::OKNO_SEKUND, 60),
         ];
         $t->assign($spolecne);

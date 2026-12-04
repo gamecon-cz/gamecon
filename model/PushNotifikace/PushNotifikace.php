@@ -36,6 +36,7 @@ final class PushNotifikace
         private readonly string $adresarLogu,
         private readonly ClockInterface $hodiny = new NativeClock(),
         private ?ClientInterface $httpKlient = null,
+        private readonly bool $limityMimoOstrou = false,
     ) {
     }
 
@@ -46,6 +47,7 @@ final class PushNotifikace
             vapidKlice: VapidKlice::zKonstant(),
             urlWebu: URL_WEBU,
             adresarLogu: LOGY,
+            limityMimoOstrou: ! $systemoveNastaveni->jsmeNaOstre(),
         );
     }
 
@@ -93,7 +95,7 @@ final class PushNotifikace
 
     public function getZaznamOdeslani(): ZaznamOdeslani
     {
-        return new ZaznamOdeslani($this->hodiny, $this->adresarLogu);
+        return new ZaznamOdeslani($this->hodiny, $this->adresarLogu, $this->limityMimoOstrou);
     }
 
     /**

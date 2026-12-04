@@ -266,6 +266,27 @@ SQL, [
         );
     }
 
+    public function testMimoOstrouJsouLimityMirnejsi(): void
+    {
+        $prijemce = $this->uzivatel($this->vytvorUzivatelePush());
+        $odesilatel = $this->uzivatel($this->vytvorUzivatelePush(), [Pravo::ADMINISTRACE_PUSH_NOTIFIKACE]);
+        $pushNotifikace = $this->pushNotifikace(limityMimoOstrou: true);
+        $odeslani = $pushNotifikace->getOdeslaniZAdminu();
+        // o jednu víc, než pustí ostrá
+        for ($i = 0; $i <= ZaznamOdeslani::LIMIT_PRIJEMCE; ++$i) {
+            $odeslani->posli($odesilatel, $prijemce, self::zprava());
+        }
+
+        self::assertSame(ZaznamOdeslani::LIMIT_PRIJEMCE_MIMO_OSTROU, $pushNotifikace->getZaznamOdeslani()->getLimitPrijemce());
+        self::assertSame(ZaznamOdeslani::LIMIT_ODESILATELE_MIMO_OSTROU, $pushNotifikace->getZaznamOdeslani()->getLimitOdesilatele());
+        self::assertSame(ZaznamOdeslani::LIMIT_PRIJEMCE, $this->pushNotifikace()->getZaznamOdeslani()->getLimitPrijemce(), 'Na ostré platí přísný limit.');
+        self::assertStringContainsString(
+            'nejvýš ' . ZaznamOdeslani::LIMIT_PRIJEMCE_MIMO_OSTROU,
+            (new StrankaAdminu($pushNotifikace, $odesilatel, $prijemce, self::URL_STRANKY))->getHtml(),
+            'Stránka ukazuje limit, který opravdu platí.',
+        );
+    }
+
     /**
      * @param array<string, string> $server
      */
@@ -436,7 +457,7 @@ SQL, [
         self::assertStringContainsString('data-push-notifikace', $zapnute->getHtmlNastaveni());
     }
 
-    private function pushNotifikace(bool $zapnuto = true): PushNotifikace
+    private function pushNotifikace(bool $zapnuto = true, bool $limityMimoOstrou = false): PushNotifikace
     {
         return new PushNotifikace(
             $zapnuto,
@@ -445,6 +466,7 @@ SQL, [
             $this->adresarLogu,
             $this->hodiny,
             $this->pushSluzba,
+            $limityMimoOstrou,
         );
     }
 
