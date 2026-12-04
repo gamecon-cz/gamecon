@@ -412,6 +412,9 @@ foreach ($submenu as $url => $polozka) {
         }
         $xtpl->assign('break', $itemBreak);
         $xtpl->assign('nadpisSkupiny', $nadpisSkupiny);
+        $xtpl->assign('tridaPolozky', $polozka['zvyraznena']
+            ? ' adm_submenu_item_zvyraznena'
+            : '');
 
         $xtpl->assign('group', $polozka['group']);
         $xtpl->assign('order', $polozka['order']);

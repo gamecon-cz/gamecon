@@ -733,6 +733,23 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
   text-decoration: none;
 }
 
+/* Výrazná položka (hlavička submenu_zvyraznena), barvou jako rámeček testovacích notifikací. Ne plná červená:
+   ta patří nebezpečnému „aktivovat hromadně“. */
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink) {
+  border: 2px solid var(--m-akcent);
+  background: color-mix(in srgb, var(--m-akcent) 10%, var(--m-tlacitko));
+  color: var(--m-akcent);
+  font-weight: 600;
+}
+
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink) .fa-solid {
+  color: var(--m-akcent);
+}
+
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink):hover {
+  background: color-mix(in srgb, var(--m-akcent) 18%, var(--m-tlacitko));
+}
+
 :where(.vzhled-moderni) #submenu .adm_submenu_item a.activeSubmenuLink {
   border-color: var(--m-tmava);
   background: var(--m-tmava);

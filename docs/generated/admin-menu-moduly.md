@@ -11,6 +11,7 @@ TL;DR: každý soubor `admin/scripts/modules/<modul>/*.php`, jehož název neza�
 - `submenu_group:`, `submenu_order:` řazení a rozdělení podmenu do skupin. Položky se stejnou skupinou i pořadím mají pořadí náhodné (podle `readdir`), proto pořadí piš u všech položek skupiny.
 - `submenu_skupina:` nadpis skupiny (stačí u jedné položky skupiny). Má-li ho některá položka podmenu, je podmenu ve sloupcích pod nadpisy (`#submenu.submenu-se-skupinami`, Aktivity a Web): sloupec začíná změnou skupiny a nadpis (`data-skupina`) dostane první položka, kterou uživatel vidí, takže nezmizí, když nemá právo na první položku skupiny. Bez nadpisů platí staré pravidlo, nový sloupec začíná položkou `submenu_order: 1` ve skupině vyšší než 1.
 - `submenu_nazev:` jiný text v podmenu, než je `nazev:`.
+- `submenu_zvyraznena: true` výrazná položka (červený okraj a text, třída `adm_submenu_item_zvyraznena`), kterou mají lidé najít; dnes Push notifikace. Ne plná červená, ta patří nebezpečnému „aktivovat hromadně“.
 - `submenu_link_open_in_blank:`, `submenu_hidden:` otevření v nové záložce, skrytí položky.
 
 ## Pravidla
