@@ -13,6 +13,7 @@ declare(strict_types=1);
  * pravo: 102
  * submenu_group: 3
  * submenu_order: 1
+ * submenu_skupina: Účast
  */
 
 use Gamecon\Aktivita\MladsiUcastniciAktivit;

@@ -13,6 +13,8 @@ use Symfony\Component\Filesystem\Filesystem;
  * nazev: Loga
  * ikona: palette
  * pravo: 112
+ * submenu_group: 3
+ * submenu_order: 2
  */
 
 $adresarePodleTypu = [

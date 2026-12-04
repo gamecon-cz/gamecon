@@ -579,16 +579,16 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
 }
 
 :where(.vzhled-moderni) #submenu.submenu-selected-finance,
-:where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+:where(.vzhled-moderni) #submenu.submenu-se-skupinami {
   width: 100%;
 }
 
-:where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+:where(.vzhled-moderni) #submenu.submenu-se-skupinami {
   row-gap: 30px;
   padding-top: 22px;
 }
 
-/* Víc skupin (Aktivity) do sloupců, ať nejsou řádky nestejně dlouhé. */
+/* Víc skupin (Aktivity, Web) do sloupců, ať nejsou řádky nestejně dlouhé. */
 :where(.vzhled-moderni) #submenu:has(> li + li) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -650,27 +650,27 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
   max-width: none;
 }
 
-/* Aktivity: skupiny jsou sloupce pod nadpisy a položky v nich pod sebou, jako v klasickém vzhledu. Sloupce
+/* Pojmenované skupiny (Aktivity, Web): skupiny jsou sloupce pod nadpisy a položky v nich pod sebou, jako v klasickém vzhledu. Sloupce
    jsou čtyři, nebo dva, ať nezůstane jeden osiřelý pod třemi. Telefon má posuvný řádek níž. */
 @media (min-width: 640px) {
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     column-gap: 12px;
   }
 
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity .adm_submenu_group {
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami .adm_submenu_group {
     flex-direction: column;
     align-items: stretch;
   }
 
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity .adm_submenu_item {
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami .adm_submenu_item {
     min-width: 0;
   }
 
   /* Hranice sloupců počítají s nejdelší položkou (Nová vypravěčská skupina) na jeden řádek. Širší písmo ji
      zalomí, nepřeteče do vedlejšího sloupce; zaoblení je proto půlka výšky jednoho řádku, ne 999px. */
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity .adm_submenu_item a {
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami .adm_submenu_item a {
     display: flex;
     width: 100%;
     padding-right: 12px;
@@ -680,13 +680,13 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
   }
 
   @container (min-width: 28rem) {
-    :where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+    :where(.vzhled-moderni) #submenu.submenu-se-skupinami {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @container (min-width: 54rem) {
-    :where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+    :where(.vzhled-moderni) #submenu.submenu-se-skupinami {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
@@ -733,6 +733,23 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
   text-decoration: none;
 }
 
+/* Výrazná položka (hlavička submenu_zvyraznena), barvou jako rámeček testovacích notifikací. Ne plná červená:
+   ta patří nebezpečnému „aktivovat hromadně“. */
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink) {
+  border: 2px solid var(--m-akcent);
+  background: color-mix(in srgb, var(--m-akcent) 10%, var(--m-tlacitko));
+  color: var(--m-akcent);
+  font-weight: 600;
+}
+
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink) .fa-solid {
+  color: var(--m-akcent);
+}
+
+:where(.vzhled-moderni) #submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink):hover {
+  background: color-mix(in srgb, var(--m-akcent) 18%, var(--m-tlacitko));
+}
+
 :where(.vzhled-moderni) #submenu .adm_submenu_item a.activeSubmenuLink {
   border-color: var(--m-tmava);
   background: var(--m-tmava);
@@ -749,7 +766,7 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
   outline-offset: 2px;
 }
 
-:where(.vzhled-moderni) .adm_submenu_item_ord_1::before,
+:where(.vzhled-moderni) .adm_submenu_item[data-skupina]::before,
 :where(.vzhled-moderni) .submenuAktivovatVse::before {
   top: -22px;
   right: auto;
@@ -1593,7 +1610,7 @@ body.moderni-menu-otevrene .sloupL {
 
   /* Podmenu jako jeden vodorovně posuvný řádek, skupiny oddělené čárou. */
   :where(.vzhled-moderni) #submenu,
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity,
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami,
   :where(.vzhled-moderni) #submenu:has(> li + li) {
     display: flex;
     flex-wrap: nowrap;
@@ -1627,16 +1644,16 @@ body.moderni-menu-otevrene .sloupL {
     flex-wrap: nowrap;
   }
 
-  :where(.vzhled-moderni) .adm_submenu_item_ord_1::before {
+  :where(.vzhled-moderni) .adm_submenu_item[data-skupina]::before {
     display: none;
   }
 
-  /* Aktivity mají skupiny pojmenované, nadpisy proto zůstanou i v posuvném řádku nad první položkou skupiny. */
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity {
+  /* Pojmenované skupiny (Aktivity, Web): nadpisy proto zůstanou i v posuvném řádku nad první položkou skupiny. */
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami {
     padding-top: 30px;
   }
 
-  :where(.vzhled-moderni) #submenu.submenu-selected-aktivity .adm_submenu_item_ord_1::before {
+  :where(.vzhled-moderni) #submenu.submenu-se-skupinami .adm_submenu_item[data-skupina]::before {
     display: block;
     top: -20px;
   }

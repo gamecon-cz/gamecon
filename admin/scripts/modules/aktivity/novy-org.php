@@ -12,6 +12,7 @@ use Gamecon\Role\Role;
  * pravo: 102
  * submenu_group: 2
  * submenu_order: 1
+ * submenu_skupina: Vypravěči
  */
 
 /** @var Uzivatel $u */
