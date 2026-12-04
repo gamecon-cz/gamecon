@@ -182,6 +182,9 @@ class AnonymizovanaDatabazeTest extends AbstractTestDb
                     ip = '192.0.2.1', prohlizec = 'Firefox',
                     vytvoreno_unix = UNIX_TIMESTAMP(), id_uzivatele = 100, schvaleno_unix = UNIX_TIMESTAMP()
                 SQL,
+            'prezdivka_dotaz_log' => <<<'SQL'
+                INSERT INTO prezdivka_dotaz_log SET ip = '192.0.2.1'
+                SQL,
             'akce_mladsi_ucastnik_sef_informovan' => <<<'SQL'
                 INSERT INTO akce_mladsi_ucastnik_sef_informovan SET id_log = 1, jak = 'email'
                 SQL,
