@@ -261,11 +261,11 @@ body:has(.profilInfo) .sloupL {
 }
 
 #submenu.submenu-selected-finance,
-#submenu.submenu-selected-aktivity {
+#submenu.submenu-se-skupinami {
   width: 100%;
 }
 
-#submenu.submenu-selected-aktivity {
+#submenu.submenu-se-skupinami {
   padding: 15px 0 10px;
 }
 
@@ -379,7 +379,7 @@ body:has(.profilInfo) .sloupL {
   padding: 15px 0 10px;
 }
 
-.adm_submenu_item_ord_1::before,
+.adm_submenu_item[data-skupina]::before,
 .submenuAktivovatVse::before {
   position: absolute;
   left: 0;
@@ -395,24 +395,9 @@ body:has(.profilInfo) .sloupL {
   overflow: visible;
 }
 
-/* These group labels are Aktivity-specific (the submenu_group numbers
-   1..4 map to Zadávání/Vypravěči/Účast/Administrace in that module).
-   Without the .submenu-selected-aktivity scope they bleed onto every
-   other submenu that reuses ord_1.grp_N (e.g. Dev). */
-.submenu-selected-aktivity .adm_submenu_item_ord_1.adm_submenu_item_grp_1::before {
-  content: 'Zadávání';
-}
-
-.submenu-selected-aktivity .adm_submenu_item_ord_1.adm_submenu_item_grp_2::before {
-  content: 'Vypravěči';
-}
-
-.submenu-selected-aktivity .adm_submenu_item_ord_1.adm_submenu_item_grp_3::before {
-  content: 'Účast';
-}
-
-.submenu-selected-aktivity .adm_submenu_item_ord_1.adm_submenu_item_grp_4::before {
-  content: 'Administrace';
+/* Nadpis skupiny podmenu (hlavička modulu submenu_skupina), admin/index.php ho dává první viditelné položce skupiny. */
+.adm_submenu_item[data-skupina]::before {
+  content: attr(data-skupina);
 }
 
 .submenuAktivovatVse {

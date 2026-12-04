@@ -9,7 +9,8 @@ declare(strict_types=1);
  * nazev: Schvalování medailonků
  * ikona: user-check
  * pravo: 118
- * submenu_order: 1
+ * submenu_group: 2
+ * submenu_order: 2
  *
  * @var Uzivatel                                      $u
  * @var Gamecon\SystemoveNastaveni\SystemoveNastaveni $systemoveNastaveni

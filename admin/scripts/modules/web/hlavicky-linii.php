@@ -11,6 +11,9 @@ use Gamecon\XTemplate\XTemplate;
  * nazev: Hlavičky linií
  * ikona: heading
  * pravo: 105
+ * submenu_group: 2
+ * submenu_order: 1
+ * submenu_skupina: Program a lidé
  */
 
 $nahravaniObrazkuLinii = NahravaniObrazku::proObrazkyLinii();

@@ -139,6 +139,9 @@ class AdminMenu
         $polozka['group'] = (int)($m[1] ?? 0);
         preg_match('@\*\s*submenu_order:\s*(.*)@', $fc, $m);
         $polozka['order'] = (int)($m[1] ?? 0);
+        // nadpis skupiny podmenu, stačí ho napsat u jedné položky skupiny (viz admin/index.php)
+        preg_match('@\*\s*submenu_skupina:\s*(.*)@', $fc, $m);
+        $polozka['skupina'] = trim($m[1] ?? '') ?: null;
         preg_match('@\*\s*submenu_nazev:\s*(.*)@', $fc, $m);
         $polozka['nazev'] = ($m[1] ?? $polozka['nazev']);
         preg_match('@\*\s*submenu_link_open_in_blank:\s*(.*)@', $fc, $m);

@@ -4,6 +4,9 @@
  * nazev: Návod
  * ikona: book
  * pravo: 105
+ * submenu_group: 1
+ * submenu_order: 4
+ * submenu_nazev: Návod k formátování
  */
 
 $demo='
