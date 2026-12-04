@@ -340,6 +340,17 @@ body:has(.profilInfo) .sloupL {
   margin-right: 0.4em;
 }
 
+/* Výrazná položka (hlavička submenu_zvyraznena). */
+#submenu .adm_submenu_item_zvyraznena a {
+  border: 2px solid #c62828;
+  color: #c62828;
+  font-weight: bold;
+}
+
+#submenu .adm_submenu_item_zvyraznena a:not(.activeSubmenuLink) {
+  background-color: #fdecea;
+}
+
 #submenu .adm_submenu_item a.activeSubmenuLink {
   background: #FFF;
   border-color: hsl(98, 23%, 75%);

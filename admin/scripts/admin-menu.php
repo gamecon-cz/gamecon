@@ -146,6 +146,9 @@ class AdminMenu
         $polozka['nazev'] = ($m[1] ?? $polozka['nazev']);
         preg_match('@\*\s*submenu_link_open_in_blank:\s*(.*)@', $fc, $m);
         $polozka['link_in_blank'] = (bool)($m[1] ?? false);
+        // výrazná položka, kterou mají lidé najít (Push notifikace)
+        preg_match('@\*\s*submenu_zvyraznena:\s*(.*)@', $fc, $m);
+        $polozka['zvyraznena'] = filter_var($m[1] ?? false, FILTER_VALIDATE_BOOL);
         // TODO
         preg_match('@\*\s*submenu_hidden:\s*(.*)@', $fc, $m);
         $polozka['hidden'] = filter_var($m[1] ?? false, FILTER_VALIDATE_BOOL);

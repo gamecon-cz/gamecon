@@ -15,6 +15,7 @@ use Gamecon\PushNotifikace\StrankaAdminu;
  * pravo: 119
  * submenu_group: 3
  * submenu_order: 4
+ * submenu_zvyraznena: true
  */
 
 /**
