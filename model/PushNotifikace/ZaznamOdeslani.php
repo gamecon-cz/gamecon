@@ -26,6 +26,15 @@ final readonly class ZaznamOdeslani
      */
     public const int LIMIT_PRIJEMCE = 10;
 
+    /**
+     * Mimo ostrou (beta, preview, lokálně) se zkouší na desítkách telefonů jednoho účtu a tlačítka se mačkají
+     * dokola, limity ostré by zkoušení zastavily po pár minutách. Proti zahlcení skutečných lidí tam není co chránit:
+     * beta i preview posílají jen zařízením, která si notifikace zapnula na nich.
+     */
+    public const int LIMIT_ODESILATELE_MIMO_OSTROU = 300;
+
+    public const int LIMIT_PRIJEMCE_MIMO_OSTROU = 200;
+
     public const int OKNO_SEKUND = 10 * 60;
 
     /**
@@ -33,10 +42,28 @@ final readonly class ZaznamOdeslani
      */
     private const int UCHOVAT_DNU = 90;
 
+    /**
+     * @param bool $limityMimoOstrou mírnější limity pro zkoušení, {@see self::LIMIT_ODESILATELE_MIMO_OSTROU}
+     */
     public function __construct(
         private ClockInterface $hodiny,
         private string $adresarLogu,
+        private bool $limityMimoOstrou = false,
     ) {
+    }
+
+    public function getLimitOdesilatele(): int
+    {
+        return $this->limityMimoOstrou
+            ? self::LIMIT_ODESILATELE_MIMO_OSTROU
+            : self::LIMIT_ODESILATELE;
+    }
+
+    public function getLimitPrijemce(): int
+    {
+        return $this->limityMimoOstrou
+            ? self::LIMIT_PRIJEMCE_MIMO_OSTROU
+            : self::LIMIT_PRIJEMCE;
     }
 
     /**
@@ -58,7 +85,7 @@ final readonly class ZaznamOdeslani
     0             => $idOdesilatele,
                 1 => $od,
 ]);
-            if ($odeslal >= self::LIMIT_ODESILATELE) {
+            if ($odeslal >= $this->getLimitOdesilatele()) {
                 throw new ChybaPushNotifikace(sprintf('Za posledních %d minut jsi poslal(a) %d notifikací, víc teď nejde. Zkus to za chvíli.', $minut, $odeslal), 429);
             }
         }
@@ -70,7 +97,7 @@ final readonly class ZaznamOdeslani
     0         => $idPrijemce,
             1 => $od,
 ]);
-        if ($dostal >= self::LIMIT_PRIJEMCE) {
+        if ($dostal >= $this->getLimitPrijemce()) {
             throw new ChybaPushNotifikace(sprintf('Tenhle uživatel dostal za posledních %d minut už %d notifikací, víc mu teď poslat nejde.', $minut, $dostal), 429);
         }
     }
