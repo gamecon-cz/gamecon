@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\PushNotifikace;
 
 /**
- * Předpřipravené notifikace pro zkoušení z adminu (stránka Testovací notifikace): jedno tlačítko, jedna notifikace.
+ * Předpřipravené notifikace pro zkoušení z adminu (stránka Push notifikace): jedno tlačítko, jedna notifikace.
  * Texty jsou vzorky s vymyšlenou aktivitou a každá má v nadpisu „(test)“, aby ji skutečný účastník nevzal vážně.
  */
 enum TestovaciNotifikace: string

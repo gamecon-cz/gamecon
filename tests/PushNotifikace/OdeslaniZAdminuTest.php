@@ -64,6 +64,27 @@ class OdeslaniZAdminuTest extends AbstractTestDb
         parent::tearDown();
     }
 
+    public function testPravoOdesilatMajiVsechnyRoleSTitulemOrganizatora(): void
+    {
+        $roleOrguBezPrava = dbOneArray(<<<'SQL'
+SELECT titul.id_role
+FROM prava_role AS titul
+LEFT JOIN prava_role AS push_notifikace
+    ON push_notifikace.id_role = titul.id_role AND push_notifikace.id_prava = $1
+WHERE titul.id_prava = $0 AND push_notifikace.id_role IS NULL
+SQL, [
+            0 => Pravo::TITUL_ORGANIZATOR,
+            1 => Pravo::ADMINISTRACE_PUSH_NOTIFIKACE,
+        ]);
+
+        self::assertSame([], $roleOrguBezPrava, 'Poslat notifikaci z adminu smí každý org, právo dává migrace.');
+        self::assertGreaterThan(0, (int) dbOneCol(<<<'SQL'
+SELECT COUNT(*) FROM prava_role WHERE id_prava = $0
+SQL, [
+            0 => Pravo::TITUL_ORGANIZATOR,
+        ]), 'Bez rolí s titulem organizátora by test nic neověřil.');
+    }
+
     public function testSPravemOdesleVybranemuUzivateli(): void
     {
         $idPrijemce = $this->vytvorUzivatelePush();
@@ -152,7 +173,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
 
         $this->stranka($idPrijemce)->zpracuj(
             [
-                'pushNotifikaceAkce' => StrankaAdminu::VARIANTA_RUCNI,
+                'pushNotifikaceAkce' => StrankaAdminu::AKCE_RUCNI,
                 'idPrijemce'         => (string) $idPrijemce,
                 'nadpis'             => "Nadpis \xFF",
                 'text'               => 'Text',
@@ -289,7 +310,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
 
         $presmerovani = $stranka->zpracuj(
             [
-                'pushNotifikaceAkce' => StrankaAdminu::VARIANTA_TESTOVACI,
+                'pushNotifikaceAkce' => StrankaAdminu::AKCE_TESTOVACI,
                 'idPrijemce'         => (string) $idPrijemce,
                 'testovaci'          => TestovaciNotifikace::PRIPOMINKA_AKTIVITY->value,
             ],
@@ -301,14 +322,14 @@ class OdeslaniZAdminuTest extends AbstractTestDb
 
         self::assertSame(self::URL_STRANKY, $presmerovani, 'Po odeslání se přesměruje, aby obnovení stránky neposlalo znovu.');
         self::assertSame([$endpoint], $this->pushSluzba->getEndpointy());
-        $html = $stranka->getHtml(StrankaAdminu::VARIANTA_TESTOVACI);
+        $html = $stranka->getHtml();
         self::assertStringContainsString('Výsledek posledního odeslání', $html);
         self::assertStringContainsString('předáno push službě', $html);
         self::assertStringContainsString(TestovaciNotifikace::OZNACENI, $html);
         self::assertStringNotContainsString($endpoint, $html, 'Endpoint se v adminu neukazuje.');
         self::assertStringNotContainsString(
             'Výsledek posledního odeslání',
-            $stranka->getHtml(StrankaAdminu::VARIANTA_TESTOVACI),
+            $stranka->getHtml(),
             'Výsledek se ukáže jen jednou.',
         );
     }
@@ -323,7 +344,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
         $presmerovani = $this->stranka($idPrijemce)->zpracuj(
             // formulář načtený, když byl vybraný někdo jiný
             [
-                'pushNotifikaceAkce' => StrankaAdminu::VARIANTA_RUCNI,
+                'pushNotifikaceAkce' => StrankaAdminu::AKCE_RUCNI,
                 'idPrijemce'         => (string) $idPuvodnihoPrijemce,
                 'nadpis'             => 'Nadpis',
                 'text'               => 'Text',
@@ -346,7 +367,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
 
         $this->stranka($idPrijemce)->zpracuj(
             [
-                'pushNotifikaceAkce' => StrankaAdminu::VARIANTA_RUCNI,
+                'pushNotifikaceAkce' => StrankaAdminu::AKCE_RUCNI,
                 'idPrijemce'         => (string) $idPrijemce,
                 'nadpis'             => 'Nadpis',
                 'text'               => 'Text',
@@ -367,7 +388,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
 
         $stranka->zpracuj(
             [
-                'pushNotifikaceAkce' => StrankaAdminu::VARIANTA_RUCNI,
+                'pushNotifikaceAkce' => StrankaAdminu::AKCE_RUCNI,
                 'idPrijemce'         => (string) $idPrijemce,
                 'nadpis'             => 'Můj <nadpis>',
                 'text'               => 'Rozepsaný text',
@@ -380,7 +401,7 @@ class OdeslaniZAdminuTest extends AbstractTestDb
         );
 
         self::assertSame([], $this->pushSluzba->pozadavky, 'Odkaz mimo web GameConu se neodešle.');
-        $html = $stranka->getHtml(StrankaAdminu::VARIANTA_RUCNI);
+        $html = $stranka->getHtml();
         self::assertStringContainsString('Rozepsaný text', $html);
         self::assertStringContainsString('Můj &lt;nadpis&gt;', $html);
     }

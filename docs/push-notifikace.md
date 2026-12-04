@@ -9,8 +9,9 @@ běžely, a jak je vyzkoušet na skutečných zařízeních.
 1. **VAPID klíče prostředí** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`). Bez nich je funkce vypnutá.
 2. **Zapnutý přepínač** v adminu: Nastavení, skupina Notifikace, „Push notifikace zapnuté“. Výchozí je vypnuto.
 3. **HTTPS.** Prohlížeče pustí service worker a push jen na zabezpečeném webu (výjimkou je `localhost`).
-4. **Právo „Administrace - Push notifikace“ (119)** pro toho, kdo má z adminu odesílat. Migrace ho dala roli Dev,
-   dalším rolím ho přidá rada v adminu na stránce Práva. Zapnout si notifikace na svém zařízení smí každý
+4. **Právo „Administrace - Push notifikace“ (119)** pro toho, kdo má z adminu odesílat. Migrace ho dala roli Dev
+   a všem rolím s titulem organizátora, takže poslat smí každý org; dalším rolím ho přidá rada v adminu na stránce
+   Práva. Zapnout si notifikace na svém zařízení smí každý
    přihlášený, k tomu právo není.
 
 Dokud není splněné 1 a 2, web o funkci navenek neví: žádné ovládání v Nastavení, žádný manifest, API odpovídá 404.
@@ -96,8 +97,8 @@ Vypnutí: přepínač v Nastavení. Uložená zařízení zůstanou v databázi 
 ## Kde co najdu
 
 - Ovládání pro uživatele: web, Nastavení (`/registrace`), sekce „Notifikace na tomto zařízení“.
-- Odeslání: admin, Web, **Push notifikace** (vlastní text) a **Testovací notifikace** (tlačítka s připravenými
-  notifikacemi). Příjemce je uživatel vybraný nahoře v adminu.
+- Odeslání: admin, Web, **Push notifikace**: formulář s vlastním textem a pod ním tlačítka s připravenými
+  testovacími notifikacemi. Příjemce je uživatel vybraný nahoře v adminu.
 - Log: `logy/push-notifikace-RRRR-MM.log`, řádek za každé zařízení (kdo, komu, druh, push služba, výsledek).
   Endpoint, klíče ani obsah notifikace v něm nejsou.
 - Tabulky: `uzivatele_push_subscriptions` (zařízení), `push_notifikace_odeslani` (kdo komu kdy poslal, 90 dní).
@@ -118,10 +119,10 @@ Automatické testy posílají na falešnou push službu. Že notifikace dorazí 
 ### Příprava
 
 1. Preview větve (`<slug>.preview.gamecon.cz`) s nastavenými klíči, v adminu zapnutý přepínač.
-2. Uživatel A: účet, kterému se posílá. Uživatel B: účet s právem 119 (role Dev).
+2. Uživatel A: účet, kterému se posílá. Uživatel B: org (právo 119).
 3. A se na zařízení přihlásí **se zaškrtnutým „Trvale přihlásit“**, v Nastavení klikne na Zapnout notifikace
    a povolí je.
-4. B v adminu vybere A jako uživatele a na stránce Testovací notifikace mačká tlačítka.
+4. B v adminu vybere A jako uživatele a na stránce Push notifikace mačká tlačítka testovacích notifikací.
 
 **Brána před preview.** Preview je za bránou (basic auth, nebo přihlášení organizátora přes admin). Vstup přes
 odkaz ze stránky Previews v adminu nebo přes přihlášení v adminu nastaví cookie, se kterou projdou i service
