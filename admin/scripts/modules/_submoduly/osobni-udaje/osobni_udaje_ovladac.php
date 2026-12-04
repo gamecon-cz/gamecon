@@ -8,10 +8,25 @@
  */
 
 use Gamecon\Uzivatel\SqlStruktura\UzivateleHodnotySqlStruktura as Sql;
+use Gamecon\Uzivatel\ZmenaPrezdivkyVAdminu;
 use Gamecon\Uzivatel\ZpusobZobrazeniNaWebu;
 
 if (post('zmenitUdaj') && $uPracovni) {
     $udaje = (array)post('udaj');
+    // přezdívku kontrolujeme dřív, než se cokoli uloží (číslo dokladu i kontrola údajů se ukládají hned)
+    if (array_key_exists(Sql::LOGIN_UZIVATELE, $udaje)) {
+        $odeslanaPrezdivka = (string)$udaje[Sql::LOGIN_UZIVATELE];
+        $chybaPrezdivky    = ZmenaPrezdivkyVAdminu::chyba($uPracovni, $odeslanaPrezdivka);
+        if ($chybaPrezdivky !== null) {
+            chyba($chybaPrezdivky);
+        }
+        if (ZmenaPrezdivkyVAdminu::seZmenila($uPracovni, $odeslanaPrezdivka)) {
+            $udaje[Sql::LOGIN_UZIVATELE] = ZmenaPrezdivkyVAdminu::normalizuj($odeslanaPrezdivka);
+        } else {
+            // nezměněnou přezdívku nepřepisujeme, ať se stará nevyhovující nezmění jen úpravou mezer
+            unset($udaje[Sql::LOGIN_UZIVATELE]);
+        }
+    }
     if ($udaje['op'] ?? null) {
         $uPracovni->cisloOp($udaje['op']);
         unset($udaje['op']);
@@ -42,7 +57,7 @@ if (post('zmenitUdaj') && $uPracovni) {
         if ($e->key() === 'email1_uzivatele') {
             chyba('Uživatel se stejným e-mailem již existuje.');
         } else if ($e->key() === 'login_uzivatele') {
-            chyba('Uživatel se stejným e-mailem již existuje.');
+            chyba(ZmenaPrezdivkyVAdminu::ZABRANA);
         } else {
             chyba('Uživatel se stejným údajem již existuje.');
         }
