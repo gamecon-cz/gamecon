@@ -7,15 +7,18 @@ namespace Gamecon\PushNotifikace;
 use Gamecon\XTemplate\XTemplate;
 
 /**
- * Stránky Push notifikace a Testovací notifikace v adminu (admin/scripts/modules/web/push-notifikace*.php): zpracují
- * odeslaný formulář a vykreslí příjemce, jeho zařízení, výsledek posledního odeslání a formulář nebo tlačítka.
- * Příjemce je pracovní uživatel adminu.
+ * Stránka Push notifikace v adminu (admin/scripts/modules/web/push-notifikace.php): zpracuje odeslaný formulář
+ * a vykreslí příjemce, jeho zařízení, výsledek posledního odeslání, formulář vlastní notifikace a tlačítka
+ * testovacích. Příjemce je pracovní uživatel adminu.
  */
 final readonly class StrankaAdminu
 {
-    public const string VARIANTA_RUCNI = 'rucni';
+    /**
+     * Hodnoty pole `pushNotifikaceAkce`: vlastní notifikace z formuláře, nebo jedna z testovacích.
+     */
+    public const string AKCE_RUCNI = 'rucni';
 
-    public const string VARIANTA_TESTOVACI = 'testovaci';
+    public const string AKCE_TESTOVACI = 'testovaci';
 
     /**
      * Klíč session s rozepsaným ručním formulářem, aby ho chyba při odeslání nesmazala.
@@ -57,13 +60,13 @@ final readonly class StrankaAdminu
                 throw new ChybaPushNotifikace('Vybraný uživatel se mezitím změnil nebo žádný vybraný není, nic se neodeslalo. Zkontroluj příjemce a pošli znovu.');
             }
             $zprava = match ($akce) {
-                self::VARIANTA_RUCNI => ZpravaNotifikace::vytvor(
+                self::AKCE_RUCNI => ZpravaNotifikace::vytvor(
                     TypNotifikace::OBECNA,
                     self::getText($post, 'nadpis'),
                     self::getText($post, 'text'),
                     self::getText($post, 'odkaz'),
                 ),
-                self::VARIANTA_TESTOVACI => (TestovaciNotifikace::tryFrom(self::getText($post, 'testovaci'))
+                self::AKCE_TESTOVACI => (TestovaciNotifikace::tryFrom(self::getText($post, 'testovaci'))
                     ?? throw new ChybaPushNotifikace('Neznámá testovací notifikace.'))->getZprava(),
                 default => throw new ChybaPushNotifikace('Neznámá akce.'),
             };
@@ -71,7 +74,7 @@ final readonly class StrankaAdminu
             OdeslaniZAdminu::ulozVysledek($zprava->nadpis, (int) $this->prijemce->id(), $vysledky);
             unset($_SESSION[self::SESSION_FORMULAR]);
         } catch (ChybaPushNotifikace $chyba) {
-            if ($akce === self::VARIANTA_RUCNI) {
+            if ($akce === self::AKCE_RUCNI) {
                 $_SESSION[self::SESSION_FORMULAR] = [
                     'nadpis' => self::getText($post, 'nadpis'),
                     'text'   => self::getText($post, 'text'),
@@ -84,7 +87,7 @@ final readonly class StrankaAdminu
         return $this->urlStranky;
     }
 
-    public function getHtml(string $varianta): string
+    public function getHtml(): string
     {
         $t = new XTemplate(__DIR__ . '/templates/admin.xtpl');
         $lzeOdeslat = $this->pushNotifikace->isZapnuto() && $this->prijemce !== null;
@@ -107,11 +110,8 @@ final readonly class StrankaAdminu
         }
         $this->vykresliPrijemce($t);
         $this->vykresliVysledek($t);
-        if ($varianta === self::VARIANTA_TESTOVACI) {
-            $this->vykresliTestovaci($t, $spolecne);
-        } else {
-            $this->vykresliRucni($t);
-        }
+        $this->vykresliRucni($t);
+        $this->vykresliTestovaci($t, $spolecne);
         $t->parse('pushNotifikace');
 
         return $t->text('pushNotifikace');

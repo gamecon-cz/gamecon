@@ -9,13 +9,13 @@ TL;DR: Web push notifikace bez mobilní aplikace (Trello 1019, proof of concept)
 - Zařízení uživatele: `SpravaZarizeni` + `KontextZarizeni`, API `web/moduly/api/pushSubscription.php` (`POST /api/pushSubscription`, akce `stav` / `zapnout` / `vypnout` / `zmena`).
 - Validace: `OvereniSubscription` (endpoint, klíče), `OdkazNotifikace` (odkaz v notifikaci).
 - Prohlížeč: service worker `web/sw.js`, skript `web/soubory/push-notifikace.js`, manifest `web/manifest.webmanifest`, ikony `web/soubory/push/`. HTML do hlavičky a do Nastavení dává `PushNaWebu` (volá `web/index.php` a `Registrace::zobrazHtml()`).
-- Admin: `admin/scripts/modules/web/push-notifikace.php` a `push-notifikace-test.php`, logika `StrankaAdminu` + `OdeslaniZAdminu`, šablona `model/PushNotifikace/templates/admin.xtpl`, testovací sada `TestovaciNotifikace`.
+- Admin: jedna stránka `admin/scripts/modules/web/push-notifikace.php` (vlastní notifikace i testovací tlačítka), logika `StrankaAdminu` + `OdeslaniZAdminu`, šablona `model/PushNotifikace/templates/admin.xtpl`, testovací sada `TestovaciNotifikace`.
 - Záznam a limit: `ZaznamOdeslani` (tabulka `push_notifikace_odeslani`, soubor `LOGY/push-notifikace-RRRR-MM.log`).
 - VAPID klíče: `VapidKlice`, konstanty `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`, příkaz `app:push:generate-vapid-keys`.
 - Testy: `tests/PushNotifikace/` (falešná push služba `FalesnyHttpKlient`), přes Apache `tests/web/PushNotifikaceTest.php`, v prohlížeči `ui/src/pushNotifikace/*.test.ts`.
 
 ## Pravidla
-- (záměr) **Zapnout si notifikace smí každý přihlášený uživatel**, žádné právo k tomu není. Právo `Pravo::ADMINISTRACE_PUSH_NOTIFIKACE` (119) hlídá jen odesílání z adminu; migrace ho dala roli Dev.
+- (záměr) **Zapnout si notifikace smí každý přihlášený uživatel**, žádné právo k tomu není. Právo `Pravo::ADMINISTRACE_PUSH_NOTIFIKACE` (119) hlídá jen odesílání z adminu. (záměr) **Poslat smí každý org**: migrace ho dala roli Dev a rolím s titulem organizátora (`Pravo::TITUL_ORGANIZATOR`), stejně jako Bingo.
 - (záměr) **Přepínač** `PUSH_NOTIFIKACE_ZAPNUTE` v Nastavení (skupina Notifikace), výchozí vypnuto. Vypnuto = web o funkci navenek neví (žádné ovládání, manifest ani skript, API odpoví 404) a nic se neodešle. Zapnuto = vidí ji každý přihlášený. Režim „jen pro pár lidí“ na ostré není, zkouší se na preview a betě.
 - Bez VAPID klíčů prostředí je funkce vypnutá, ať je přepínač jakkoli (`PushNotifikace::isZapnuto()`). Archivy klíče nemají.
 - (záměr) **Subscription patří k trvalému přihlášení zařízení** (`id_trvaleho_prihlaseni`, `ON DELETE CASCADE`). Co maže řádek `uzivatele_trvala_prihlaseni`, ukončí i notifikace, bez JavaScriptu na zařízení: odhlášení, „Odhlásit ostatní zařízení“, změna a obnova hesla, sloučení účtů (`TrvalePrihlaseni::zrusVsude()` před převodem tabulek), vypršení po roce (i dřív, než řádek smaže úklid), zneužitá cookie. Viz [prihlaseni-na-vice-zarizenich](prihlaseni-na-vice-zarizenich.md).

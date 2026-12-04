@@ -6,19 +6,20 @@ use Gamecon\PushNotifikace\PushNotifikace;
 use Gamecon\PushNotifikace\StrankaAdminu;
 
 /**
- * Ruční odeslání push notifikace vybranému (pracovnímu) uživateli na všechna jeho zařízení.
+ * Odeslání push notifikace vybranému (pracovnímu) uživateli na všechna jeho zařízení: vlastní text, nebo jedna
+ * z testovacích (Gamecon\PushNotifikace\TestovaciNotifikace).
  * Pravidla v Gamecon\PushNotifikace\OdeslaniZAdminu, koncept v docs/generated/web-push-notifikace.md.
  *
  * nazev: Push notifikace
  * ikona: bell
  * pravo: 119
- * submenu_group: 8
- * submenu_order: 1
+ * submenu_group: 3
+ * submenu_order: 4
  */
 
 /**
- * @var Uzivatel                                       $u
- * @var Uzivatel|null                                  $uPracovni
+ * @var Uzivatel                                      $u
+ * @var Uzivatel|null                                 $uPracovni
  * @var Gamecon\SystemoveNastaveni\SystemoveNastaveni $systemoveNastaveni
  */
 $strankaPushNotifikaci = new StrankaAdminu(
@@ -32,4 +33,4 @@ if ($presmerovatNa !== null) {
     back($presmerovatNa);
 }
 
-echo $strankaPushNotifikaci->getHtml(StrankaAdminu::VARIANTA_RUCNI);
+echo $strankaPushNotifikaci->getHtml();

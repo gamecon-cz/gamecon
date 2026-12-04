@@ -7,7 +7,7 @@ namespace Gamecon\PushNotifikace;
 use Gamecon\Pravo;
 
 /**
- * Odeslání notifikace z adminu (stránky Push notifikace a Testovací notifikace): kdo smí, komu a jak často.
+ * Odeslání notifikace z adminu (stránka Push notifikace): kdo smí, komu a jak často.
  * Samotné odeslání dělá {@see PushOdesilac}, který o adminu neví.
  */
 final readonly class OdeslaniZAdminu

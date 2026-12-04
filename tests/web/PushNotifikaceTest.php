@@ -234,21 +234,20 @@ SQL,
             SQL));
     }
 
-    public function testStrankyVAdminuJenSPravem(): void
+    public function testStrankaVAdminuJenSPravem(): void
     {
         $this->nastavZapnuti(true);
         $ucastnik = $this->prihlas(self::LOGIN_UCASTNIKA);
         $spravce = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
 
-        foreach (['web/push-notifikace', 'web/push-notifikace-test'] as $stranka) {
-            $proUcastnika = $this->otevri($ucastnik, $stranka);
-            self::assertStringNotContainsString('Příjemce', $proUcastnika['telo'], "Účastník bez práva stránku {$stranka} vidět nesmí.");
+        $proUcastnika = $this->otevri($ucastnik, 'web/push-notifikace');
+        self::assertStringNotContainsString('Příjemce', $proUcastnika['telo'], 'Účastník bez práva stránku vidět nesmí.');
 
-            $proSpravce = $this->stahni($spravce, $stranka);
-            self::assertStringContainsString('Příjemce', $proSpravce);
-            self::assertStringContainsString('neznamená „zobrazeno“', $proSpravce);
-        }
-        self::assertStringContainsString('(test)', $this->stahni($spravce, 'web/push-notifikace-test'));
+        $proSpravce = $this->stahni($spravce, 'web/push-notifikace');
+        self::assertStringContainsString('Příjemce', $proSpravce);
+        self::assertStringContainsString('neznamená „zobrazeno“', $proSpravce);
+        self::assertStringContainsString('Napsat notifikaci', $proSpravce, 'Formulář vlastní notifikace je na stránce.');
+        self::assertStringContainsString('(test)', $proSpravce, 'Testovací notifikace jsou na téže stránce.');
     }
 
     public function testFormularAdminuBezPravaNicNeodesle(): void
