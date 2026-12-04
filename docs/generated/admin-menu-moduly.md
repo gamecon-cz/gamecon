@@ -8,7 +8,8 @@ TL;DR: každý soubor `admin/scripts/modules/<modul>/*.php`, jehož název neza�
 - `ikona:` název ikony z Font Awesome Free 6.1.1 bez předpony, např. `cart-shopping`. `admin/templates/main.xtpl` z ní udělá `<i class="fa-solid fa-fw fa-…">` před textem tlačítka.
 - `pravo:` jedno právo, `prava:` víc práv oddělených čárkou (stačí kterékoli).
 - Přístup: stránku smí otevřít, kdo má kterékoli právo stránky, nebo kterékoli právo vybrané podstránky (`AdminMenu::isPristupna()`, volá ho `admin/index.php`). Modul, který nabízí kus jiné stránky, se ptá `AdminMenu::isPodstrankaPristupna($u, 'aktivity', 'medailonky')`, aby práva zůstala jen v hlavičkách (záložka Uživatel takhle ukazuje fotku vypravěče z Medailonků). Čte jen hlavičky té stránky a podstránky, ne celou složku, protože ho volá i nejnavštěvovanější stránka adminu; podstránka musí být soubor, ne složka.
-- `submenu_group:`, `submenu_order:` řazení a rozdělení podmenu do skupin.
+- `submenu_group:`, `submenu_order:` řazení a rozdělení podmenu do skupin. Položky se stejnou skupinou i pořadím mají pořadí náhodné (podle `readdir`), proto pořadí piš u všech položek skupiny.
+- `submenu_skupina:` nadpis skupiny (stačí u jedné položky skupiny). Má-li ho některá položka podmenu, je podmenu ve sloupcích pod nadpisy (`#submenu.submenu-se-skupinami`, Aktivity a Web): sloupec začíná změnou skupiny a nadpis (`data-skupina`) dostane první položka, kterou uživatel vidí, takže nezmizí, když nemá právo na první položku skupiny. Bez nadpisů platí staré pravidlo, nový sloupec začíná položkou `submenu_order: 1` ve skupině vyšší než 1.
 - `submenu_nazev:` jiný text v podmenu, než je `nazev:`.
 - `submenu_link_open_in_blank:`, `submenu_hidden:` otevření v nové záložce, skrytí položky.
 

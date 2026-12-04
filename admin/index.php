@@ -355,6 +355,16 @@ uasort($submenu, function (
     return $diff;
 });
 
+// Pojmenované skupiny (hlavička submenu_skupina) jsou sloupce s nadpisem nad první položkou, kterou uživatel vidí.
+// Bez nich zůstává staré pravidlo: nový sloupec začíná položkou s pořadím 1 ve skupině vyšší než 1.
+$nazvySkupin = [];
+foreach ($submenu as $polozka) {
+    if ($polozka['skupina'] !== null) {
+        $nazvySkupin[$polozka['group']] ??= $polozka['skupina'];
+    }
+}
+$predchoziSkupina = null;
+
 // výstup submenu
 $allHidden = true;
 foreach ($submenu as $url => $polozka) {
@@ -386,10 +396,22 @@ foreach ($submenu as $url => $polozka) {
         $xtpl->assign('displayPolozka', $displayPolozka);
 
         $itemBreak = '';
-        if ($polozka['order'] === 1 && $polozka['group'] > 1) {
+        $nadpisSkupiny = '';
+        if ($nazvySkupin !== []) {
+            if ($predchoziSkupina !== $polozka['group']) {
+                if ($predchoziSkupina !== null) {
+                    $itemBreak = '</ul></li><li><ul class="adm_submenu_group">';
+                }
+                $nadpisSkupiny = isset($nazvySkupin[$polozka['group']])
+                    ? 'data-skupina="' . htmlspecialchars($nazvySkupin[$polozka['group']], ENT_QUOTES) . '"'
+                    : '';
+            }
+            $predchoziSkupina = $polozka['group'];
+        } elseif ($polozka['order'] === 1 && $polozka['group'] > 1) {
             $itemBreak = '</ul></li><li><ul class="adm_submenu_group">';
         }
         $xtpl->assign('break', $itemBreak);
+        $xtpl->assign('nadpisSkupiny', $nadpisSkupiny);
 
         $xtpl->assign('group', $polozka['group']);
         $xtpl->assign('order', $polozka['order']);
@@ -398,6 +420,9 @@ foreach ($submenu as $url => $polozka) {
 }
 $xtpl->assign('stranka', $stranka);
 $xtpl->assign('podstranka', $podstranka);
+$xtpl->assign('submenuTridy', $nazvySkupin !== []
+    ? ' submenu-se-skupinami'
+    : '');
 // doplnek stojí ve vlastním sloupci vedle podmenu (na telefonu pod ním), obal ho s podmenu skládá dohromady;
 // je mimo #submenu, takže se skrývá zvlášť, ať bez viditelného podmenu nezůstane samotný
 $zobrazitDoplnek = ! $allHidden && $submenuDoplnek !== '';

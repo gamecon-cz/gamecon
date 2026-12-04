@@ -119,11 +119,11 @@
       <!-- begin:submenu -->
       <nav class="submenu-obal{submenuObalTrida}" aria-label="Podmenu">
       <div class="submenu-sloupce">
-      <ul id="submenu" class="submenu-selected-{stranka}" data-stranka="{stranka}" data-podstranka="{podstranka}" style="display: {displaySubmenu}">
+      <ul id="submenu" class="submenu-selected-{stranka}{submenuTridy}" data-stranka="{stranka}" data-podstranka="{podstranka}" style="display: {displaySubmenu}">
         <li>
           <ul class="adm_submenu_group"><!-- begin:polozka -->
             {break}
-            <li class="adm_submenu_item adm_submenu_item_ord_{order} adm_submenu_item_grp_{group}" style="display: {displayPolozka}">
+            <li class="adm_submenu_item adm_submenu_item_ord_{order} adm_submenu_item_grp_{group}" style="display: {displayPolozka}" {nadpisSkupiny}>
               <a href="{url}" {add_attributes}><!-- begin:ikona --><i class="fa-solid fa-fw fa-{ikona}" aria-hidden="true"></i><!-- end:ikona -->{nazev}</a>
             </li>
             <!-- end:polozka --></ul>

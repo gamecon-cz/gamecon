@@ -26,6 +26,8 @@ use Gamecon\XTemplate\XTemplate;
  * nazev: Texty e-mailů
  * ikona: envelope-open-text
  * pravo: 105
+ * submenu_group: 3
+ * submenu_order: 3
  */
 
 /**

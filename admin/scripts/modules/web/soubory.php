@@ -10,6 +10,9 @@ use Gamecon\Web\SouboryWebu;
  * nazev: Soubory
  * ikona: file-arrow-up
  * pravo: 105
+ * submenu_group: 3
+ * submenu_order: 1
+ * submenu_skupina: Soubory a komunikace
  */
 
 /**
