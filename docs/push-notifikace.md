@@ -97,8 +97,8 @@ Vypnutí: přepínač v Nastavení. Uložená zařízení zůstanou v databázi 
 ## Kde co najdu
 
 - Ovládání pro uživatele: web, Nastavení (`/registrace`), sekce „Notifikace na tomto zařízení“.
-- Odeslání: admin, Web, **Push notifikace**: formulář s vlastním textem a pod ním tlačítka s připravenými
-  testovacími notifikacemi. Příjemce je uživatel vybraný nahoře v adminu.
+- Odeslání: admin, Web, **Push notifikace**: nahoře zvýrazněný rámeček „Vyzkoušej notifikace“ s tlačítky připravených
+  testovacích notifikací, pod ním formulář s vlastním textem. Příjemce je uživatel vybraný nahoře v adminu.
 - Log: `logy/push-notifikace-RRRR-MM.log`, řádek za každé zařízení (kdo, komu, druh, push služba, výsledek).
   Endpoint, klíče ani obsah notifikace v něm nejsou.
 - Tabulky: `uzivatele_push_subscriptions` (zařízení), `push_notifikace_odeslani` (kdo komu kdy poslal, 90 dní).

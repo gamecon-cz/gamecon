@@ -1,4 +1,30 @@
 <!-- begin:pushNotifikace -->
+<style>
+  .push-testovaci {
+    margin: 1.5em 0;
+    padding: 0.5em 1.2em 1em;
+    border: 2px solid var(--m-akcent, #c62828);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--m-akcent, #c62828) 6%, transparent);
+  }
+  .push-testovaci h2 {
+    color: var(--m-akcent, #c62828);
+  }
+  .push-testovaci .push-testovaci-tlacitko {
+    width: 100%;
+    min-width: 9em;
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+  .push-testovaci .push-testovaci-tlacitko:not(:disabled) {
+    cursor: pointer;
+    border-color: var(--m-akcent, #c62828);
+    background: var(--m-akcent, #c62828);
+    color: #fff;
+    font-weight: 600;
+  }
+</style>
+
 
 <p class="tip">
   <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -91,6 +117,41 @@
 <!-- end:tabulka -->
 <!-- end:vysledek -->
 
+<!-- begin:testovaci -->
+<section class="push-testovaci" id="testovaci-notifikace">
+<h2><i class="fa-solid fa-flask" aria-hidden="true"></i> Vyzkoušej notifikace</h2>
+<ol>
+  <li>Na telefonu se přihlas na web GameConu se zaškrtnutým „Trvale přihlásit“ a v Nastavení zapni notifikace.</li>
+  <li>Tady nahoře vyber jako uživatele sebe.</li>
+  <li>Mačkej tlačítka: každé pošle jednu předpřipravenou notifikaci na všechna zařízení příjemce. Všechny mají
+    v nadpisu <strong>{oznaceni}</strong>, aby je příjemce nevzal vážně.</li>
+</ol>
+<table class="zvyraznovana">
+  <tr>
+    <th></th>
+    <th>Co se ukáže</th>
+    <th>Co se tím ověřuje</th>
+    <th>Doručení</th>
+  </tr>
+  <!-- begin:notifikace -->
+  <tr>
+    <td>
+      <form method="post" action="{urlStranky}">
+        <input type="hidden" name="pushNotifikaceAkce" value="testovaci">
+        <input type="hidden" name="idPrijemce" value="{idPrijemce}">
+        <input type="hidden" name="testovaci" value="{hodnota}">
+        <button type="submit" class="push-testovaci-tlacitko" {zakazano}>{popisek}</button>
+      </form>
+    </td>
+    <td><strong>{nadpis}</strong><br>{text}</td>
+    <td>{coOveruje}</td>
+    <td>urgence {urgence}, čeká {ttl}{tag}</td>
+  </tr>
+  <!-- end:notifikace -->
+</table>
+</section>
+<!-- end:testovaci -->
+
 <!-- begin:rucni -->
 <h2>Napsat notifikaci</h2>
 <form method="post" action="{urlStranky}">
@@ -126,36 +187,6 @@
 </form>
 <!-- end:rucni -->
 
-<!-- begin:testovaci -->
-<h2>Testovací notifikace</h2>
-<p>
-  Každé tlačítko pošle jednu předpřipravenou notifikaci na všechna zařízení příjemce. Všechny mají v nadpisu
-  <strong>{oznaceni}</strong>, aby je příjemce nevzal vážně.
-</p>
-<table class="zvyraznovana">
-  <tr>
-    <th></th>
-    <th>Co se ukáže</th>
-    <th>Co se tím ověřuje</th>
-    <th>Doručení</th>
-  </tr>
-  <!-- begin:notifikace -->
-  <tr>
-    <td>
-      <form method="post" action="{urlStranky}">
-        <input type="hidden" name="pushNotifikaceAkce" value="testovaci">
-        <input type="hidden" name="idPrijemce" value="{idPrijemce}">
-        <input type="hidden" name="testovaci" value="{hodnota}">
-        <button type="submit" {zakazano}>{popisek}</button>
-      </form>
-    </td>
-    <td><strong>{nadpis}</strong><br>{text}</td>
-    <td>{coOveruje}</td>
-    <td>urgence {urgence}, čeká {ttl}{tag}</td>
-  </tr>
-  <!-- end:notifikace -->
-</table>
-<!-- end:testovaci -->
 
 <p class="tip">
   Limit: jeden člověk pošle nejvýš {limitOdesilatele} notifikací za {oknoMinut} minut a jeden uživatel jich za tu dobu
