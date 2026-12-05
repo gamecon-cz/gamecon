@@ -1,5 +1,6 @@
 // Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
-// Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320.
+// Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320
+// a okna skoro čtvercová (rozložený Galaxy Fold, tablet 4:3 na šířku) na plátno široké 1280.
 // Desktop se škáluje jen podle šířky, stejně jako původní web (velikost chtěla autorka karty zachovat),
 // mobilní kompozice i podle výšky okna; pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje.
 // Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
@@ -8,16 +9,26 @@
 // Desktop navíc vyplní výšku okna pod menu jako původní hlavička (113vh): zbylé místo --navic se
 // rozdělí na tři svislé mezery (menu–video a GA–claim, které musí zůstat stejné, a pod fotkou),
 // proto .d() bere i počet těch mezer nad prvkem. Mezera se roztáhne nejvýš na 2,5násobek.
+// Čtvercová kompozice má stejné řádky i písmo 200 jako desktop, jen užší fotku, video a mezeru
+// mezi nimi, takže písmena zaberou víc šířky; škáluje se podle šířky i výšky a mezery má stejné.
 //
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
 // boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
 
 // kompozice pro mobil a tablet na výšku
 @mobil: ~"(max-width: 599px), (max-aspect-ratio: 4/5)";
+// kompozice pro okna skoro čtvercová: pod poměrem 7:5 by desktop nechal pod sebou prázdno
+// (mezery už jsou na maximu) a písmena by byla zbytečně malá. Přesně 4:5 patří mobilu,
+// jehož pravidla jsou ve zdroji vždy až za čtvercovými.
+@ctverec: ~"(min-width: 600px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 7/5)";
 
-// pozice v obsahu, který je na plátně uprostřed (desktop má střed na 960, mobil na 160)
+// pozice v obsahu, který je na plátně uprostřed (desktop má střed na 960, čtverec na 640, mobil na 160)
 .d(@x, @y, @mezer: 0) {
     left: ~"calc(50% + (@{x} - 960) * var(--u))";
+    top: ~"calc(@{y} * var(--u) + @{mezer} * var(--navic))";
+}
+.c(@x, @y, @mezer: 0) {
+    left: ~"calc(50% + (@{x} - 640) * var(--u))";
     top: ~"calc(@{y} * var(--u) + @{mezer} * var(--navic))";
 }
 .m(@x, @y) {
@@ -41,6 +52,15 @@
     --navic: ~"clamp(0px, (100vh - 70px - 860 * var(--u)) / 3, 150 * var(--u))";
     position: relative;
     height: ~"calc(860 * var(--u) + 3 * var(--navic))";
+    @media @ctverec { // škáluje se podle šířky i výšky, aby se celá vešla pod menu
+        --menu: 70px;
+        --u: ~"min(100cqw / 1280, (100vh - var(--menu)) / 771)";
+        --navic: ~"clamp(0px, (100vh - var(--menu) - 771 * var(--u)) / 3, 150 * var(--u))";
+        height: ~"calc(771 * var(--u) + 3 * var(--navic))";
+        @media (max-width: 879px) {
+            --menu: 100px; // užší menu se zalomí do dvou řádků
+        }
+    }
     @media @mobil { // tablet na výšku by podle šířky přetekl obrazovku, tady se zmenšuje i podle výšky
         --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
         --navic: 0px;
@@ -50,6 +70,11 @@
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
     .gchlavicka_platno {
         --u: ~"calc(100vw / 1920)";
+    }
+    @media @ctverec {
+        .gchlavicka_platno {
+            --u: ~"min(100vw / 1280, (100vh - var(--menu)) / 771)";
+        }
     }
     @media @mobil {
         .gchlavicka_platno {
@@ -94,43 +119,53 @@
     .ozdoba(krizky, 57, 94);
     left: ~"calc(88 * var(--u))"; // drží se levého kraje
     top: ~"calc(30 * var(--u) + 0.5 * var(--navic))";
+    @media @ctverec { left: ~"calc(30 * var(--u))"; top: ~"calc(8 * var(--u) + 0.5 * var(--navic))"; }
 }
 .gchlavicka_ozdoba-skvrnaOranzova {
     .ozdoba(skvrna-oranzova, 236, 165);
     .d(563, -55);
+    @media @ctverec { .c(400, -55); }
 }
 .gchlavicka_ozdoba-trojuhelnik {
     .ozdoba(trojuhelnik, 54, 40);
     .d(830, 112, 0.5);
+    @media @ctverec { .c(670, 112, 0.5); }
 }
 .gchlavicka_ozdoba-tahCerveny { // tah pod GA
     .ozdoba(tah-cerveny, 296, 103);
     .d(259, 193, 1);
+    @media @ctverec { .c(62, 193, 1); }
 }
 .gchlavicka_ozdoba-carky {
     .ozdoba(carky, 96, 51);
     .d(168, 262, 1.5);
+    @media @ctverec { .c(400, 420, 2); }
 }
 .gchlavicka_ozdoba-skvrnaBila { // za E
     .ozdoba(skvrna-bila, 217, 206);
     .d(822, 367, 2);
+    @media @ctverec { .c(527, 278.7, 2); }
 }
 .gchlavicka_ozdoba-spirala { // vykukuje zpoza videa
     .ozdoba(spirala, 120, 87);
     .d(1745, 190, 1);
+    @media @ctverec { .c(1135, 25, 1); }
 }
 .gchlavicka_ozdoba-trojuhelniky { // za místem konání, přesahují pravý kraj panelu
     .ozdoba(trojuhelniky, 230, 144);
     right: 0;
     top: ~"calc(495 * var(--u) + var(--navic))";
+    @media @ctverec { top: ~"calc(353.5 * var(--u) + var(--navic))"; }
 }
 .gchlavicka_ozdoba-tahOranzovy { // tah pod CON
     .ozdoba(tah-oranzovy, 317, 56);
     .d(1275, 669, 2);
+    @media @ctverec { .c(940, 580.5, 2); }
 }
 .gchlavicka_ozdoba-sipka {
     .ozdoba(sipka, 38, 45);
     .d(807, 745, 2.5);
+    @media @ctverec { .c(620, 656, 2.5); }
 }
 .gchlavicka_ozdoba-mobilSkvrnaOranzova,
 .gchlavicka_ozdoba-mobilTrojuhelniky,
@@ -172,10 +207,16 @@
 // GA zprava k fotce a shora k videu, CON zleva k videu a dole k fotce, M 100 vpravo od fotky
 // a E 100 vlevo od videa se stejným překryvem 35 s linií GA a CON,
 // mezera menu–video = mezera GA–claim = 100 (+ --navic, viz nahoře)
+// čtverec: fotka 60–380 × 378–616.3, video 780–1220 × 100–347.5, M od 480, E do 680 (překryv
+// s liniemi GA a CON zase 35), claim a mezera pod ním zmenšené s šířkou fotky
 
 .gchlavicka_platno > .img1 {
     .rozmer(423);
     .d(154, 390, 2);
+    @media @ctverec {
+        .rozmer(320);
+        .c(60, 378, 2);
+    }
     @media @mobil {
         .rozmer(197);
         .m(20, 246);
@@ -187,6 +228,11 @@
     height: ~"calc(389 * var(--u))"; // 16:9
     .d(1075, 100, 1);
     border: 0;
+    @media @ctverec {
+        .rozmer(440);
+        height: ~"calc(247.5 * var(--u))";
+        .c(780, 100, 1);
+    }
     @media @mobil { display: none; }
 }
 
@@ -201,18 +247,22 @@
 }
 .gchlavicka_platno > .p1 { // GA: pravá hrana inkoustu 1.44em od počátku (změřeno v prohlížeči)
     .d(289, 86.2, 1);
+    @media @ctverec { .c(92, 86.2, 1); }
     @media @mobil { .m(20, 60); }
 }
 .gchlavicka_platno > .p2 { // M: inkoust začíná 0.06em od počátku (změřeno v prohlížeči), levá hrana na 677
     .d(665, 192.2, 1);
+    @media @ctverec { .c(468, 192.2, 1); }
     @media @mobil { .m(131, 68); }
 }
 .gchlavicka_platno > .p3 { // E: inkoust 0.046–0.500em, pravá hrana na 975
     .d(875, 444.2, 2);
+    @media @ctverec { .c(580, 355.9, 2); }
     @media @mobil { .m(180.2, 68); } // hned za M, jako dřív „ME“
 }
 .gchlavicka_platno > .p4 { // CON: inkoust kulatého C začíná 0.03em od počátku
     .d(1069, 550.2, 2);
+    @media @ctverec { .c(774, 461.7, 2); }
     @media @mobil { .m(160, 141); }
 }
 .gchlavicka_platno > .p4 > span {
@@ -228,6 +278,10 @@
     // od inkoustu, konec 0.015em vpravo, proto 425 od 152.4); písmo 25.67 = 425 / 16.43em
     .rozmer(425);
     .d(152.4, 339.2, 2); // horní hrana verzálek 100 pod účařím GA
+    @media @ctverec {
+        .rozmer(321.5);
+        .c(58.8, 339.6, 2);
+    }
     @media @mobil {
         .rozmer(231.8); // písmo 14
         .m(24, 28);
@@ -257,6 +311,7 @@
     word-spacing: -0.048em;
     white-space: nowrap;
     .d(1068, 47, 1);
+    @media @ctverec { .c(773, 47, 1); }
     @media @mobil {
         font-size: ~"calc(21.3 * var(--u))";
         .m(118.3, 228.8);
@@ -274,6 +329,10 @@
     white-space: nowrap;
     right: ~"calc(50% - (1766 - 960) * var(--u))";
     top: ~"calc(508.1 * var(--u) + var(--navic))";
+    @media @ctverec {
+        right: ~"calc(50% - (1220 - 640) * var(--u))";
+        top: ~"calc(366.6 * var(--u) + var(--navic))";
+    }
     @media @mobil { display: none; }
 }
 
