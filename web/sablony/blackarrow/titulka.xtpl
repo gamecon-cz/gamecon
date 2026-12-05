@@ -71,6 +71,21 @@
             prepniVideo();
             window.addEventListener('resize', prepniVideo);
         });
+
+        // Hlavička má vyplnit obrazovku pod menu, jenže menu se podle šířky okna a délky jména
+        // přihlášeného zalamuje do jednoho až tří řádků; CSS proto dostane jeho skutečnou výšku.
+        // Hned teď, ať hlavička neposkočí, a znovu při každé změně (zalomení, načtení písma).
+        {
+            const menu = document.querySelector('.menu');
+            const platno = document.currentScript.closest('.gchlavicka_platno');
+            if (menu && platno) {
+                const zapisVyskuMenu = () => platno.style.setProperty('--vyska-menu', menu.offsetHeight + 'px');
+                zapisVyskuMenu();
+                if (window.ResizeObserver) {
+                    new ResizeObserver(zapisVyskuMenu).observe(menu);
+                }
+            }
+        }
     </script>
     <div class="p p1" data-aos="zoom-out" data-aos-delay="200" data-aos-offset="0">GA</div>
     <div class="p p2" data-aos="zoom-out" data-aos-delay="250" data-aos-offset="0">M</div>
