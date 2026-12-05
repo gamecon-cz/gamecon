@@ -47,24 +47,39 @@
     }
 }
 
+// Výška pod menu: --vyska-menu změří skript v titulka.xtpl, protože menu se podle šířky okna
+// a délky jména přihlášeného zalamuje na 70, 100 i 120 px; odhad platí jen bez skriptu.
+// Na telefonu menu není sticky a odjede, tam zůstává pevných 100 px jako dřív.
+// Výška okna je svh, kde ho prohlížeč umí: vh je v mobilním Chromu a Safari výška se schovanou
+// lištou adresy, takže by hlavička o lištu přetekla.
 .gchlavicka_platno {
+    --vyska-okna: 100vh;
+    --menu: var(--vyska-menu, 70px);
     --u: ~"calc(100cqw / 1920)";
-    --navic: ~"clamp(0px, (100vh - 70px - 860 * var(--u)) / 3, 150 * var(--u))";
+    --navic: ~"clamp(0px, (var(--vyska-okna) - var(--menu) - 860 * var(--u)) / 3, 150 * var(--u))";
     position: relative;
     height: ~"calc(860 * var(--u) + 3 * var(--navic))";
     @media @ctverec { // škáluje se podle šířky i výšky, aby se celá vešla pod menu
-        --menu: 70px;
-        --u: ~"min(100cqw / 1280, (100vh - var(--menu)) / 771)";
-        --navic: ~"clamp(0px, (100vh - var(--menu) - 771 * var(--u)) / 3, 150 * var(--u))";
+        --u: ~"min(100cqw / 1280, (var(--vyska-okna) - var(--menu)) / 771)";
+        --navic: ~"clamp(0px, (var(--vyska-okna) - var(--menu) - 771 * var(--u)) / 3, 150 * var(--u))";
         height: ~"calc(771 * var(--u) + 3 * var(--navic))";
         @media (max-width: 879px) {
-            --menu: 100px; // užší menu se zalomí do dvou řádků
+            --menu: var(--vyska-menu, 100px); // užší menu se zalomí do dvou řádků
         }
     }
     @media @mobil { // tablet na výšku by podle šířky přetekl obrazovku, tady se zmenšuje i podle výšky
-        --u: ~"min(100cqw / 320, (100vh - 100px) / 469)";
+        --menu: var(--vyska-menu, 100px);
+        --u: ~"min(100cqw / 320, (var(--vyska-okna) - var(--menu)) / 469)";
         --navic: 0px;
         height: ~"calc(469 * var(--u))";
+        @media (max-width: 599px) {
+            --menu: 100px;
+        }
+    }
+}
+@supports (height: 100svh) {
+    .gchlavicka_platno {
+        --vyska-okna: 100svh;
     }
 }
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
@@ -73,12 +88,12 @@
     }
     @media @ctverec {
         .gchlavicka_platno {
-            --u: ~"min(100vw / 1280, (100vh - var(--menu)) / 771)";
+            --u: ~"min(100vw / 1280, (var(--vyska-okna) - var(--menu)) / 771)";
         }
     }
     @media @mobil {
         .gchlavicka_platno {
-            --u: ~"min(100vw / 320, (100vh - 100px) / 469)";
+            --u: ~"min(100vw / 320, (var(--vyska-okna) - var(--menu)) / 469)";
         }
     }
 }
@@ -155,7 +170,10 @@
     .ozdoba(trojuhelniky, 230, 144);
     right: 0;
     top: ~"calc(495 * var(--u) + var(--navic))";
-    @media @ctverec { top: ~"calc(353.5 * var(--u) + var(--navic))"; }
+    @media @ctverec { // město končí blíž kraji než na desktopu, překryv s ním zůstává jako tam (76)
+        right: ~"calc(-94 * var(--u))";
+        top: ~"calc(353.5 * var(--u) + var(--navic))";
+    }
 }
 .gchlavicka_ozdoba-tahOranzovy { // tah pod CON
     .ozdoba(tah-oranzovy, 317, 56);
