@@ -1,6 +1,8 @@
 // Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
 // Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320
-// a okna skoro čtvercová (rozložený Galaxy Fold, tablet 4:3 na šířku) na plátno široké 1280.
+// a okna skoro čtvercová (rozložený Galaxy Fold, iPad 4:3 na výšku, monitor 4:3 nebo 5:4, iPad na
+// šířku bez lišty Safari) na plátno široké 1280. Rozhoduje okno, ne displej: iPad na šířku má
+// s lištou poměr nad 7:5, a tak desktopovou kompozici.
 // Desktop se škáluje jen podle šířky, stejně jako původní web (velikost chtěla autorka karty zachovat),
 // mobilní kompozice i podle výšky okna; pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje.
 // Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
@@ -50,8 +52,9 @@
 // Výška pod menu: --vyska-menu změří skript v titulka.xtpl, protože menu se podle šířky okna
 // a délky jména přihlášeného zalamuje na 70, 100 i 120 px; odhad platí jen bez skriptu.
 // Na telefonu menu není sticky a odjede, tam zůstává pevných 100 px jako dřív.
-// Výška okna je svh, kde ho prohlížeč umí: vh je v mobilním Chromu a Safari výška se schovanou
-// lištou adresy, takže by hlavička o lištu přetekla.
+// Výška okna je od 600 px šířky svh, kde ho prohlížeč umí: vh je v mobilním Chromu a Safari výška
+// se schovanou lištou adresy, takže by hlavička na tabletu o lištu přetekla. Telefon zůstává na vh,
+// aby se hlavička na nízkých telefonech nezmenšila proti dřívějšku.
 .gchlavicka_platno {
     --vyska-okna: 100vh;
     --menu: var(--vyska-menu, 70px);
@@ -78,8 +81,10 @@
     }
 }
 @supports (height: 100svh) {
-    .gchlavicka_platno {
-        --vyska-okna: 100svh;
+    @media (min-width: 600px) {
+        .gchlavicka_platno {
+            --vyska-okna: 100svh;
+        }
     }
 }
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
@@ -170,9 +175,9 @@
     .ozdoba(trojuhelniky, 230, 144);
     right: 0;
     top: ~"calc(495 * var(--u) + var(--navic))";
-    @media @ctverec { // město končí blíž kraji než na desktopu, překryv s ním zůstává jako tam (76)
-        right: ~"calc(-94 * var(--u))";
-        top: ~"calc(353.5 * var(--u) + var(--navic))";
+    @media @ctverec { // od středu jako město, ať s ním mají překryv 76 jako na desktopu i při plátně užším než okno
+        right: auto;
+        .c(1144, 353.5, 1);
     }
 }
 .gchlavicka_ozdoba-tahOranzovy { // tah pod CON
