@@ -1,8 +1,8 @@
 // Hlavička titulky je plátno, které se celé škáluje jednou jednotkou --u (jeden pixel návrhu).
 // Desktop se kreslí na plátno široké 1920 jednotek, mobil a tablet na výšku na plátno široké 320
-// a okna skoro čtvercová (rozložený Galaxy Fold, iPad 4:3 na výšku, monitor 4:3 nebo 5:4, iPad na
-// šířku bez lišty Safari) na plátno široké 1280. Rozhoduje okno, ne displej: iPad na šířku má
-// s lištou poměr nad 7:5, a tak desktopovou kompozici.
+// a okna nejvýš 8:5 (rozložený Galaxy Fold, monitor 4:3 nebo 5:4, iPad a Surface Pro 3:2 na šířku,
+// i s lištou prohlížeče) na plátno široké 1280. Rozhoduje okno, ne displej: okno prohlížeče
+// na notebooku je i s 3:2 displejem širší než 8:5, a tak má desktopovou kompozici.
 // Desktop se škáluje jen podle šířky, stejně jako původní web (velikost chtěla autorka karty zachovat),
 // mobilní kompozice i podle výšky okna; pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje.
 // Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
@@ -13,16 +13,19 @@
 // proto .d() bere i počet těch mezer nad prvkem. Mezera se roztáhne nejvýš na 2,5násobek.
 // Čtvercová kompozice má stejné řádky i písmo 200 jako desktop, jen užší fotku, video a mezeru
 // mezi nimi, takže písmena zaberou víc šířky; škáluje se podle šířky i výšky a mezery má stejné.
+// Okno širší než asi 3:2 ji omezí výškou: plátno je pak užší než okno a obsah je uprostřed.
 //
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
 // boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
 
 // kompozice pro mobil a tablet na výšku
 @mobil: ~"(max-width: 599px), (max-aspect-ratio: 4/5)";
-// kompozice pro okna skoro čtvercová: pod poměrem 7:5 by desktop nechal pod sebou prázdno
-// (mezery už jsou na maximu) a písmena by byla zbytečně malá. Přesně 4:5 patří mobilu,
-// jehož pravidla jsou ve zdroji vždy až za čtvercovými.
-@ctverec: ~"(min-width: 600px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 7/5)";
+// kompozice pro okna skoro čtvercová a pro tablety na šířku: do poměru 8:5 by desktop roztáhl
+// mezery skoro na dvojnásobek a písmena by v nich byla malá (Surface Pro 3:2 na šířku), pod 7:5
+// by pod sebou nechal i prázdno. Okna prohlížeče na notebooku a monitoru začínají kolem 1,7,
+// takže jim desktop zůstává. Přesně 4:5 patří mobilu, jehož pravidla jsou ve zdroji vždy až
+// za čtvercovými.
+@ctverec: ~"(min-width: 600px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5)";
 
 // pozice v obsahu, který je na plátně uprostřed (desktop má střed na 960, čtverec na 640, mobil na 160)
 .d(@x, @y, @mezer: 0) {
