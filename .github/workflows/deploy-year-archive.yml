@@ -68,72 +68,36 @@ jobs:
                     fi
                     sha7=$(git rev-parse --short=7 HEAD)
 
-                    # Per-year base image map. Older years' code predates
-                    # PHP 8.1/8.2 deprecations (the app's error handler
-                    # escalates any deprecation to a fatal 500), so they must
-                    # build on a period-correct PHP. We use the official,
-                    # publicly-pullable php:<ver>-apache images directly —
-                    # Dockerfile.archive's setup block installs the needed
-                    # extensions on a bare base — so no custom base image /
-                    # registry is involved. Default (unlisted years) = the
-                    # gameconcz/gamecon:8.3-runtime image baked into Dockerfile.archive.
-                    # Add a row when a year's PHP era is confirmed during recon.
+                    # Per-year base: older code needs a period-correct PHP (the
+                    # app turns every deprecation into a fatal 500). 1998-2025
+                    # build on .docker/archive/Dockerfile, because Sury still
+                    # patches 5.6, 7.3 and 8.2 and php.net does not.
+                    archive_base=""
+                    base_image="gameconcz/gamecon:8.3-runtime"
                     case "$year" in
-                        # 2003–2011 are STATIC archives (the live DB + router
+                        # 1998–2011 are STATIC archives (the live DB + router
                         # are lost) — flat HTML reconstructed from the Internet
-                        # Archive. Any base works; php:5.6-apache matches their
-                        # neighbours and stays lightweight (no PHP executes).
-                        # 1998–2008 are the Altar-era sites (1998–2005 = altar.cz
+                        # Archive, so Apache serves them without PHP. 1998–2008
+                        # are the Altar-era sites (1998–2005 = altar.cz
                         # /gamecon/ path; 2006–2008 = gamecon.altar.cz subdomain;
                         # different CMS), still pure static HTML — same base.
                         # (2002 = the Avalcon/Eurocon year in Chotěboř; 1998–2001 =
                         # minimal results-centric archives — Wayback caught only the
                         # 1998 homepage + the DrD-championship results listings.)
-                        1998) base_image="php:5.6-apache" ;;
-                        1999) base_image="php:5.6-apache" ;;
-                        2000) base_image="php:5.6-apache" ;;
-                        2001) base_image="php:5.6-apache" ;;
-                        2002) base_image="php:5.6-apache" ;;
-                        2003) base_image="php:5.6-apache" ;;
-                        2004) base_image="php:5.6-apache" ;;
-                        2005) base_image="php:5.6-apache" ;;
-                        2006) base_image="php:5.6-apache" ;;
-                        2007) base_image="php:5.6-apache" ;;
-                        2008) base_image="php:5.6-apache" ;;
-                        2009) base_image="php:5.6-apache" ;;
-                        2010) base_image="php:5.6-apache" ;;
-                        2011) base_image="php:5.6-apache" ;;
-                        2012) base_image="php:5.6-apache" ;;
-                        2013) base_image="php:5.6-apache" ;;
-                        2014) base_image="php:5.6-apache" ;;
-                        2015) base_image="php:5.6-apache" ;;
-                        2016) base_image="php:5.6-apache" ;;
-                        2017) base_image="php:7.3-apache" ;;
-                        2018) base_image="php:7.3-apache" ;;
-                        2019) base_image="php:7.3-apache" ;;
-                        2020) base_image="php:7.3-apache" ;;
-                        2021) base_image="php:7.3-apache" ;;
-                        # 2022–2025 are frozen code written for PHP 8.2. The image
-                        # tag carries the PHP version, so :8.2 stays pullable after
-                        # the default moves on; a dispatch from main must not
-                        # silently rebuild these years on a newer PHP.
-                        2022) base_image="gameconcz/gamecon:8.2" ;;
-                        2023) base_image="gameconcz/gamecon:8.2" ;;
-                        2024) base_image="gameconcz/gamecon:8.2" ;;
-                        2025) base_image="gameconcz/gamecon:8.2" ;;
-                        # 2026 is frozen code written for PHP 8.3, pinned for the
-                        # same reason before the default moves on.
+                        199[89]|200[0-9]|2010|2011) archive_base="static" ;;
+                        2012|2013|2014|2015|2016) archive_base="5.6" ;;
+                        2017|2018|2019|2020|2021) archive_base="7.3" ;;
+                        # 2022–2025 are frozen code written for PHP 8.2.
+                        2022|2023|2024|2025) archive_base="8.2" ;;
+                        # 2026 is frozen code written for PHP 8.3, pinned before
+                        # the default moves on: a dispatch from main must not
+                        # silently rebuild it on a newer PHP.
                         2026) base_image="gameconcz/gamecon:8.3-runtime" ;;
-                        *)    base_image="gameconcz/gamecon:8.3-runtime" ;;
                     esac
 
-                    # PHP extensions to install on a bare base. Defaults to the
-                    # modern set; very old years that run on an EOL Debian base
-                    # (whose apt repos are gone) need a trimmed list so the
-                    # Dockerfile's apt step is skipped. 2016-2018 (PHP 5.6) need
-                    # only mysqli; 2015 and older use the even-older mysql_*
-                    # extension (mysql, removed in PHP 7 but installable on 5.6).
-                    # Both build with no apt packages.
+                    # PHP extensions Dockerfile.archive checks for and installs
+                    # when missing; the archive bases already have them all.
+                    # 2015 and older use the mysql_* extension (gone in PHP 7).
                     case "$year" in
                         # 1998–2011 static archives need no PHP extension at
                         # all (no DB, no dynamic code) — empty list skips the
@@ -164,9 +128,10 @@ jobs:
 
                     echo "year=$year" >> "$GITHUB_OUTPUT"
                     echo "sha7=$sha7" >> "$GITHUB_OUTPUT"
+                    echo "archive_base=$archive_base" >> "$GITHUB_OUTPUT"
                     echo "base_image=$base_image" >> "$GITHUB_OUTPUT"
                     echo "php_exts=$php_exts" >> "$GITHUB_OUTPUT"
-                    echo "Deploying year $year ($sha7) on base $base_image (exts: $php_exts)"
+                    echo "Deploying year $year ($sha7) on base ${archive_base:+archive base }${archive_base:-$base_image} (exts: $php_exts)"
 
             -   name: Log in to GHCR
                 uses: docker/login-action@v3
@@ -177,6 +142,74 @@ jobs:
 
             -   name: Set up Docker Buildx
                 uses: docker/setup-buildx-action@v3
+
+            -   name: Check out the recipe of the archive base
+                # From this run's own commit (main): the workspace root holds
+                # the archive branch, the build context of the archive image,
+                # so the recipe is removed again before that build.
+                if: steps.year.outputs.archive_base != ''
+                uses: actions/checkout@v4
+                with:
+                    ref: ${{ github.sha }}
+                    path: archive-base-recipe
+                    sparse-checkout: .docker/archive
+
+            -   name: Find Sury's newest build of the PHP minor
+                id: sury
+                if: steps.year.outputs.archive_base != '' && steps.year.outputs.archive_base != 'static'
+                env:
+                    MINOR: ${{ steps.year.outputs.archive_base }}
+                run: |
+                    versions=$(curl -fsSL https://packages.sury.org/php/dists/trixie/main/binary-amd64/Packages.gz | gunzip \
+                        | awk -v package="php$MINOR-common" '$1 == "Package:" { found = ($2 == package) } found && $1 == "Version:" { print $2 }')
+                    newest=""
+                    for version in $versions; do
+                        if [ -z "$newest" ] || dpkg --compare-versions "$version" gt "$newest"; then
+                            newest=$version
+                        fi
+                    done
+                    if [ -z "$newest" ]; then
+                        echo "::error::packages.sury.org lists no php$MINOR-common for trixie" >&2
+                        exit 1
+                    fi
+                    echo "minor=$MINOR" >> "$GITHUB_OUTPUT"
+                    echo "build=$newest" >> "$GITHUB_OUTPUT"
+                    echo "PHP $MINOR from Sury: $newest"
+
+            -   name: Build + push archive base
+                # No build cache, so every deploy also takes Debian's current
+                # Apache and libraries; the base is pushed only for the next step.
+                id: base
+                if: steps.year.outputs.archive_base != ''
+                uses: docker/build-push-action@v6
+                with:
+                    context: archive-base-recipe/.docker/archive
+                    pull: true
+                    no-cache: true
+                    push: true
+                    tags: ghcr.io/${{ github.repository_owner }}/gamecon:archive-base-${{ steps.year.outputs.archive_base }}
+                    build-args: |
+                        PHP_MINOR=${{ steps.sury.outputs.minor }}
+                        PHP_BUILD=${{ steps.sury.outputs.build }}
+
+            -   name: Pick the base of the archive image
+                id: base_image
+                env:
+                    ARCHIVE_BASE: ${{ steps.year.outputs.archive_base }}
+                    BASE_DIGEST: ${{ steps.base.outputs.digest }}
+                    BASE_IMAGE: ${{ steps.year.outputs.base_image }}
+                    OWNER: ${{ github.repository_owner }}
+                run: |
+                    rm -rf archive-base-recipe
+                    if [ -n "$ARCHIVE_BASE" ] && ! grep -q '^FROM \${BASE_IMAGE}' Dockerfile.archive; then
+                        echo "::error::Dockerfile.archive of this branch ignores BASE_IMAGE, so it would not build on the archive base" >&2
+                        exit 1
+                    fi
+                    if [ -n "$ARCHIVE_BASE" ]; then
+                        echo "image=ghcr.io/$OWNER/gamecon:archive-base-$ARCHIVE_BASE@$BASE_DIGEST" >> "$GITHUB_OUTPUT"
+                    else
+                        echo "image=$BASE_IMAGE" >> "$GITHUB_OUTPUT"
+                    fi
 
             -   name: Build + push archive image
                 # Two tags pushed per build:
@@ -203,7 +236,7 @@ jobs:
                     # archives (not user data) — fine to bake. GHCR repo is
                     # private.
                     build-args: |
-                        BASE_IMAGE=${{ steps.year.outputs.base_image }}
+                        BASE_IMAGE=${{ steps.base_image.outputs.image }}
                         PHP_EXTS=${{ steps.year.outputs.php_exts }}
                         PREVIEW_BASIC_AUTH_USER=${{ secrets.PREVIEW_BASIC_AUTH_USER }}
                         PREVIEW_BASIC_AUTH_PASSWORD=${{ secrets.PREVIEW_BASIC_AUTH_PASSWORD }}
@@ -244,8 +277,8 @@ jobs:
                 #
                 # Reference the SHA-pinned tag (not the rolling year tag)
                 # so the deploy is guaranteed to be this commit's build.
-                # If the script falls back to a cached image, it can
-                # only ever match this exact commit.
+                # If the script falls back to a cached image, it is this
+                # commit on the base of an earlier deploy of it.
                 env:
                     GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: |
