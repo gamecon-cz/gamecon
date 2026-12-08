@@ -26,7 +26,8 @@
 # verified in the recon log in the ansible repo
 # (docs/year-archive-phase0-recon.md).
 
-FROM gameconcz/gamecon:8.2
+ARG BASE_IMAGE=gameconcz/gamecon:8.2
+FROM ${BASE_IMAGE}
 
 USER root
 
