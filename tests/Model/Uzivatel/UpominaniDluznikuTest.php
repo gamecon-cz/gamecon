@@ -6,6 +6,7 @@ namespace Gamecon\Tests\Model\Uzivatel;
 
 use Gamecon\Cas\DateTimeImmutableStrict;
 use Gamecon\Command\FioStazeniNovychPlateb;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\MailLogger;
 use Gamecon\Logger\JobResultLoggerInterface;
 use Gamecon\Role\Role;
@@ -1572,6 +1573,65 @@ SQL,
             'vlastní, Čech'    => [TypUpominky::VLASTNI, Stat::CZ, false],
             'vlastní, Slovák'  => [TypUpominky::VLASTNI, Stat::SK, true],
         ];
+    }
+
+    /**
+     * Anglická upomínka má upozornění anglicky a hned za větou o QR kódu; vlastní znění je český text, upozornění
+     * v něm proto zůstává česky i u anglického účtu.
+     *
+     * @test
+     */
+    public function anglickaUpominkaUpozorniNaZahranicniPlatbuAnglicky()
+    {
+        $anglicka = $this->dejUpominaniDluzniku()->dejEmailZpravu(
+            TypUpominky::TYDEN,
+            250,
+            12345,
+            UcastNaGc::PRITOMEN,
+            ROCNIK,
+            '',
+            'Tester',
+            ROCNIK,
+            Stat::JINY,
+            Jazyk::ANGLICTINA,
+        );
+        self::assertStringContainsString(
+            "or use the payment QR code attached to this e-mail.\n\nPaying from a foreign bank account?",
+            $anglicka,
+        );
+        self::assertStringContainsString(UpominaniDluzniku::PRILOHA_QR_SEPA, $anglicka);
+        self::assertStringNotContainsString('Platíš ze zahraničního účtu', $anglicka);
+        self::assertStringNotContainsString('%platba_ze_zahranici%', $anglicka);
+
+        $anglickaCechovi = $this->dejUpominaniDluzniku()->dejEmailZpravu(
+            TypUpominky::TYDEN,
+            250,
+            12345,
+            UcastNaGc::PRITOMEN,
+            ROCNIK,
+            '',
+            'Tester',
+            ROCNIK,
+            Stat::CZ,
+            Jazyk::ANGLICTINA,
+        );
+        self::assertStringNotContainsString('Paying from a foreign bank account', $anglickaCechovi);
+        self::assertStringNotContainsString('%platba_ze_zahranici%', $anglickaCechovi);
+
+        $this->ulozVlastniZneniSPlatbouZeZahranici();
+        $vlastni = $this->dejUpominaniDluzniku()->dejEmailZpravu(
+            TypUpominky::VLASTNI,
+            250,
+            12345,
+            UcastNaGc::PRITOMEN,
+            ROCNIK,
+            '',
+            'Tester',
+            ROCNIK,
+            Stat::SK,
+            Jazyk::ANGLICTINA,
+        );
+        self::assertStringContainsString('Platíš ze zahraničního účtu?', $vlastni);
     }
 
     // ==================== Helper methods ====================
