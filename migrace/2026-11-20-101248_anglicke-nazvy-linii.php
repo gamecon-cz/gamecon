@@ -9,11 +9,11 @@ declare(strict_types=1);
 // The URL (url_typu_mn) stays Czech, the English website keeps Czech addresses (/en/larpy).
 $this->q(<<<'SQL'
 ALTER TABLE akce_typy
-    ADD COLUMN typ_1p_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název v jednotném čísle, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS typ_1p_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název v jednotném čísle, NULL = jen česky'
         AFTER typ_1p,
-    ADD COLUMN typ_1pmn_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název linie, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS typ_1pmn_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název linie, NULL = jen česky'
         AFTER typ_1pmn,
-    ADD COLUMN popis_kratky_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický krátký popis, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS popis_kratky_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický krátký popis, NULL = jen česky'
         AFTER popis_kratky
 SQL,
 );

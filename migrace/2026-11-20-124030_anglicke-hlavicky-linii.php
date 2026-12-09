@@ -9,7 +9,7 @@ declare(strict_types=1);
 // next to the Czech one in the admin (Web → Hlavičky linií).
 $this->q(<<<'SQL'
 ALTER TABLE akce_typy_hlavicky
-    ADD COLUMN sekce_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglicky, kdo linii vede, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS sekce_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglicky, kdo linii vede, NULL = jen česky'
         AFTER sekce
 SQL,
 );

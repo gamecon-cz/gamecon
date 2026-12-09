@@ -10,7 +10,7 @@ declare(strict_types=1);
 // after the comma is the label of that editor (DbffMarkdownDirect::label()).
 $this->q(<<<'SQL'
 ALTER TABLE stranky
-    ADD COLUMN obsah_en LONGTEXT NULL DEFAULT NULL COMMENT 'markdown, Obsah anglicky (prázdné = stránka je jen česky)'
+    ADD COLUMN IF NOT EXISTS obsah_en LONGTEXT NULL DEFAULT NULL COMMENT 'markdown, Obsah anglicky (prázdné = stránka je jen česky)'
         AFTER obsah
 SQL,
 );

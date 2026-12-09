@@ -9,9 +9,9 @@ declare(strict_types=1);
 // so it would let 'EN' or 'en ' through, while JazykAktivity::tryFrom() accepts only the exact value.
 $this->q(<<<'SQL'
 ALTER TABLE akce_seznam
-    ADD COLUMN jazyk VARCHAR(16) NOT NULL DEFAULT 'cs' COLLATE utf8mb4_czech_ci
+    ADD COLUMN IF NOT EXISTS jazyk VARCHAR(16) NOT NULL DEFAULT 'cs' COLLATE utf8mb4_czech_ci
         COMMENT 'jazyk, ve kterém aktivita probíhá: cs, en, cs-en (obojí), nezavisla (jazykově nezávislá)'
         AFTER popis_kratky,
-    ADD CONSTRAINT akce_seznam_jazyk_znamy CHECK (BINARY jazyk IN ('cs', 'en', 'cs-en', 'nezavisla'))
+    ADD CONSTRAINT IF NOT EXISTS akce_seznam_jazyk_znamy CHECK (BINARY jazyk IN ('cs', 'en', 'cs-en', 'nezavisla'))
 SQL,
 );

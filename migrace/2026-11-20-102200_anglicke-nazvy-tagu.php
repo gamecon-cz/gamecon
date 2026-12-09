@@ -9,13 +9,13 @@ declare(strict_types=1);
 // The Czech name stays the key: the activity import and export match tags by it.
 $this->q(<<<'SQL'
 ALTER TABLE sjednocene_tagy
-    ADD COLUMN nazev_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS nazev_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název, NULL = jen česky'
         AFTER nazev
 SQL,
 );
 $this->q(<<<'SQL'
 ALTER TABLE kategorie_sjednocenych_tagu
-    ADD COLUMN nazev_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název, NULL = jen česky'
+    ADD COLUMN IF NOT EXISTS nazev_en VARCHAR(255) NULL DEFAULT NULL COMMENT 'anglický název, NULL = jen česky'
         AFTER nazev
 SQL,
 );
