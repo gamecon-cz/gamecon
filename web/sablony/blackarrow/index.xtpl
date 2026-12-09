@@ -41,7 +41,7 @@
             <a href="instagram" target="_blank" class="paticka_ext paticka_instagram">Instagram</a>
             <a href="youtube" target="_blank" class="paticka_ext paticka_youtube">Youtube</a>
             <!-- begin: jazyk -->
-            <a href="{jazykUrl}" class="paticka_ext paticka_jazyk" title="{jazykTitulek}" lang="{jazykKod}" hreflang="{jazykKod}">{jazykNazev}</a>
+            <a href="{jazykUrl}" class="paticka_ext paticka_jazyk" data-koren-stranky="{jazykKorenStranky}" data-koren-jazyka="{jazykKorenJazyka}" title="{jazykTitulek}" lang="{jazykKod}" hreflang="{jazykKod}">{jazykNazev}</a>
             <!-- end: jazyk -->
         </div>
     </div>

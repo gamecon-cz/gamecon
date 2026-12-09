@@ -376,6 +376,30 @@ SQL,
         self::assertStringNotContainsString('menu_jazyk', $telo);
     }
 
+    /**
+     * Preact mění adresu bez načtení stránky (den a filtry programu), skript v bundlu proto odkaz přepínače před
+     * použitím přepíše podle adresy v prohlížeči (ui/src/utils/prepinacJazyka.ts). Potřebuje k tomu kořen webu
+     * v jazyce stránky a v cílovém jazyce.
+     */
+    public function testPrepinacJazykaNeseKorenyWebuProSkript(): void
+    {
+        ['telo' => $cesky] = $this->stahni('web/program');
+        self::assertMatchesRegularExpression(
+            '~<a href="' . preg_quote(URL_WEBU . '/en/program?jazyk=en', '~') . '" class="paticka_ext paticka_jazyk"'
+            . ' data-koren-stranky="' . preg_quote(URL_WEBU . '/', '~') . '"'
+            . ' data-koren-jazyka="' . preg_quote(URL_WEBU . '/en/', '~') . '"[^>]* hreflang="en">~',
+            $cesky,
+        );
+
+        ['telo' => $anglicky] = $this->stahni('web/en/program');
+        self::assertMatchesRegularExpression(
+            '~<a href="' . preg_quote(URL_WEBU . '/program?jazyk=cs', '~') . '" class="paticka_ext paticka_jazyk"'
+            . ' data-koren-stranky="' . preg_quote(URL_WEBU . '/en/', '~') . '"'
+            . ' data-koren-jazyka="' . preg_quote(URL_WEBU . '/', '~') . '"[^>]* hreflang="cs">~',
+            $anglicky,
+        );
+    }
+
     public function testFetchSeNepresmerovava(): void
     {
         ['kod' => $kod] = $this->stahni(

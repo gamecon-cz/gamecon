@@ -14,6 +14,11 @@ use Gamecon\XTemplate\XTemplate;
  *
  * Výchozí jazyk volí web sám podle prohlížeče (JazykPozadavku::getJazykPodleProhlizece()), přepínač je proto
  * jen oprava špatného odhadu a stačí mu místo v patičce.
+ *
+ * Odkaz je složený z adresy požadavku. Preact ale adresu mění bez načtení stránky (den a filtry programu, filtr
+ * linie a archivu přednášek), proto má odkaz v `data-koren-*` kořen webu v jazyce stránky a v cílovém jazyce
+ * a skript v bundlu (ui/src/utils/prepinacJazyka.ts) ho před použitím přepíše podle adresy v prohlížeči. Bez JS
+ * a na stránkách bez bundlu (tam adresu nic nemění) platí odkaz ze serveru.
  */
 final class PrepinacJazyka
 {
@@ -30,13 +35,15 @@ final class PrepinacJazyka
                 continue;
             }
             $sablona->assign([
-                'jazykUrl'     => htmlspecialchars(
+                'jazykUrl'          => htmlspecialchars(
                     $jazykPozadavku?->urlPrepnuti($jazyk)
                     ?? \urlWebu('', $jazyk),
                 ),
-                'jazykTitulek' => htmlspecialchars(\t('jazyk.prepnout', [], $jazyk)),
-                'jazykKod'     => $jazyk->value,
-                'jazykNazev'   => $jazyk->vlastniNazev(),
+                'jazykKorenStranky' => htmlspecialchars(\urlWebu('', $aktualniJazyk)),
+                'jazykKorenJazyka'  => htmlspecialchars(\urlWebu('', $jazyk)),
+                'jazykTitulek'      => htmlspecialchars(\t('jazyk.prepnout', [], $jazyk)),
+                'jazykKod'          => $jazyk->value,
+                'jazykNazev'        => $jazyk->vlastniNazev(),
             ]);
             $sablona->parse($blok);
         }
