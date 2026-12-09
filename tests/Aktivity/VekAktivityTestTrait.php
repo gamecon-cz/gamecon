@@ -164,7 +164,7 @@ trait VekAktivityTestTrait
     /**
      * Šéf sekce larpů z hlavičky linie (admin Web → Hlavičky linií); null hlavičku smaže.
      */
-    private function nastavSefaSekceLarpu(?string $sekce, ?string $email = null): void
+    private function nastavSefaSekceLarpu(?string $sekce, ?string $email = null, ?string $sekceEn = null): void
     {
         dbQuery(<<<'SQL'
             DELETE FROM akce_typy_hlavicky WHERE id_typu = $0
@@ -177,12 +177,13 @@ trait VekAktivityTestTrait
             return;
         }
         dbQuery(<<<'SQL'
-            INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, email) VALUES ($0, $1, $2, $3)
+            INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, email, sekce_en) VALUES ($0, $1, $2, $3, $4)
             SQL, [
             0 => TypAktivity::LARP,
             1 => $sekce,
             2 => 'Lenka „Cemi“ Testovací',
             3 => $email,
+            4 => $sekceEn,
         ]);
     }
 

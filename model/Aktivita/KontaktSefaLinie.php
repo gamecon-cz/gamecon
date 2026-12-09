@@ -15,9 +15,6 @@ use Gamecon\Jazyk\Jazyk;
  */
 class KontaktSefaLinie
 {
-    private const string SEF_PROGRAMU = 'šéf programu';
-    private const string SEF_SEKCE    = 'šéf sekce';
-
     /**
      * Hlavičky všech linií, načtené jedním dotazem při prvním dotazu v požadavku: upozornění na věk se v programu
      * počítá u každé aktivity. Hlavička se mění v jiném požadavku (admin Web → Hlavičky linií).
@@ -120,17 +117,26 @@ class KontaktSefaLinie
      * Kdo to je, malým písmenem jako podmět věty („šéfka Larpů se to ale dozví“).
      * Sekce je v hlavičce volný text, do věty proto jde, jen když je to role („šéf …“, „šéfka …“). Jinak („Larpy“,
      * „LKD tým“) obecně „šéf sekce“. Bez e-mailu v hlavičce píše šéf programu, i když hlavička sekci má.
+     * V jazyce stránky (nebo v předaném), mimo web (admin, cron) tedy česky. Anglicky se členem („the head of RPG
+     * will be notified“) a jen z anglického textu hlavičky (`sekce_en`, „head of …“): česká sekce by do anglické
+     * věty nepatřila, bez anglického textu je to obecně „the head of the section“.
      */
-    public function getKdo(): string
+    public function getKdo(?Jazyk $jazyk = null): string
     {
+        $jazyk ??= AktualniJazyk::jazyk();
         if ($this->email === null) {
-            return self::SEF_PROGRAMU;
+            return \t('aktivity.upozorneni_na_vek.sef_programu', [], $jazyk);
+        }
+        if ($jazyk === Jazyk::ANGLICTINA) {
+            return $this->sekceEn !== null && preg_match('~^head of\b~i', $this->sekceEn)
+                ? 'the ' . lcfirst($this->sekceEn)
+                : \t('aktivity.upozorneni_na_vek.sef_sekce', [], $jazyk);
         }
         if ($this->sekce !== null && preg_match('~^šéf~iu', $this->sekce)) {
             // v hlavičce „šéfka Larpů“ i „Šéf D&D/JaD turnaje“, ve větě je uprostřed
             return mb_lcfirst($this->sekce);
         }
 
-        return self::SEF_SEKCE;
+        return \t('aktivity.upozorneni_na_vek.sef_sekce', [], $jazyk);
     }
 }

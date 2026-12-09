@@ -1,11 +1,13 @@
 import { Fragment, FunctionComponent } from "preact";
+import { t } from "../../../../i18n";
 import { useUpozorněníNaVěkModal } from "../../../../store/program/selektory";
 import { zavřiUpozorněníNaVěk } from "../../../../store/program/slices/všeobecnéSlice";
 
 /**
  * Před přihlášením na aktivitu, na jejíž minimální věk (štítek „Věk: 15+") účastník v den aktivity nedosáhne.
  * Přihlášení nebrání: šéf sekce dostane e-mail a ozve se účastníkovi, ten se mu může ozvat i sám.
- * Text je celý z PHP (Aktivita::getUpozorneniNaVek()), stejný ukazuje záložní confirm() na stránkách linií.
+ * Nadpis a text jsou celé z PHP (Aktivita::getUpozorneniNaVek()) v jazyce stránky, stejné ukazuje záložní confirm()
+ * na stránkách linií; tlačítka jsou ze slovníku Preactu.
  */
 export const UpozorneniNaVekModal: FunctionComponent = () => {
   const upozornění = useUpozorněníNaVěkModal();
@@ -31,8 +33,8 @@ export const UpozorneniNaVekModal: FunctionComponent = () => {
             </Fragment>
           ))}
         </p>
-        <button class="vpravo" style={{ marginLeft: "8px" }} onClick={() => { zavřiUpozorněníNaVěk(true); }}>Přihlásit</button>
-        <button class="vpravo zpet" onClick={() => { zavřiUpozorněníNaVěk(false); }}>Zpět</button>
+        <button class="vpravo" style={{ marginLeft: "8px" }} onClick={() => { zavřiUpozorněníNaVěk(true); }}>{t("program.upozorneni_na_vek.prihlasit")}</button>
+        <button class="vpravo zpet" onClick={() => { zavřiUpozorněníNaVěk(false); }}>{t("program.upozorneni_na_vek.zpet")}</button>
       </div>
     </div>
   );

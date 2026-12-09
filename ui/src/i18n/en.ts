@@ -46,6 +46,8 @@ export const en: Slovník = {
   "program.odhlasit.otazka": "Are you sure you want to cancel your sign-up for {aktivita}?",
   "program.odhlasit.potvrdit": "Cancel sign-up",
   "program.odhlasit.zavrit": "Close",
+  "program.upozorneni_na_vek.prihlasit": "Sign up",
+  "program.upozorneni_na_vek.zpet": "Back",
   "program.chyba.prihlaseni_vyprselo": "Your login has expired, please log in again.",
   "program.chyba.bez_opravneni": "You don’t have permission to do this.",
   "program.chyba.http": "The server responded with an error (HTTP {status}).",

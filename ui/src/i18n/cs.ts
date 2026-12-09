@@ -48,6 +48,8 @@ export const cs = {
   "program.odhlasit.otazka": "Opravdu se chceš odhlásit z aktivity {aktivita}?",
   "program.odhlasit.potvrdit": "Odhlásit!",
   "program.odhlasit.zavrit": "Zavřít",
+  "program.upozorneni_na_vek.prihlasit": "Přihlásit",
+  "program.upozorneni_na_vek.zpet": "Zpět",
   "program.chyba.prihlaseni_vyprselo": "Přihlášení vypršelo, přihlas se prosím znovu.",
   "program.chyba.bez_opravneni": "Na tohle nemáš oprávnění.",
   "program.chyba.http": "Server odpověděl chybou (HTTP {status}).",

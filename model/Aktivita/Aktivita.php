@@ -3895,7 +3895,8 @@ HTML
      * (getNesplnenyMinimalniVek()), jinak null. U turnaje podle aktivity, na kterou se hlásí (první kolo), na věk
      * dalších kol, na která ho přihlášení přihlásí také, se neupozorňuje (záměr, stačí první kolo). Jediný zdroj
      * textu: dialog v Preactu (UpozorneniNaVekModal) ho dostane z API programu (getUpozorneniNaVekProPrihlasovatko())
-     * nebo ze stránky linie, stejný text ukáže i záložní confirm().
+     * nebo ze stránky linie, stejný text ukáže i záložní confirm(). Je v jazyce požadavku (katalog
+     * `aktivity.upozorneni_na_vek.*`), pod /en/ i z /en/api/ tedy anglicky, v adminu česky.
      * Přihlásit se smí, šéf sekce o tom ale dostane e-mail (napisSefoviSekceOMladsimUcastnikovi()) a ozve se mu.
      *
      * @return array{nadpis: string, text: string, kontakt: string}|null kontakt je e-mail šéfa sekce, který je v textu
@@ -3909,11 +3910,17 @@ HTML
         }
         $kontakt = $this->getKontaktSefaSekce();
 
+        // věk jako řetězec, ICU by číslo formátovalo
         return [
-            'nadpis'  => "Aktivita {$this->nazev()} je od {$mladsi->minimalniVek} let",
-            'text'    => "V den aktivity ti ještě nebude {$mladsi->minimalniVek}. Přihlásit se můžeš, {$kontakt->getKdo()} se to ale dozví"
-                         . ' a ozve se ti e-mailem. Když se nedomluvíte, může tě z aktivity odhlásit, sleduj proto e-mail.'
-                         . " Ozvat se můžeš i ty na {$kontakt->getEmail()}.",
+            'nadpis'  => \t('aktivity.upozorneni_na_vek.nadpis', [
+                'nazev' => $this->nazev(),
+                'vek'   => (string) $mladsi->minimalniVek,
+            ]),
+            'text'    => \t('aktivity.upozorneni_na_vek.text', [
+                'vek'   => (string) $mladsi->minimalniVek,
+                'kdo'   => $kontakt->getKdo(),
+                'email' => $kontakt->getEmail(),
+            ]),
             'kontakt' => $kontakt->getEmail(),
         ];
     }

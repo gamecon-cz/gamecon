@@ -14,6 +14,13 @@ aktivity:
     vypraveci: Vypravěči
     archiv_prednasek: Archiv přednášek
     vypravec_bez_popisu: popisek od vypravěče nemáme
+    # před přihlášením na aktivitu, na jejíž minimální věk účastník v den aktivity nedosáhne (Aktivita::getUpozorneniNaVek());
+    # {kdo} je šéf sekce z hlavičky linie nebo jeden z obecných textů níž (KontaktSefaLinie::getKdo())
+    upozorneni_na_vek:
+        nadpis: "Aktivita {nazev} je od {vek} let"
+        text: "V den aktivity ti ještě nebude {vek}. Přihlásit se můžeš, {kdo} se to ale dozví a ozve se ti e-mailem. Když se nedomluvíte, může tě z aktivity odhlásit, sleduj proto e-mail. Ozvat se můžeš i ty na {email}."
+        sef_programu: šéf programu
+        sef_sekce: šéf sekce
 
 jazyk:
     prepnout: Přepnout do češtiny

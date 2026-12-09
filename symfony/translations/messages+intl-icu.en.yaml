@@ -14,6 +14,13 @@ aktivity:
     vypraveci: Game Masters
     archiv_prednasek: Talks archive
     vypravec_bez_popisu: we don’t have a description from this game master yet
+    # shown before signing up for an activity whose minimum age the participant will not have reached on its day;
+    # {kdo} is the head of the section from the line header ("the head of RPG") or one of the generic texts below
+    upozorneni_na_vek:
+        nadpis: "{nazev} is for ages {vek} and over"
+        text: "You will not yet be {vek} on the day of the activity. You can still sign up, but {kdo} will be told and will get in touch with you by e-mail. If you cannot come to an agreement, they may remove you from the activity, so please keep an eye on your e-mail. You can also write to them yourself at {email}."
+        sef_programu: the head of programme
+        sef_sekce: the head of the section
 
 jazyk:
     prepnout: Switch to English
