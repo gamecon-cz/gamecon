@@ -12,7 +12,8 @@ namespace Gamecon\Jazyk;
  * (z toho čtou jazyk e-maily, které jdou mimo request), ale jen z přepínače na stránce webu, viz getJazykDoUctu().
  * Kdo si zvolil angličtinu a přijde na českou adresu (odkaz z e-mailu, natvrdo psaný odkaz),
  * přesměruje se na anglickou. Zpátky do češtiny vede přepínač přes `?jazyk=cs`.
- * Podle jazyka prohlížeče se záměrně nepřesměrovává.
+ * Kdo si ještě nezvolil (bez cookie a nepřihlášený), dostane jazyk podle prohlížeče: s češtinou nebo slovenštinou
+ * mezi jazyky prohlížeče český web, jinak anglický, viz getJazykPodleProhlizece().
  */
 final class JazykPozadavku
 {
@@ -138,10 +139,20 @@ final class JazykPozadavku
      * Kam přesměrovat, aby návštěvník zůstal v jazyce, který si zvolil, nebo null, když se zůstává.
      * Přesměrovává se jen navigace, viz isNavigace().
      *
+     * Kdo ještě nezvolil, dostane jazyk podle prohlížeče, ale jen když prohlížeč sám řekne, že načítá stránku
+     * (`Sec-Fetch-Mode: navigate`): roboti vyhledávačů a náhledů odkazů tu hlavičku neposílají a česká adresa
+     * jim tak zůstane česká.
+     *
      * @param Jazyk|null $zvoleny volba z cookie, případně uložená u přihlášeného uživatele, viz getZvolenyJazyk()
+     * @param Jazyk|null $podleProhlizece jazyk podle prohlížeče, viz getJazykPodleProhlizece()
      */
-    public function presmerovani(?Jazyk $zvoleny, string $metoda, bool $jeAjax, string $secFetchMode = ''): ?string
-    {
+    public function presmerovani(
+        ?Jazyk $zvoleny,
+        string $metoda,
+        bool   $jeAjax,
+        string $secFetchMode = '',
+        ?Jazyk $podleProhlizece = null,
+    ): ?string {
         if (! $this->isNavigace($metoda, $jeAjax, $secFetchMode)) {
             return null;
         }
@@ -150,7 +161,13 @@ final class JazykPozadavku
             // přepínač: volbu uloží zpracuj(), tady jen odklidíme parametr z adresy
             return $this->urlVJazyce($prepnuti);
         }
-        if ($this->maPrefix || $zvoleny === null || $zvoleny === $this->jazyk) {
+        if ($this->maPrefix) {
+            return null;
+        }
+        if ($zvoleny === null && $secFetchMode === 'navigate') {
+            $zvoleny = $podleProhlizece;
+        }
+        if ($zvoleny === null || $zvoleny === $this->jazyk) {
             return null;
         }
 
@@ -195,7 +212,7 @@ final class JazykPozadavku
     }
 
     /**
-     * Přišel požadavek z naší stránky (přepínač v menu), ne z cizího webu, chatu, záložky nebo napsané adresy?
+     * Přišel požadavek z naší stránky (přepínač v patičce), ne z cizího webu, chatu, záložky nebo napsané adresy?
      * Prohlížeč to řekne hlavičkou `Sec-Fetch-Site`; bez ní (starší prohlížeč) rozhodne hostitel v `Referer`.
      */
     public static function isZeStrankyWebu(string $secFetchSite, string $referer, string $hostWebu): bool
@@ -220,6 +237,38 @@ final class JazykPozadavku
             : null;
 
         return $zCookie ?? $jazykUctu;
+    }
+
+    /**
+     * Výchozí jazyk pro toho, kdo si ještě nezvolil, podle hlavičky `Accept-Language`: s češtinou nebo slovenštinou
+     * kdekoli mezi jazyky prohlížeče čeština (Slováci česky rozumí a Čech s anglickým systémem mívá češtinu
+     * jako druhý jazyk), jinak angličtina. Null, když prohlížeč žádný jazyk neřekl (chybějící hlavička, jen `*`):
+     * pak platí jazyk adresy. Rozhoduje jazyk prohlížeče, ne poloha, Čech v cizině tak zůstane v češtině.
+     */
+    public static function getJazykPodleProhlizece(string $acceptLanguage): ?Jazyk
+    {
+        $rekloNejakyJazyk = false;
+        foreach (explode(',', strtolower($acceptLanguage)) as $polozka) {
+            $casti = array_map('trim', explode(';', $polozka));
+            $kod   = $casti[0];
+            if (preg_match('~^[a-z]{2,3}(-[a-z0-9]+)*$~', $kod) !== 1) {
+                continue; // prázdné, `*` nebo nesmysl
+            }
+            foreach (array_slice($casti, 1) as $parametr) {
+                if (preg_match('~^q\s*=\s*0(\.0*)?$~', $parametr) === 1) {
+                    continue 2; // q=0 je výslovné „tenhle jazyk ne“
+                }
+            }
+            $jazyk = strtok($kod, '-');
+            if ($jazyk === 'cs' || $jazyk === 'sk') {
+                return Jazyk::CESTINA;
+            }
+            $rekloNejakyJazyk = true;
+        }
+
+        return $rekloNejakyJazyk
+            ? Jazyk::ANGLICTINA
+            : null;
     }
 
     /**
@@ -262,8 +311,11 @@ final class JazykPozadavku
             $metoda,
             $jeAjax,
             $secFetchMode,
+            self::getJazykPodleProhlizece((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')),
         );
         if ($presmerovani !== null) {
+            // odpověď závisí na cookie i na jazyce prohlížeče, sdílená cache ji nesmí dát někomu jinému
+            header('Vary: Cookie, Accept-Language', false);
             header('Location: ' . $presmerovani, true, 302);
             exit;
         }

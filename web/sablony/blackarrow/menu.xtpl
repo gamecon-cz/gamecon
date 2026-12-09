@@ -8,10 +8,6 @@
       <a href="." class="menu_nazev">GameCon</a>
       
 
-      <div class="menu_prava">
-      <!-- begin: jazyk -->
-      <a class="menu_jazyk" href="{jazykUrl}" title="{jazykTitulek}" lang="{jazykKod}" hreflang="{jazykKod}">{jazykNazev}</a>
-      <!-- end: jazyk -->
       <div class="menu_uzivatel">
         <!-- begin: neprihlasen -->
         <a class="menu_prihlasit" href="prihlaseni">{t:menu.prihlasit}</a>
@@ -37,7 +33,6 @@
           </form>
         </div>
         <!-- end: prihlasen -->
-      </div>
       </div>
 
       <div class="menu_menu">

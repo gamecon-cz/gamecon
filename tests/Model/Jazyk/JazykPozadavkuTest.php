@@ -118,6 +118,71 @@ class JazykPozadavkuTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider poskytniJazykyProhlizece
+     */
+    public function testVychoziJazykPodleProhlizece(string $acceptLanguage, ?Jazyk $ocekavany): void
+    {
+        self::assertSame($ocekavany, JazykPozadavku::getJazykPodleProhlizece($acceptLanguage));
+    }
+
+    /**
+     * @return array<string, array{string, Jazyk|null}>
+     */
+    public static function poskytniJazykyProhlizece(): array
+    {
+        return [
+            'čeština'                         => ['cs-CZ,cs;q=0.9,en;q=0.8', Jazyk::CESTINA],
+            'slovenština'                     => ['sk-SK,sk;q=0.9', Jazyk::CESTINA],
+            'čeština až druhá za angličtinou' => ['en-US,en;q=0.9,cs;q=0.8', Jazyk::CESTINA],
+            'velká písmena a mezery'          => ['EN-us , SK ; q=0.5', Jazyk::CESTINA],
+            'angličtina'                      => ['en-GB,en;q=0.9', Jazyk::ANGLICTINA],
+            'němčina a polština'              => ['de-DE,de;q=0.9,pl;q=0.8', Jazyk::ANGLICTINA],
+            'čeština výslovně odmítnutá'      => ['de,cs;q=0', Jazyk::ANGLICTINA],
+            'cizí jazyk začínající na cs'     => ['csb-PL', Jazyk::ANGLICTINA],
+            'bez hlavičky'                    => ['', null],
+            'jen hvězdička'                   => ['*', null],
+            'nesmysl'                         => ['"><script>', null],
+        ];
+    }
+
+    public function testBezVolbyRozhodneJazykProhlizeceJenPriNavigaciProhlizecem(): void
+    {
+        $ceska = JazykPozadavku::zCesty('program', [
+            'den' => 'patek',
+        ]);
+
+        self::assertSame(
+            URL_WEBU . '/en/program?den=patek',
+            $ceska->presmerovani(null, 'GET', false, 'navigate', Jazyk::ANGLICTINA),
+            'Návštěvník bez volby s cizím jazykem prohlížeče jde na anglickou adresu.',
+        );
+        self::assertNull(
+            $ceska->presmerovani(null, 'GET', false, 'navigate', Jazyk::CESTINA),
+            'Čech a Slovák zůstává na české adrese.',
+        );
+        self::assertNull(
+            $ceska->presmerovani(null, 'GET', false, 'navigate', null),
+            'Prohlížeč jazyk neřekl, platí jazyk adresy.',
+        );
+        self::assertNull(
+            $ceska->presmerovani(null, 'GET', false, '', Jazyk::ANGLICTINA),
+            'Bez Sec-Fetch-Mode jde o robota (vyhledávač, náhled odkazu) nebo starý prohlížeč, česká adresa zůstane česká.',
+        );
+        self::assertNull(
+            $ceska->presmerovani(Jazyk::CESTINA, 'GET', false, 'navigate', Jazyk::ANGLICTINA),
+            'Volba z přepínače nebo jazyk účtu má před prohlížečem přednost.',
+        );
+        self::assertNull(
+            JazykPozadavku::zCesty('en/program')->presmerovani(null, 'GET', false, 'navigate', Jazyk::CESTINA),
+            'Adresa s prefixem je výslovná volba, Čecha z anglické adresy nevracíme.',
+        );
+        self::assertNull(
+            $ceska->presmerovani(null, 'POST', false, 'navigate', Jazyk::ANGLICTINA),
+            'Formulář se nepřesměrovává.',
+        );
+    }
+
     public function testPresmerujeNavigaciSHlavickouIBezNi(): void
     {
         $jazykPozadavku = JazykPozadavku::zCesty('program');

@@ -16,6 +16,7 @@ use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Gamecon\Uzivatel\ObnovaHeslaLog;
 use Gamecon\Uzivatel\ResetHeslaToken;
 use Gamecon\Web\MenuWebu;
+use Gamecon\Web\PrepinacJazyka;
 use Gamecon\XTemplate\XTemplate;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -373,6 +374,7 @@ class ObnovaHeslaController extends AbstractController
                 'info'       => '<title>' . htmlspecialchars($nazev, ENT_QUOTES) . ' – GameCon</title>',
                 'letosniRok' => date('Y'),
             ]);
+            PrepinacJazyka::parse($sablona);
             $sablona->parse('index.paticka');
             $sablona->parse('index');
             $html = $sablona->text('index');

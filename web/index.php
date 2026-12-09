@@ -11,6 +11,7 @@ use Gamecon\Jazyk\JazykPozadavku;
 use Gamecon\Vyjimkovac\Vyjimkovac;
 use Gamecon\Web\CestyKSitemape;
 use Gamecon\Web\Info;
+use Gamecon\Web\PrepinacJazyka;
 use Gamecon\Web\RobotsTxt;
 use Gamecon\Web\Sitemap;
 use Gamecon\XTemplate\XTemplate;
@@ -181,6 +182,7 @@ if (! $m->bezPaticky()) {
     if ($u?->jeOrganizator()) {
         $t->parse('index.paticka.qrka');
     }
+    PrepinacJazyka::parse($t);
     $t->parse('index.paticka');
 }
 

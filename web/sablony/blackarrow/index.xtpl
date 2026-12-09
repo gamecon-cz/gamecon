@@ -40,6 +40,9 @@
             <a href="discord" target="_blank" class="paticka_ext paticka_discord">Discord</a>
             <a href="instagram" target="_blank" class="paticka_ext paticka_instagram">Instagram</a>
             <a href="youtube" target="_blank" class="paticka_ext paticka_youtube">Youtube</a>
+            <!-- begin: jazyk -->
+            <a href="{jazykUrl}" class="paticka_ext paticka_jazyk" title="{jazykTitulek}" lang="{jazykKod}" hreflang="{jazykKod}">{jazykNazev}</a>
+            <!-- end: jazyk -->
         </div>
     </div>
     <!-- end: paticka -->

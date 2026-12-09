@@ -12,13 +12,13 @@ TL;DR: Stav anglické verze veřejného webu (`/en/…`) a co chybí, aby šla o
 
 ## Co je hotové
 
-- **Jen čeština a angličtina** (`model/Jazyk/Jazyk.php`). `/pl/` a `/de/` dají 404, podle jazyka prohlížeče se nepřesměrovává.
+- **Jen čeština a angličtina** (`model/Jazyk/Jazyk.php`). `/pl/` a `/de/` dají 404. Kdo si jazyk ještě nezvolil, dostane ho podle prohlížeče: s češtinou nebo slovenštinou český web, jinak anglický ([jazyk-webu](jazyk-webu.md)).
 - **Rozhraní pod `/en/`:**
   - titulka, menu, patička;
   - stránky linií (`web/moduly/aktivity.php`): výpis, přihlašovátko, hlavička s vedoucím linie, lišta filtrů (karty / seznam, minulé ročníky), archiv přednášek;
   - celý program v Preactu: legenda a filtry, štítky, názvy linií a tagů, přihlašovátko, náhled aktivity s cenou, okna odhlášení a týmu;
   - účet: registrace (i adresa v cizině, volnější pravidla pro ulici a PSČ v `Uzivatel::registrujUprav()`), nastavení včetně sekce medailonku, přihlášení i QR kódem, obnova hesla;
-  - přepínač jazyka drobně nahoře před přezdívkou (nepřihlášenému před „přihlásit“), viz [jazyk-webu](jazyk-webu.md);
+  - přepínač jazyka v patičce, viz [jazyk-webu](jazyk-webu.md);
   - přihláška na GameCon (`/prihlaska`) kromě e-shopu, který je v ní česky v `lang="cs"`;
   - přehled financí (`/finance`): částky v CZK i EUR, pokyny k platbě, QR kódy; názvy aktivit, předmětů a poznámky k platbám jsou data a zůstávají česky.
 - **Obsah z DB** (sloupce `*_en`, prázdné = česká záloha):
@@ -126,7 +126,7 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
 - **Jen čeština a angličtina.** Polština nebo němčina by naznačovala, že ty návštěvníky aktivně podporujeme (sirien na kartě 20. 11.). `(záměr)`
 - **Terminologie:** „vypravěč“ je **Game Master** (ne storyteller), „přednáška“ je **talk** (ne lecture), britská angličtina (programme, organise). Dál „deskoherna“ = board game library, „přihláška“ = GameCon registration, „infopult“ = info desk, „Celohra“ zůstává jménem. Platí pro katalogy, Preact i obsah stránek. `(záměr)`
 - **Anglická titulka** je česká titulka s přeloženými texty. Ručně psaná CMS stránka `en` je zastaralá a nepoužívá se, `/en/en` přesměruje na `/en/`. `(záměr)`
-- **Přepínač jazyka** je drobně nahoře před přezdívkou, nezabírá místo v liště (26. 11.). `(záměr)`
+- **Přepínač jazyka** je v patičce a **výchozí jazyk volí web podle prohlížeče**: čeština nebo slovenština mezi jazyky prohlížeče znamená český web, všechno ostatní anglický (9. 12., dřív byl přepínač drobně před přezdívkou a podle prohlížeče se nepřesměrovávalo). Cizinec z českého odkazu (newsletter, Facebook) tak skončí na `/en/`, kde je část obsahu česky s poznámkou; o to víc záleží na TODO 1 až 3 a 17. `(záměr)`
 - **Štítek „CZ“** u česky vedené aktivity v programu na anglickém webu má být nenápadný: šedý text, ne černý rámeček jako `EN`. `(záměr)`
 - **Nepřejmenovávat kód kvůli angličtině.** Tým je český, metody a identifikátory zůstávají, jak jsou, i když porušují pravidlo `get…`/`is…`. `(záměr)`
 - **Netvrdit, že je GameCon pro všechny věky.** V angličtině je vynechané „bez ohledu na věk“, česky to zůstalo. `(záměr)`
@@ -167,3 +167,4 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
 - 21. 11. 2026: ověření proti Trello kartě 563 a komentáři sirien; nalezen rozpor štítků „Eng Only“ / „Eng Friendly“ s atributem `jazyk`, dokument přepsán na TODO list.
 - 26. 11. 2026: rebase na `main`. Hlavičku linie z `main` (`KontaktSefaLinie`, sdílená s upozorněním na věk) jsem rozšířil o anglickou sekci místo vlastní třídy `HlavickaLinie` větve, odkazy půjčovny kostýmů v menu jsou anglicky. Přepínač jazyka drobně před přezdívku, anglické uvozovky u popisů anglických aktivit a v živém náhledu editoru (TODO 16), soupis toho, co z `main` zůstává česky (TODO 17), postřehy z karty 563.
 - 9. 12. 2026: rebase na `main` (19 commitů). Upozornění na poplatek za koruny ze zahraničního účtu, které přibylo v `main`, je anglicky na `/en/finance` (`finance.platba.zahranicni_ucet*`) i v anglických upomínkách (`UpominaniDluzniku::dejUpozorneniNaZahranicniPlatbu($kodStatu, $jazyk)`, symbol `%platba_ze_zahranici%` v migraci `…120100`); vlastní znění upomínky ho má česky. Filtr jazyka v programu se rozbaluje nad program jako ostatní filtry.
+- 9. 12. 2026: přepínač jazyka přesunutý z lišty menu do patičky a výchozí jazyk podle prohlížeče (`Accept-Language`, jen s `Sec-Fetch-Mode: navigate`). Code review PR novým agentem: bez bezpečnostního nálezu, k opravě migrace bez `IF NOT EXISTS`, schválení medailonku přepisující oba jazyky, upozornění na věk česky, chybějící štítek „CZ“ v náhledu aktivity, přepínač zahazující stav programu a časy podle zóny prohlížeče.

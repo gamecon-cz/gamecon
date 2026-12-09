@@ -33,7 +33,7 @@ Analýza ke stavu `main` na `f2c491d90` (19. 10. 2026). Co je z plánu hotové a
 - **Odkazy:** web má `<base href="{base}">` (hodnota `URL_WEBU . '/'` se plní v [`web/index.php`](../web/index.php#L101)) a přes 60 relativních odkazů. Když se base nastaví na `…/en/`, přepnou se samy. Opravit je potřeba asi 14 relativních odkazů na `soubory/…` a pár natvrdo psaných `https://gamecon.cz/…`.
 - **Adresy stránek** nechat česky (`/en/program`, `/en/larpy`). Překládat je nestojí za to.
 - **Kolize:** dnešní CMS stránka `/en` se stane anglickou titulkou.
-- **Přepínač jazyka** v menu povede na stejnou cestu. Podle jazyka prohlížeče automaticky nepřesměrovávat, nanejvýš nabídnout lištu.
+- **Přepínač jazyka** povede na stejnou cestu. Původní záměr „podle jazyka prohlížeče automaticky nepřesměrovávat“ se 9. 12. 2026 změnil: přepínač je v patičce a výchozí jazyk volí web podle prohlížeče, viz [jazyk-webu](generated/jazyk-webu.md).
 - **Uložení preference:** cookie a nový sloupec `uzivatele_hodnoty.jazyk`. Ten je nutný pro e-maily z cronu, kde žádný request není.
 - **Pro vyhledávače:**
   - `lang="cs"` je natvrdo na 5 místech: [`index.xtpl`](../web/sablony/blackarrow/index.xtpl#L3), `login.xtpl`, `cip.xtpl`, `vyjimkovac-omluva.xtpl`, `GcMailSablona.php`.

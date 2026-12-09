@@ -338,6 +338,44 @@ SQL,
         self::assertMatchesRegularExpression('~^Location: ' . preg_quote(URL_WEBU . '/en/program', '~') . '\r?$~m', $hlavicky);
     }
 
+    public function testBezVolbyPresmerujeCizinceNaAnglictinuPodleProhlizece(): void
+    {
+        ['kod' => $kod, 'hlavicky' => $hlavicky] = $this->stahni(
+            'web/program',
+            '',
+            ['Sec-Fetch-Mode: navigate', 'Accept-Language: de-DE,de;q=0.9,en;q=0.8'],
+        );
+
+        self::assertSame(302, $kod);
+        self::assertMatchesRegularExpression('~^Location: ' . preg_quote(URL_WEBU . '/en/program', '~') . '\r?$~m', $hlavicky);
+        self::assertMatchesRegularExpression('~^Vary: .*Accept-Language~mi', $hlavicky);
+    }
+
+    public function testCechSlovakRobotAVolbaCestinyZustavajiNaCeskeAdrese(): void
+    {
+        foreach ([
+            'Čech'                          => ['', ['Sec-Fetch-Mode: navigate', 'Accept-Language: cs-CZ,cs;q=0.9,en;q=0.8']],
+            'Slovák'                        => ['', ['Sec-Fetch-Mode: navigate', 'Accept-Language: sk']],
+            'Čech s anglickým systémem'     => ['', ['Sec-Fetch-Mode: navigate', 'Accept-Language: en-US,en;q=0.9,cs;q=0.8']],
+            'robot bez Sec-Fetch-Mode'      => ['', ['Accept-Language: en-US,en;q=0.9']],
+            'cizinec, který zvolil češtinu' => [JazykPozadavku::COOKIE . '=cs', ['Sec-Fetch-Mode: navigate', 'Accept-Language: de']],
+        ] as $kdo => [$cookie, $hlavicky]) {
+            ['kod' => $kod] = $this->stahni('web/program', $cookie, $hlavicky);
+            self::assertSame(200, $kod, $kdo);
+        }
+    }
+
+    public function testPrepinacJazykaJeVPaticceANeVMenu(): void
+    {
+        ['telo' => $telo] = $this->stahni('web/');
+
+        self::assertMatchesRegularExpression(
+            '~<div class="paticka_odkazy">.*<a href="' . preg_quote(URL_WEBU . '/en/?jazyk=en', '~') . '" class="paticka_ext paticka_jazyk"[^>]* lang="en" hreflang="en">English</a>~s',
+            $telo,
+        );
+        self::assertStringNotContainsString('menu_jazyk', $telo);
+    }
+
     public function testFetchSeNepresmerovava(): void
     {
         ['kod' => $kod] = $this->stahni(
