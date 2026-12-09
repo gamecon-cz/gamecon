@@ -7,7 +7,7 @@ import { Pohlavi } from "../../../../api/přihlášenýUživatel";
 import { generujUrl } from "../../../../store/program/logic/url";
 import { useAktivita, useUrlStavBezNáhledu, useÚčastníkPohlaví } from "../../../../store/program/selektory";
 import { nastavUrlAktivitaNáhledId } from "../../../../store/program/slices/urlSlice";
-import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, názevJazykaAktivity } from "../../../../utils";
+import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, názevJazykaAktivity, pražskéHodiny } from "../../../../utils";
 import { Obsazenost } from "./Obsazenost";
 import { Přihlašovátko } from "./Přihlašovátko";
 import { Aktivita } from "../../../../store/program/slices/programDataSlice";
@@ -98,8 +98,9 @@ export const ProgramTabulkaBuňka: FunctionComponent<
   const jazyk = jazykAktivity(aktivita);
   const štítekJazyka = krátkýŠtítekJazyka(jazyk);
 
-  const hodinOd = new Date(aktivita.cas.od).getHours();
-  const hodinDo = new Date(aktivita.cas.do).getHours();
+  // pražské hodiny jako v ProgramTabulka, v zóně s posunem o půl hodiny by šířka buňky neseděla ke sloupcům
+  const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
+  const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
   const rozsah = (hodinDo - hodinOd + 24) % 24;
 
   return !kompaktní ? (

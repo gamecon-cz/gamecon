@@ -2,7 +2,9 @@ import { ApiTag, AktivitaStav, jeNeúčast } from "../../../api/program";
 import { Pohlavi } from "../../../api/přihlášenýUživatel";
 import { GAMECON_KONSTANTY } from "../../../env";
 import { jePlnoZObsazenost, volnoTypZObsazenost } from "../../../utils";
-import { pražskéHodiny, pražskýDenVTýdnu, pražskýRok } from "../../../utils/czech-time";
+import { pražskéHodiny, pražskéMinuty, pražskýDenVTýdnu, pražskýRok } from "../../../utils/czech-time";
+import { Jazyk } from "../../../i18n";
+import { zkratkaDne } from "../../../i18n/program";
 import { JazykFiltru, jazykAktivity, jazykyFiltruAktivity } from "../../../utils/jazykAktivity";
 // Pozor musí být defaultní import!
 import FlexSearch from "flexsearch";
@@ -108,13 +110,19 @@ export const denAktivity = (časAktivity: Date | number | Aktivita): Date => {
     : new Date(časAktivityDate.getTime() - 24 * 60 * 60 * 1_000);
 };
 
-export const denČasAktivityText = (aktivita: Aktivita): string => {
-  const den = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short' }).format(denAktivity(aktivita.cas.od));
-  const časOd = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' }).format(aktivita.cas.od);
-  const časDo = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' }).format(aktivita.cas.do);
+/**
+ * „pá 10:00–13:30“: programový den (denAktivity()) v jazyce stránky a čas aktivity. Den i čas jsou pražské,
+ * ne ze zóny prohlížeče: GameCon je v Praze a návštěvník odjinud by jinak viděl posunuté časy.
+ */
+export const denČasAktivityText = (aktivita: Pick<Aktivita, "cas">, jazyk?: Jazyk): string => {
+  const časOd = new Date(aktivita.cas.od);
+  const časDo = new Date(aktivita.cas.do);
+  // jednociferná hodina se zarovnává nezlomitelnou mezerou
+  const formátujČas = (čas: Date) =>
+    `${pražskéHodiny(čas).toString().padStart(2, "\u00a0")}:${pražskéMinuty(čas).toString().padStart(2, "0")}`;
 
-  return `${den} ${časOd}-${časDo}`;
-}
+  return `${zkratkaDne(denAktivity(časOd), jazyk)} ${formátujČas(časOd)}–${formátujČas(časDo)}`;
+};
 
 const ziskejIdZTextovéhoFiltru = (text: string): number | undefined => {
   const idFiltrText = RegExp(/id=([0-9]*)/).exec(text)?.[1];

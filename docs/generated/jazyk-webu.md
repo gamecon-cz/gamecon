@@ -98,6 +98,7 @@ Pod `/en/` je zrcadlo celého webu, ale přeložené je jen rozhraní (menu, pat
 - Sloupce `akce_seznam.jazyk` a `uzivatele_hodnoty.jazyk` mají collation `utf8mb4_czech_ci`, která nerozlišuje velikost písmen ani mezery na konci. CHECK proto porovnává `BINARY jazyk IN (…)`, jinak by pustil `'EN'` i `'en '`, které `tryFrom()` enumu nezná. Doctrine entity (`Activity::setJazyk()`, `User::setJazyk()`) jinou hodnotu než z enumu odmítnou výjimkou.
 - `markdown($text, $jazyk)`: `$jazyk` je jazyk **textu**, ne stránky (česká záloha na anglické stránce dostane české uvozovky). Podle něj `Smartyp` volí typografii a cache markdownu má pro angličtinu vlastní skupinu (`kvs('markdown-en', …)`), protože výstup stejného textu se liší.
 - Preact: klíče skupin v tabulce programu i slugy dnů v URL zůstávají česky (`formátujDenVTýdnu`). Zobrazuje se přes `ui/src/i18n/datum.ts` (`popisekSkupiny()`, `názevDneVTýdnu()`, `formátujDatumProČtenáře()`).
+- Preact formátuje den a čas vždy v Europe/Prague (`ui/src/utils/czech-time.ts`: `PRAGUE_TZ`, `pražskéHodiny()`, `pražskéMinuty()`), ne v zóně prohlížeče: `zkratkaDne()` i `denČasAktivityText()` (termín kola v nastavení týmu). `getHours()`, `getDay()` ani `toLocale…String()` bez `timeZone` do nového kódu nepatří, návštěvník z jiné zóny by viděl posunuté dny a časy. Testy si zónu přepínají přes `process.env.TZ` (`denČasAktivity.test.ts`).
 
 ## Gotchas
 

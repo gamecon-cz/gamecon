@@ -23,7 +23,7 @@ import { SeznamTymu } from "./SeznamTymu";
 import { Alert } from "./Alert";
 import { IconBrushStroke, IconArrowRight } from "./Ikony";
 import { useAktivity } from "../../store/program/selektory";
-import { ziskejDenCasAktivity } from "../PripravaTymu/PripravaTymu";
+import { denČasAktivityText } from "../../store/program/logic/aktivity";
 import { t } from "../../i18n";
 
 import "./NastaveniTymuView.less";
@@ -76,7 +76,7 @@ export const NastaveniTymuView: FunctionComponent<NastaveniTymuViewProps> = (pro
     .filter((x): x is NonNullable<typeof x> => x !== undefined);
 
   // časy ve formátu chip-style pro hlavičku
-  const casyChips: string[] = aktivityTymu.map(a => ziskejDenCasAktivity(a));
+  const casyChips: string[] = aktivityTymu.map(a => denČasAktivityText(a));
 
   const můžeZaložitTým =
     !tymovaKapacita || !data?.vsechnyTymy?.length || data.vsechnyTymy.length < tymovaKapacita;

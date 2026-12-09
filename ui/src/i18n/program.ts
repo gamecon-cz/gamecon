@@ -1,5 +1,6 @@
 import { t, Jazyk } from ".";
 import { GAMECON_KONSTANTY } from "../env";
+import { PRAGUE_TZ } from "../utils/czech-time";
 import type { Pohlavi } from "../api/přihlášenýUživatel";
 
 /*
@@ -34,6 +35,9 @@ export const cenyNáhledu = (
   základní: aktivita.slevaNasobic !== 1 ? `*${cenaAktivity(aktivita.cenaZaklad, jazyk)}` : undefined,
 });
 
-/** „pá“ / „Fri“, zkratka dne v týdnu v jazyce stránky */
+/**
+ * „pá“ / „Fri“, zkratka dne v týdnu v jazyce stránky. Den je pražský, ne ze zóny prohlížeče:
+ * GameCon je v Praze a návštěvník odjinud by jinak kolem půlnoci viděl jiný den.
+ */
 export const zkratkaDne = (datum: Date, jazyk: Jazyk = GAMECON_KONSTANTY.JAZYK): string =>
-  datum.toLocaleDateString(jazyk === "en" ? "en-GB" : "cs-CZ", { weekday: "short" });
+  datum.toLocaleDateString(jazyk === "en" ? "en-GB" : "cs-CZ", { weekday: "short", timeZone: PRAGUE_TZ });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cenaAktivity, cenyNáhledu, popisekPřihlášen, zkratkaDne } from "./program";
 
 describe("legenda programu", () => {
@@ -54,5 +54,23 @@ describe("zkratka dne", () => {
   it("v jazyce stránky", () => {
     expect(zkratkaDne(PÁTEK, "cs")).toBe("pá");
     expect(zkratkaDne(PÁTEK, "en")).toBe("Fri");
+  });
+
+  // GameCon je v Praze: návštěvník z jiné časové zóny musí vidět pražský den, ne svůj
+  describe.each(["America/Los_Angeles", "Asia/Tokyo", "UTC"])("v zóně prohlížeče %s", (zóna) => {
+    const původníZóna = process.env.TZ;
+    beforeEach(() => { process.env.TZ = zóna; });
+    afterEach(() => { process.env.TZ = původníZóna; });
+
+    it("je to pražský den i těsně po půlnoci a před ní", () => {
+      // sobota 00:30 v Praze, v UTC i v Los Angeles ještě pátek
+      const poPůlnoci = new Date("2026-07-17T22:30:00Z");
+      expect(zkratkaDne(poPůlnoci, "cs")).toBe("so");
+      expect(zkratkaDne(poPůlnoci, "en")).toBe("Sat");
+      // pátek 23:30 v Praze, v Tokiu už sobota
+      const předPůlnocí = new Date("2026-07-17T21:30:00Z");
+      expect(zkratkaDne(předPůlnocí, "cs")).toBe("pá");
+      expect(zkratkaDne(předPůlnocí, "en")).toBe("Fri");
+    });
   });
 });
