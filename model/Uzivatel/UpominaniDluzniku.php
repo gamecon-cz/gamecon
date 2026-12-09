@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Uzivatel;
 
 use Gamecon\Command\FioStazeniNovychPlateb;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaVykreslovac;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
@@ -68,14 +69,18 @@ class UpominaniDluzniku
         UcastNaGc   $ucastNaGc,
         ?int        $rokPosledniUcasti,
     ): GcMail {
+        // the custom wording is one Czech text per year, the standard ones go in the language of the debtor's account
+        $kodSablony = $typUpominky->maVlastniZneni()
+            ? UpominkaVlastniZneni::definice()->kod
+            : $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti);
+        $jazyk      = $typUpominky->maVlastniZneni()
+            ? Jazyk::CESTINA
+            : $this->emailoveSablony->jazykProUcet($kodSablony, $uzivatel);
+
         $gcMail = (new GcMail($this->systemoveNastaveni))
-            ->sablona(
-                $typUpominky->maVlastniZneni()
-                    ? UpominkaVlastniZneni::definice()->kod
-                    : $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti),
-            )
+            ->sablona($kodSablony, $jazyk)
             ->adresat($uzivatel->mail())
-            ->predmet($this->dejEmailPredmet($typUpominky, $rocnik, $ucastNaGc, $rokPosledniUcasti))
+            ->predmet($this->dejEmailPredmet($typUpominky, $rocnik, $ucastNaGc, $rokPosledniUcasti, $jazyk))
             ->text($this->dejEmailZpravu(
                 $typUpominky,
                 $dluh,
@@ -86,6 +91,7 @@ class UpominaniDluzniku
                 (string) $uzivatel->jmenoNick(),
                 $rocnik,
                 $uzivatel->stat(),
+                $jazyk,
             ));
 
         $docasneQrSoubory = [];
@@ -486,6 +492,7 @@ SQL,
         int         $rocnik,
         ?UcastNaGc  $ucastNaGc = null,
         ?int        $rokPosledniUcasti = null,
+        Jazyk       $jazyk = Jazyk::CESTINA,
     ): string {
         if ($typUpominky->maVlastniZneni()) {
             return $this->vykreslovac->vykresliPredmet(
@@ -500,6 +507,8 @@ SQL,
 
         return $this->emailoveSablony->vykresliPredmet(
             $this->kodSablonyUpominky($typUpominky, $ucastNaGc, $rokPosledniUcasti),
+            [],
+            $jazyk,
         );
     }
 
@@ -513,13 +522,18 @@ SQL,
         string      $jmenoNick,
         int         $rocnik,
         ?string     $kodStatu,
+        Jazyk       $jazyk = Jazyk::CESTINA,
     ): string {
-        $promenne = [
+        // the custom wording is one Czech text per year, so its values are Czech as well
+        $jazykHodnot = $typUpominky->maVlastniZneni()
+            ? Jazyk::CESTINA
+            : $jazyk;
+        $promenne    = [
             'jmeno'               => $jmenoNick,
             'vs'                  => $variabilniSymbol,
-            'dluh'                => Finance::formatujCastku($dluh),
+            'dluh'                => Finance::formatujCastku($dluh, $jazykHodnot),
             'a'                   => $koncovkaDlePohlavi,
-            'platba_ze_zahranici' => self::dejUpozorneniNaZahranicniPlatbu($kodStatu),
+            'platba_ze_zahranici' => self::dejUpozorneniNaZahranicniPlatbu($kodStatu, $jazykHodnot),
         ];
 
         if ($typUpominky->maVlastniZneni()) {
@@ -536,7 +550,7 @@ SQL,
             $promenne['rok_posledni_ucasti'] = $rokPosledniUcasti;
         }
 
-        return $this->emailoveSablony->vykresli($kodSablony, $promenne)->text;
+        return $this->emailoveSablony->vykresli($kodSablony, $promenne, $jazyk)->text;
     }
 
     /**
@@ -574,18 +588,24 @@ SQL,
      * zahraniční platba a banka si za jejich přijetí strhne poplatek. Čechovi prázdné. Začíná prázdným řádkem,
      * šablona ho proto má hned za větou o QR kódu, a když je prázdné, nezůstane po něm v e-mailu mezera.
      */
-    public static function dejUpozorneniNaZahranicniPlatbu(?string $kodStatu): string
+    public static function dejUpozorneniNaZahranicniPlatbu(?string $kodStatu, Jazyk $jazyk = Jazyk::CESTINA): string
     {
         if (Finance::dejVychoziTypQrPlatbyProStat($kodStatu) === 'cz') {
             return '';
         }
 
-        return "\n\n"
-            . 'Platíš ze zahraničního účtu? Pozor na poplatek: koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek. '
-            . 'Ze slovenského účtu proto plať v eurech přes QR kód SK (příloha ' . self::PRILOHA_QR_SK . '), '
-            . 'z účtu v jiné zemi EU / SEPA v eurech přes QR kód SEPA (' . self::PRILOHA_QR_SEPA . '), '
-            . 'v korunách (' . self::PRILOHA_QR_CZ . ') jen z českého účtu. '
-            . 'Částku v eurech mají QR kódy v sobě.';
+        return "\n\n" . match ($jazyk) {
+            Jazyk::CESTINA    => 'Platíš ze zahraničního účtu? Pozor na poplatek: koruny ze zahraničního účtu nejsou platba SEPA a banka si za ně strhne poplatek. '
+                . 'Ze slovenského účtu proto plať v eurech přes QR kód SK (příloha ' . self::PRILOHA_QR_SK . '), '
+                . 'z účtu v jiné zemi EU / SEPA v eurech přes QR kód SEPA (' . self::PRILOHA_QR_SEPA . '), '
+                . 'v korunách (' . self::PRILOHA_QR_CZ . ') jen z českého účtu. '
+                . 'Částku v eurech mají QR kódy v sobě.',
+            Jazyk::ANGLICTINA => 'Paying from a foreign bank account? Mind the fee: a payment in Czech crowns from a foreign account is not a SEPA payment and the bank charges a fee for it. '
+                . 'From a Slovak account, please pay in euros with the SK QR code (attachment ' . self::PRILOHA_QR_SK . '), '
+                . 'from an account in another EU / SEPA country in euros with the SEPA QR code (' . self::PRILOHA_QR_SEPA . '), '
+                . 'and in Czech crowns (' . self::PRILOHA_QR_CZ . ') only from a Czech account. '
+                . 'The QR codes already contain the amount in euros.',
+        };
     }
 
     /**

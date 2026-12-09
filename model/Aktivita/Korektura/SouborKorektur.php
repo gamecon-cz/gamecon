@@ -26,17 +26,27 @@ class SouborKorektur
     private const string POKYNY = <<<'TEXT'
 # Korektura textů aktivit GameConu %rocnik%
 
-Jsi zkušený korektor češtiny. Níže jsou texty aktivit GameConu, největšího festivalu nepočítačových her v Česku a na Slovensku. Napsali je pořadatelé aktivit a vyjdou v programu festivalu. Oprav v nich chyby.
+Jsi zkušený korektor češtiny a angličtiny. Níže jsou texty aktivit GameConu, největšího festivalu nepočítačových her v Česku a na Slovensku. Napsali je pořadatelé aktivit a vyjdou v programu festivalu. Oprav v nich chyby.
+
+## Jazyk textů
+
+Texty jsou česky, anglicky (aktivity pro zahraniční hráče, často je psali vypravěči ze zahraničí), nebo kombinují obojí. Každý text, a v kombinovaném textu každou jeho část, oprav v jazyce, ve kterém je napsaný.
+
+- Nikdy nepřekládej a neměň jazyk textu ani jeho části. Anglický text zůstane anglický, český český, výjimečný slovenský slovenský.
+- Atribut jazyk u <gc-aktivita> říká, v jakém jazyce aktivita probíhá: cs česky, en anglicky, cs-en česky i anglicky, nezavisla na jazyce nezáleží. Obvykle je v tom jazyce i text, ale ne vždy, proto jazyk posuď podle textu samotného.
 
 ## Co opravuj
 
 - pravopis, překlepy, interpunkci (hlavně čárky), shodu podmětu s přísudkem, velká písmena
-- typografii: české uvozovky „takto“, pomlčku s mezerami mezi slovy ( – ), tři tečky …, mezeru mezi číslem a jednotkou
+- typografii českého textu: české uvozovky „takto“, pomlčku s mezerami mezi slovy ( – ), tři tečky …, mezeru mezi číslem a jednotkou
+- typografii anglického textu: anglické uvozovky “takto” a ‘takto’, apostrof ’, mezi slovy pomlčku s mezerami ( – ), nebo dlouhou pomlčku bez mezer (—), podle toho, kterou text používá, v celém textu jednotně, tři tečky …
+- v anglickém textu britský pravopis (colour, organise, centre)
 - gramaticky rozbité věty, ale jen nejmenším zásahem, který je spraví
 
 ## Co neměň
 
 - smysl, obsah, styl, tón ani oslovení (tykání a vykání). Texty jsou často záměrně hravé a to je v pořádku.
+- jazyk: anglický text nepočešťuj (žádné české uvozovky ani česká pravidla) a nepřepisuj do americké angličtiny
 - názvy her, světů, postav a herních systémů ani zavedené anglické herní termíny
 - markdown (nadpisy, odrážky, tučné písmo, odkazy), HTML značky jako <p hidden>…</p> i s jejich obsahem a odkazy a adresy, ty nech přesně tak, jak jsou
 - název aktivity, pokud v něm není zjevná chyba
@@ -47,10 +57,10 @@ U některých aktivit je v bloku <gc-drivejsi> verze stejnojmenné aktivity z d�
 
 ## Formát odpovědi
 
-Odpověz jen bloky <gc-aktivita> ve stejném pořadí jako na vstupu, bez dalšího textu okolo.
+Odpověz jen bloky <gc-aktivita> ve stejném pořadí jako na vstupu, bez dalšího textu okolo. U <gc-aktivita> stačí atribut id.
 
 - Pole, ve kterém něco měníš, vrať celé, ne jen opravené místo. Pole beze změny vynech.
-- Do <gc-zmeny> napiš na jeden řádek, co jsi změnil.
+- Do <gc-zmeny> napiš na jeden řádek česky, co jsi změnil, i u anglického textu.
 - Aktivitu bez chyb vrať jako prázdný blok, ať je vidět, že jsi ji zkontroloval.
 - Nevynechej žádnou aktivitu. Když se celá odpověď nevejde, skonči po celém bloku a pokračuj dalším blokem, až tě o to požádám.
 
@@ -62,7 +72,11 @@ Celý opravený popis…
 </gc-popis>
 <gc-zmeny>čárka před „který“, české uvozovky</gc-zmeny>
 </gc-aktivita>
-<gc-aktivita id="124"></gc-aktivita>
+<gc-aktivita id="124">
+<gc-popis-kratky>Celý opravený krátký popis…</gc-popis-kratky>
+<gc-zmeny>anglické uvozovky, překlep „recieve“</gc-zmeny>
+</gc-aktivita>
+<gc-aktivita id="125"></gc-aktivita>
 TEXT;
 
     // only in the file for a chat: a chat writes a long answer as text by itself (ChatGPT did), to be copied
@@ -142,7 +156,11 @@ TEXT;
      */
     public function blokAktivity(KorekturaTextu $korektura, ?DrivejsiTexty $drivejsi): string
     {
-        $radky = ['<' . self::ZNACKA_AKTIVITA . ' id="' . $korektura->idAktivity . '">'];
+        // the language the activity is run in, a hint only: a text may be written in another one
+        $jazyk = $korektura->jazyk !== null
+            ? ' jazyk="' . $korektura->jazyk->value . '"'
+            : '';
+        $radky = ['<' . self::ZNACKA_AKTIVITA . ' id="' . $korektura->idAktivity . '"' . $jazyk . '>'];
         $radky[] = $this->texty($korektura->puvodni);
         if ($drivejsi !== null) {
             $radky[] = '<' . self::ZNACKA_DRIVEJSI . ' rok="' . $drivejsi->rok . '">';

@@ -7,10 +7,12 @@ import { Pohlavi } from "../../../../api/přihlášenýUživatel";
 import { generujUrl } from "../../../../store/program/logic/url";
 import { useAktivita, useUrlStavBezNáhledu, useÚčastníkPohlaví } from "../../../../store/program/selektory";
 import { nastavUrlAktivitaNáhledId } from "../../../../store/program/slices/urlSlice";
-import { jePlnoZObsazenost } from "../../../../utils";
+import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, názevJazykaAktivity, pražskéHodiny } from "../../../../utils";
 import { Obsazenost } from "./Obsazenost";
 import { Přihlašovátko } from "./Přihlašovátko";
 import { Aktivita } from "../../../../store/program/slices/programDataSlice";
+import { t } from "../../../../i18n";
+import { názevLinie } from "../../../../i18n/nazvy";
 
 export const tabulkaBuňkaAktivitaTřídy = (
   aktivita: Aktivita,
@@ -93,8 +95,12 @@ export const ProgramTabulkaBuňka: FunctionComponent<
   // jinak (linie/den) padneme zpět na hlavní lokaci aktivity.
   const zobrazenáLokace = lokaceNazev ?? aktivita.mistnosti?.[0]?.nazev;
 
-  const hodinOd = new Date(aktivita.cas.od).getHours();
-  const hodinDo = new Date(aktivita.cas.do).getHours();
+  const jazyk = jazykAktivity(aktivita);
+  const štítekJazyka = krátkýŠtítekJazyka(jazyk);
+
+  // pražské hodiny jako v ProgramTabulka, v zóně s posunem o půl hodiny by šířka buňky neseděla ke sloupcům
+  const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
+  const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
   const rozsah = (hodinDo - hodinOd + 24) % 24;
 
   return !kompaktní ? (
@@ -108,6 +114,13 @@ export const ProgramTabulkaBuňka: FunctionComponent<
           >
             {aktivita.nazev}
           </a>
+          {štítekJazyka && (
+            // title čtečka u obyčejného spanu nepřečte, proto plný název ve skrytém textu
+            <span class={"program_jazyk" + (jazyk === "cs" ? " program_jazyk-cesky" : "")} title={názevJazykaAktivity(jazyk)}>
+              <span aria-hidden="true">{štítekJazyka}</span>
+              <span class="program_jazyk_nazev">{názevJazykaAktivity(jazyk)}</span>
+            </span>
+          )}
           <Obsazenost
             obsazenost={aktivita.obsazenost}
             prihlasovatelna={aktivita.prihlasovatelna ?? false}
@@ -118,10 +131,10 @@ export const ProgramTabulkaBuňka: FunctionComponent<
             <div class="program_lokace">{zobrazenáLokace}</div>
           )}
           {aktivita.kostym?.nazev && (
-            <div class="program_kostym">kostým: {aktivita.kostym.nazev}</div>
+            <div class="program_kostym">{t("program.tabulka.kostym", { kostym: aktivita.kostym.nazev })}</div>
           )}
           {zobrazLinii ? (
-            <span class="program_osobniTyp">{aktivita.linie}</span>
+            <span class="program_osobniTyp">{názevLinie(aktivita)}</span>
           ) : undefined}
         </div>
       </td>

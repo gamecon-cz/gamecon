@@ -12,8 +12,9 @@ import { GAMECON_KONSTANTY } from "../../env";
 import { VyberKolAktivity, KoloAktivity } from "./VyberKolAktivity";
 import { PrihlaseniKapitana } from "./PrihlaseniKapitana";
 import { useAktivity, useNastaveniTymuModalAktivitaId, useNastaveniTymuModalData } from "../../store/program/selektory";
-import { denAktivity } from "../../store/program/logic/aktivity";
+import { denČasAktivityText } from "../../store/program/logic/aktivity";
 import { Aktivita } from "../../store/program/slices/programDataSlice";
+import { t } from "../../i18n";
 
 type PripravaTymuProps = {
   casSmazaniRozpracovanyMs: number | undefined;
@@ -55,18 +56,6 @@ const useOdpočet = (casExpiraceMs: number): [string, boolean] => {
   return [zbyvaCas, vyprselo];
 };
 
-// todo: tohle by mělo být spíše někde v utils
-export const ziskejDenCasAktivity = (a: Aktivita): string => {
-  const časOd = new Date(a.cas.od);
-  const časDo = new Date(a.cas.do);
-  const den = denAktivity(časOd)?.toLocaleDateString("cs-CZ", {
-    weekday: "short"
-  }) ?? "";
-  const formatCas = (d: Date) => `${d.getHours().toString().padStart(2, " ")}:${d.getMinutes().toString().padStart(2, "0")}`;
-
-  return `${den} ${formatCas(časOd)}–${formatCas(časDo)}`;
-}
-
 export const PripravaTymu: FunctionComponent<PripravaTymuProps> = ({
   casSmazaniRozpracovanyMs,
   onVybranéAktivity,
@@ -89,7 +78,7 @@ export const PripravaTymu: FunctionComponent<PripravaTymuProps> = ({
       const cisloKola = a.turnajKolo ?? 1;
       if (!mapa.has(cisloKola)) mapa.set(cisloKola, { cisloKola, aktivity: [] });
 
-      mapa.get(cisloKola)!.aktivity.push({ id: a.id, nazev: a.nazev, cas: ziskejDenCasAktivity(a) });
+      mapa.get(cisloKola)!.aktivity.push({ id: a.id, nazev: a.nazev, cas: denČasAktivityText(a) });
     }
     return [...mapa.values()].sort((a, b) => a.cisloKola - b.cisloKola);
   }, [vsechnyAktivity, aktivitaId]);
@@ -144,7 +133,10 @@ export const PripravaTymu: FunctionComponent<PripravaTymuProps> = ({
     .map((k) => {
       const aktivitaKola = aktivityTymu
         .find(aktivita => k.aktivity.some(a => a.id === aktivita.id))
-      return "kolo " + k.cisloKola.toString(10) + ". " + (aktivitaKola ? ziskejDenCasAktivity(aktivitaKola) : "");
+      return t("tym.priprava.kolo_termin", {
+        kolo: k.cisloKola.toString(10),
+        termin: aktivitaKola ? denČasAktivityText(aktivitaKola) : "",
+      });
     })
     .join("\n");
 
@@ -162,7 +154,7 @@ export const PripravaTymu: FunctionComponent<PripravaTymuProps> = ({
       ) : (
         <PrihlaseniKapitana
           vybranéAktivity={vybraneAktivityText}
-          překrývajícíSeAktivity={překrývajícíSeAktivity.map(a => ({ id: a.id, nazev: a.nazev, cas: ziskejDenCasAktivity(a) }))}
+          překrývajícíSeAktivity={překrývajícíSeAktivity.map(a => ({ id: a.id, nazev: a.nazev, cas: denČasAktivityText(a) }))}
           onPrihlasit={handlePrihlasit}
           onOdhlasitAktivitu={onOdhlasitAktivitu}
           zbyvajiciCas={zbyvaCas}

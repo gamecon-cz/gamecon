@@ -11,7 +11,7 @@
     <!-- begin: oSobe -->
     <details class="medailonek_vice">
       <summary>O sobě píše</summary>
-      <div class="medailonek_text">{oSobe}</div>
+      <div class="medailonek_text"{jazykOSobe}>{oSobe}</div>
     </details>
     <!-- end: oSobe -->
   </article>

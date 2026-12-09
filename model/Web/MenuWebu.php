@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Web;
 
 use Gamecon\Aktivita\TypAktivity;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kostymy\NastaveniPujcovny;
 use Gamecon\Pravo;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
@@ -33,8 +34,14 @@ class MenuWebu
     {
         $sablona = new XTemplate(WWW . '/sablony/blackarrow/menu.xtpl');
 
-        $typy = \serazenePodle(TypAktivity::zViditelnych(), 'poradi');
-        $sablona->parseEach($typy, 'typ', 'menu.typAktivit');
+        foreach (\serazenePodle(TypAktivity::zViditelnych(), 'poradi') as $typ) {
+            $sablona->assign([
+                'urlTypu'   => $typ->url(),
+                // prostý text v jazyce stránky, do HTML se escapuje
+                'nazevTypu' => htmlspecialchars($typ->getNazevVJazyce()),
+            ]);
+            $sablona->parse('menu.typAktivit');
+        }
 
         // Jídelníček má v menu smysl jen během GameConu. Přihlášený účastník
         // ho před GC najde u objednávky jídla v přihlášce.
@@ -66,7 +73,12 @@ class MenuWebu
                 'uJmenoMenu' => $jmenoDoMenu,
             ]);
             $sablona->assign([
-                'gcPrihlaska' => $uzivatel->gcPrihlasen() ? 'Upravit přihlášku' : 'Přihláška na GC',
+                // t() vrací prostý text, do HTML se escapuje
+                'gcPrihlaska' => htmlspecialchars(
+                    $uzivatel->gcPrihlasen()
+                        ? \t('menu.upravit_prihlasku')
+                        : \t('menu.prihlaska_na_gc'),
+                ),
             ]);
             if ($katalogKostymuZverejnen) {
                 $sablona->parse('menu.prihlasen.mojeKostymy');
@@ -87,7 +99,7 @@ class MenuWebu
         } else {
             $sablona->parse('menu.neprihlasen');
             $sablona->assign([
-                'gcPrihlaska' => 'Přihláška na GC',
+                'gcPrihlaska' => htmlspecialchars(\t('menu.prihlaska_na_gc')),
             ]);
         }
 

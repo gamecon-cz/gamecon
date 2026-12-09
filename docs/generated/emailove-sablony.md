@@ -4,9 +4,9 @@ Předmět a text e-mailů, které GameCon posílá, jsou v databázi a mění se
 
 ## Vstupní body v kódu
 
-- `Gamecon\Kanaly\EmailovaSablona\EmailoveSablony` — vstup pro kód, který e-mail posílá: `vytvorMail(KodEmailoveSablonyEnum $kod, $promenne): GcMail`, `vykresli()` (jen předmět a text), `vykresliPredmet()`.
+- `Gamecon\Kanaly\EmailovaSablona\EmailoveSablony` — vstup pro kód, který e-mail posílá: `jazykProUcet()` / `jazykBezUctu()` (jediné místo, které volí jazyk), `vytvorMail(KodEmailoveSablonyEnum $kod, $promenne, Jazyk $jazyk): GcMail`, `vykresli()` (jen předmět a text), `vykresliPredmet()`.
 - `KodEmailoveSablonyEnum` — kód každého e-mailu; hodnota je to, co drží sloupec `emailova_sablona.kod`, log odeslaných e-mailů a `?kod=` v adminu. Nikde v kódu se kód nepíše jako řetězec: kódy složené z typu (`upominka_<typ>_<účast>`, `…_odeslano`) vybírá `match` v `TypUpominky`, `TypVarovaniPromlceni` a `UpominaniDluzniku::kodSablonyUpominky()`. `UPOMINKA_VLASTNI` jako jediný nemá řádek v `emailova_sablona` (vlastní znění je po ročnících v `upominka_vlastni_zneni`) a není v katalogu.
-- `EmailoveSablonyKatalog` — seznam všech šablon: kód, skupina, kdy odchází, komu, formát a **proměnné** (název, popis, ukázka, smí být v předmětu, je to už HTML, je volitelná).
+- `EmailoveSablonyKatalog` — seznam všech šablon: kód, skupina, kdy odchází, komu, formát, jestli má anglickou verzi (`maAnglickouVerzi`) a **proměnné** (název, popis, ukázka, smí být v předmětu, je to už HTML, je volitelná, je jen česká gramatika).
 - `EmailovaSablonaRepository` — čtení a ukládání tabulky `emailova_sablona`.
 - `RozkladSymbolu` — jediné místo, které rozhoduje, co je v textu symbol. `EmailovaSablonaValidator` a `EmailovaSablonaVykreslovac` z něj vycházejí.
 - `SystemoveHodnotyProSablony` — které VELKÉ hodnoty se smí dosadit (viz níže).
@@ -17,11 +17,21 @@ Předmět a text e-mailů, které GameCon posílá, jsou v databázi a mění se
 
 ## Datový model
 
-- `emailova_sablona(kod PK, predmet, text, zmenil, zmeneno_kdy)`. Jeden řádek na e-mail, **neprázdnost hlídá i `CHECK`** (aplikace ji hlídá dřív, ale ruční zásah do databáze ji nesmí obejít). Výchozí znění je seedované migrací z původního kódu.
+- `emailova_sablona(kod, jazyk, predmet, text, zmenil, zmeneno_kdy)`, PK `(kod, jazyk)`. Jeden řádek na e-mail a jazyk: české znění (`cs`) má každý e-mail, anglické (`en`) jen e-mail s `maAnglickouVerzi`. `jazyk` hlídá `CHECK (BINARY jazyk IN ('cs','en'))` stejně jako u `uzivatele_hodnoty.jazyk`. **Neprázdnost hlídá i `CHECK`** (aplikace ji hlídá dřív, ale ruční zásah do databáze ji nesmí obejít). Výchozí české znění je seedované migrací z původního kódu, anglické migrací `2026-11-30-120100_anglicke-emailove-sablony.php`.
 - `upominka_vlastni_zneni` zůstává: vlastní znění upomínky je jeden text na ročník, ne pevná šablona. Používá stejný editor, validátor a vykreslovač (`UpominkaVlastniZneni::definice()`).
 - Na stránce `finance/upominky-dluzniku` vede u každé ze dvou standardních voleb odkaz „Upravit obsah standardního znění“ rovnou na detail e-mailu `?kod=upominka_<typ>_pritomen`. Každý typ má čtyři varianty podle účasti (`pritomen`, `jen_prihlasen`, `nedorazil_drive`, `nedorazil_nikdy`) a odkaz vede na první; ostatní jsou v seznamu e-mailů, kam se z detailu dostaneš odkazem „Zpět na seznam e-mailů“. Kódy `promlceni_varovani_*` jsou jiný e-mail (varování před promlčením zůstatku), ne upomínky dlužníkům. CFO bez práva 105 dostane na detailu e-mailu odmítnutou stránku, což je záměr.
 - Sloupec bez názvu před „Poslední změna“ má v seznamu e-mailů i v Nastavení odkaz `#` (`web/emailove-sablony#<kód>`, `nastaveni#<KLÍČ>`), kterým se dá sdílet přesný řádek. Třída `lokalni-odkaz` zařídí zablikání cíle (`admin/files/zablikej-1.1.js`).
 - `systemove_nastaveni.verejne` (a `systemove_nastaveni_log.verejne`) — příznak „veřejné“, výchozí 0.
+
+## Jazyk e-mailu (záměr)
+
+- **Anglickou verzi** (`EmailovaSablonaDefinice::$maAnglickouVerzi`) mají jen e-maily lidem s veřejným účtem, kteří můžou být cizinci: registrace, heslo, aktivity (i výzva vypravěči k uzavření prezence), sledování, kostýmy, odhlášení, upomínky a promlčení. E-maily týmu (CFO, info@, šéf sekce u mladšího účastníka, BFGR) a vlastní znění upomínky jsou **jen česky**. `EmailoveSablonyKatalogTest` hlídá, že řádek `en` je v databázi právě u e-mailů s příznakem.
+- **Kdo rozhoduje:** jen `EmailoveSablony`. Příjemce s účtem dostane jazyk svého účtu (`jazykProUcet()`, `uzivatele_hodnoty.jazyk`), **ne jazyk požadavku**: cron, admin i infopult píšou jiným lidem. Adresa bez účtu dostane jazyk požadavku (`jazykBezUctu()`, `AktualniJazyk`, mimo web čeština). E-mail bez anglické verze nebo bez vyplněného anglického znění jde česky, bez hlášky.
+- **Místo odeslání se nejdřív zeptá na jazyk**, v něm zformátuje hodnoty proměnných a týž jazyk předá do `vytvorMail()` / `vykresli()` / `vykresliPredmet()` (výchozí je čeština). Kdyby formátovalo podle účtu a znění chybělo, vznikl by český e-mail s anglickým datem.
+- **Hodnoty v jazyce e-mailu:** data a dny (`DatumVJazyce`, `HodnotyEmailuVJazyce::terminAktivity()` a `denACas()`), částky (`Finance::formatujCastku($castka, $jazyk)`, anglický text má „CZK %dluh%“), odkazy na web (`urlWebu($cesta, $jazyk)`, tedy `/en/…`) a slovní spojení skládaná v kódu (`lhuta_bez_pokuty`, `na_aktivitach`, `posledni_roky`, `co` a `zruseno` u odhlášeného neplatiče). České hodnoty zůstaly přesně jako dřív. Názvy aktivit, předmětů a kostýmů jsou data a zůstávají česky. Odkazy do adminu (prezence) vedou do českého adminu.
+- **Jen česká gramatika:** proměnná s `jenCeskaGramatika` (koncovka `%a%`) se v anglickém znění používat nemusí; kód ji předává dál, sada proměnných je pro oba jazyky stejná. Ostatní nevolitelné proměnné musí být i v angličtině. Validace (symboly, předmět, veřejné hodnoty) platí pro obě znění stejně a `EmailovaSablonaKontrola` kontroluje i anglická.
+- **Admin** (zůstává česky): detail e-mailu s anglickou verzí má přepínač „Znění: Česky | Anglicky“ (`?kod=…&jazyk=en`), u angličtiny české znění pro srovnání a tlačítko Smazat anglické znění (smazání = e-mail chodí česky; prázdné uložení anglického znění ho smaže taky, editor ale prázdné uložení nepustí). Seznam má sloupec EN (ano / chybí). Náhled a test anglického znění dosazují stejné (české) ukázky jako české.
+- **Log** odeslaných e-mailů má sloupec `jazyk` (z `GcMail::sablona($kod, $jazyk)`), starší záznamy ho mají prázdný.
 
 ## Pravidla zápisu symbolů (záměr)
 
@@ -43,9 +53,9 @@ U e-mailů ve formátu HTML se každý nový řádek v **šabloně** převede na
 
 ## Přidání dalšího e-mailu
 
-1. Nový případ v `KodEmailoveSablonyEnum` a definice v `EmailoveSablonyKatalog` (proměnné včetně ukázky pro náhled). Případ bez definice v katalogu ohlídá `EmailoveSablonyKatalogTest`.
-2. **Nová migrace** s `INSERT IGNORE INTO emailova_sablona` výchozího znění (už sloučenou migraci se nemění). Test `EmailoveSablonyKatalogTest` ohlídá, že kód a databáze si odpovídají, že výchozí znění projde validací a že se každá nevolitelná proměnná někde použije.
-3. V místě odeslání `EmailoveSablony::vytvorMail(KodEmailoveSablonyEnum::…, [...])` s přesně deklarovanými proměnnými (jiná sada je `ChybiPromennaSablony`).
+1. Nový případ v `KodEmailoveSablonyEnum` a definice v `EmailoveSablonyKatalog` (proměnné včetně ukázky pro náhled). Případ bez definice v katalogu ohlídá `EmailoveSablonyKatalogTest`. Jde-li e-mail účastníkovi, `maAnglickouVerzi: true`.
+2. **Nová migrace** s `INSERT IGNORE INTO emailova_sablona` výchozího znění (už sloučenou migraci se nemění), u e-mailu s anglickou verzí i řádek s `jazyk = 'en'`. Test `EmailoveSablonyKatalogTest` ohlídá, že kód a databáze si odpovídají, že výchozí znění projde validací a že se každá nevolitelná proměnná někde použije (v obou jazycích).
+3. V místě odeslání `$jazyk = $sablony->jazykProUcet($kod, $prijemce)` (u e-mailu týmu nic) a `$sablony->vytvorMail($kod, [...], $jazyk)` s přesně deklarovanými proměnnými (jiná sada je `ChybiPromennaSablony`), zformátovanými v `$jazyk`.
 
 ## Mimo šablony schválně
 

@@ -11,6 +11,8 @@ use Gamecon\Uzivatel\UpominaniDluzniku;
 
 /**
  * All e-mails that come from templates and the variables each one can take; subject and text are in the table `emailova_sablona`.
+ * An e-mail to somebody with a public account (participant, storyteller) who may be a foreigner has `maAnglickouVerzi`
+ * and can have an English wording too; e-mails to the team (CFO, info@, head of a section) stay Czech only.
  * Outside the catalog are the custom reminder wording and technical alerts, which must go out even without a database.
  *
  * @see \Gamecon\Uzivatel\UpominkaVlastniZneni::definice()
@@ -90,6 +92,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když někdo na webu požádá o zapomenuté heslo.',
                 prijemce: 'kdo o obnovu hesla požádal',
                 format: GcMail::FORMAT_HTML,
+                maAnglickouVerzi: true,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'odkaz',
@@ -105,6 +108,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když infopult zaregistruje účastníka na místě a ten dostane odkaz na dokončení registrace.',
                 prijemce: 'nově zaregistrovaný účastník',
                 format: GcMail::FORMAT_HTML,
+                maAnglickouVerzi: true,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'odkaz_k_potvrzeni',
@@ -129,6 +133,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když se na aktivitě, kterou účastník sleduje, uvolní místo (odhlásil se někdo jiný).',
                 prijemce: 'všichni, kdo aktivitu sledují',
                 format: GcMail::FORMAT_HTML,
+                maAnglickouVerzi: true,
                 promenne: [
                     self::nazevAktivity(),
                     new EmailovaPromenna(
@@ -145,6 +150,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když vypravěč při zavírání prezence označí účastníka jako nedorazivšího (jen u typů aktivit, kde se to řeší, a jen během GameConu).',
                 prijemce: 'účastník, který na aktivitu nedorazil',
                 format: GcMail::FORMAT_HTML,
+                maAnglickouVerzi: true,
                 promenne: [
                     self::nazevAktivity(),
                     new EmailovaPromenna(
@@ -166,6 +172,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když vypravěč po skončení aktivity nemá uzavřenou prezenci.',
                 prijemce: 'vypravěč (nebo partner), který aktivity vedl',
                 format: GcMail::FORMAT_HTML,
+                maAnglickouVerzi: true,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'na_aktivitach',
@@ -259,6 +266,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když si účastník na webu rezervuje nebo vymění kostým na aktivitu, nebo když mu ho rezervuje či vymění správce půjčovny.',
                 prijemce: 'účastník, pro kterého je kostým rezervovaný',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     $kostym,
                     self::nazevAktivity(),
@@ -292,6 +300,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když se účastník s rezervovaným kostýmem odhlásí z aktivity nebo ho z ní odhlásí někdo jiný (ne když ho vypravěč v prezenci označí jako nedorazivšího).',
                 prijemce: 'účastník, kterému rezervace zanikla',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     $kostym,
                     self::nazevAktivity(),
@@ -314,6 +323,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Když organizátor (ne účastník sám) odhlásí účastníka z letošního GameConu.',
                 prijemce: 'odhlášený účastník',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     self::koncovka(),
                     new EmailovaPromenna(
@@ -330,6 +340,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Při hromadném odhlášení neplatičů, těm, kterým se zrušily objednávky nebo aktivity.',
                 prijemce: 'odhlášený neplatič',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'co',
@@ -351,6 +362,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Tři dny před hromadným odhlášením neplatičů, každému, komu odhlášení hrozí.',
                 prijemce: 'neplatič, kterému hrozí odhlášení',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     new EmailovaPromenna(
                         nazev: 'jmeno',
@@ -433,6 +445,7 @@ class EmailoveSablonyKatalog
                     kdyOdchazi: "Automaticky $kdy, dlužníkovi, který $popisUcasti. QR kódy pro platbu jdou v příloze.",
                     prijemce: $prijemce,
                     format: GcMail::FORMAT_TEXT,
+                    maAnglickouVerzi: true,
                     promenne: $promenne,
                 );
             }
@@ -474,6 +487,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Měsíc před otevřením registrací, každému s nevyužitým zůstatkem, který se několik let nezúčastnil.',
                 prijemce: 'účastník s nevyužitým zůstatkem',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     ...$spolecne,
                     new EmailovaPromenna(
@@ -490,6 +504,7 @@ class EmailoveSablonyKatalog
                 kdyOdchazi: 'Týden před otevřením registrací, stejným lidem jako měsíční varování.',
                 prijemce: 'účastník s nevyužitým zůstatkem',
                 format: GcMail::FORMAT_TEXT,
+                maAnglickouVerzi: true,
                 promenne: [
                     ...$spolecne,
                     new EmailovaPromenna(
@@ -827,6 +842,7 @@ class EmailoveSablonyKatalog
             ukazka: 'a',
             vPredmetu: $vPredmetu,
             volitelna: $volitelna,
+            jenCeskaGramatika: true,
         );
     }
 

@@ -47,6 +47,7 @@ foreach ($organizatori as $o) {
     $fotka = $o->fotka();
     if (!$fotka) continue;
     $oSobe  = trim((string)$o->oSobe());
+    // text o sobě v jiném jazyce, než je stránka, má vlastní lang (TextOSobe)
     $profil = trim((string)$o->drdProfil());
     $t->assign([
         'fotka'       => $fotka->kvalita(85)->pokryjOrez(240, 240),
@@ -54,6 +55,7 @@ foreach ($organizatori as $o) {
         'jmenoNaWebu' => htmlspecialchars((string)$o->jmenoNaWebu()),
         'tituly'      => mb_ucfirst(implode(', ', $o->drdTituly())),
         'oSobe'       => $oSobe,
+        'jazykOSobe'  => $o->getTextOSobe()?->getAtributLang() ?? '',
         'profil'      => $profil,
     ]);
     // prázdný popis by se rozbalil do ničeho

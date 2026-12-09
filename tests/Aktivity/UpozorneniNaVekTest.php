@@ -7,6 +7,8 @@ namespace Gamecon\Tests\Aktivity;
 use Gamecon\Aktivita\Aktivita;
 use Gamecon\Aktivita\KontaktSefaLinie;
 use Gamecon\Aktivita\TypAktivity;
+use Gamecon\Jazyk\AktualniJazyk;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\KategorieTagu;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Gamecon\Tests\Db\AbstractTestDb;
@@ -184,6 +186,64 @@ class UpozorneniNaVekTest extends AbstractTestDb
         self::assertStringContainsString('larpy.test@example.test', $upozorneni['text']);
         self::assertSame('larpy.test@example.test', $upozorneni['kontakt']);
         self::assertNull($aktivita->getUpozorneniNaVek($this->vytvorUcastnika(vekVDenAktivity: 30)));
+    }
+
+    /**
+     * Texty se přestěhovaly do katalogu překladů, česky musí zůstat do písmene stejné.
+     */
+    public function testCeskeUpozorneniJeDoPismeneStejneJakoPredPrekladem(): void
+    {
+        $this->nastavSefaSekceLarpu('Šéfka Larpů', 'larpy.test@example.test', 'Head of larps');
+        $aktivita = $this->vytvorAktivitu('Věk: 18+');
+
+        $text = 'V den aktivity ti ještě nebude 18. Přihlásit se můžeš, šéfka Larpů se to ale dozví'
+            . ' a ozve se ti e-mailem. Když se nedomluvíte, může tě z aktivity odhlásit, sleduj proto e-mail.'
+            . ' Ozvat se můžeš i ty na larpy.test@example.test.';
+
+        self::assertSame([
+            'nadpis'  => "Aktivita {$aktivita->nazev()} je od 18 let",
+            'text'    => $text,
+            'kontakt' => 'larpy.test@example.test',
+        ], $aktivita->getUpozorneniNaVek($this->vytvorUcastnika(vekVDenAktivity: 15)));
+    }
+
+    public function testNaAnglickeStranceJeUpozorneniAnglickySAnglickouSekci(): void
+    {
+        $this->nastavSefaSekceLarpu('Šéfka Larpů', 'larpy.test@example.test', 'Head of larps');
+        $aktivita = $this->vytvorAktivitu('Věk: 18+');
+        $ucastnik = $this->vytvorUcastnika(vekVDenAktivity: 15);
+
+        $upozorneni = AktualniJazyk::provedVJazyce(
+            Jazyk::ANGLICTINA,
+            static fn (): ?array => $aktivita->getUpozorneniNaVek($ucastnik),
+        );
+
+        $text = 'You will not yet be 18 on the day of the activity. You can still sign up, but the head of larps'
+            . ' will be told and will get in touch with you by e-mail. If you cannot come to an agreement,'
+            . ' they may remove you from the activity, so please keep an eye on your e-mail.'
+            . ' You can also write to them yourself at larpy.test@example.test.';
+
+        self::assertSame([
+            'nadpis'  => "{$aktivita->nazev()} is for ages 18 and over",
+            'text'    => $text,
+            'kontakt' => 'larpy.test@example.test',
+        ], $upozorneni);
+    }
+
+    public function testAnglickaVetaNemaCeskouSekci(): void
+    {
+        // hlavička bez anglického textu: „šéfka Larpů will be told“ by nedávalo smysl
+        $this->nastavSefaSekceLarpu('Šéfka Larpů', 'larpy.test@example.test');
+        self::assertSame('the head of the section', KontaktSefaLinie::zTypu(TypAktivity::LARP)->getKdo(Jazyk::ANGLICTINA));
+        self::assertSame('šéfka Larpů', KontaktSefaLinie::zTypu(TypAktivity::LARP)->getKdo(Jazyk::CESTINA));
+
+        // anglický text, který není role
+        $this->nastavSefaSekceLarpu('Šéfka Larpů', 'larpy.test@example.test', 'Larp team');
+        self::assertSame('the head of the section', KontaktSefaLinie::zTypu(TypAktivity::LARP)->getKdo(Jazyk::ANGLICTINA));
+
+        // bez e-mailu v hlavičce píše šéf programu
+        $this->nastavSefaSekceLarpu('Šéfka Larpů', null, 'Head of larps');
+        self::assertSame('the head of programme', KontaktSefaLinie::zTypu(TypAktivity::LARP)->getKdo(Jazyk::ANGLICTINA));
     }
 
     public function testBezHlavickyLinieUpozorneniPosilaNaSefaProgramu(): void

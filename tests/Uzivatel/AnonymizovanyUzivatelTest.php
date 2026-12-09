@@ -30,8 +30,8 @@ SQL,
             ),
             sprintf(
                 <<<'SQL'
-INSERT INTO medailonky(id_uzivatele, o_sobe, drd)
-VALUES (%1$d, 'Zveřejněný text', ''), (%2$d, 'Text jiného', '')
+INSERT INTO medailonky(id_uzivatele, o_sobe, o_sobe_en, drd)
+VALUES (%1$d, 'Zveřejněný text', 'Published text', ''), (%2$d, 'Text jiného', NULL, '')
 SQL,
                 self::ID_ANONYMIZOVANEHO,
                 self::ID_JINEHO,
@@ -56,8 +56,11 @@ SQL,
     {
         AnonymizovanyUzivatel::anonymizujUzivatele(\Uzivatel::zId(self::ID_ANONYMIZOVANEHO));
 
-        self::assertSame('', dbOneCol(<<<'SQL'
-SELECT o_sobe FROM medailonky WHERE id_uzivatele = $0
+        self::assertSame([
+            'o_sobe'    => '',
+            'o_sobe_en' => '',
+        ], dbOneLine(<<<'SQL'
+SELECT o_sobe, o_sobe_en FROM medailonky WHERE id_uzivatele = $0
 SQL, [
             0 => self::ID_ANONYMIZOVANEHO,
         ]));
