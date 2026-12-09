@@ -57,16 +57,36 @@ export const jazykyFiltruAktivity = (jazyk: JazykAktivity): JazykFiltru[] =>
       : [jazyk];
 
 /**
- * Krátký štítek do buňky programu. Jazykově nezávislá aktivita ho nemá nikdy,
- * česká (naprostá většina) jen na anglické stránce, kde cizinec potřebuje
- * poznat, čemu nebude rozumět. Na české stránce by štítek u skoro každé
- * aktivity jen přeplnil tabulku.
+ * Česká aktivita (naprostá většina) se jazykem označuje jen na anglické stránce,
+ * kde cizinec potřebuje poznat, čemu nebude rozumět. Na české stránce by štítek
+ * u skoro každé aktivity jen přeplnil tabulku. Jediné pravidlo pro buňku
+ * programu (krátkýŠtítekJazyka()) i náhled aktivity (názevJazykaVNáhledu()).
+ */
+const jeČeštinaSamozřejmá = (jazyk: JazykAktivity, jazykStránky: Jazyk): boolean =>
+  jazyk === "cs" && jazykStránky !== "en";
+
+/**
+ * Krátký štítek do buňky programu. Jazykově nezávislá aktivita ho nemá nikdy
+ * (v buňce není místo, náhled ji popíše), česká jen na anglické stránce.
  */
 export const krátkýŠtítekJazyka = (
   jazyk: JazykAktivity,
   jazykStránky: Jazyk = GAMECON_KONSTANTY.JAZYK,
 ): string | undefined =>
-  jazyk === "en" ? "EN"
-    : jazyk === "cs-en" ? "CZ/EN"
-      : jazyk === "cs" && jazykStránky === "en" ? "CZ"
-        : undefined;
+  jeČeštinaSamozřejmá(jazyk, jazykStránky) ? undefined
+    : jazyk === "en" ? "EN"
+      : jazyk === "cs-en" ? "CZ/EN"
+        : jazyk === "cs" ? "CZ"
+          : undefined;
+
+/**
+ * Jazyk aktivity slovy do štítku v náhledu aktivity, v jazyce stránky. Česká
+ * aktivita ho má jen na anglické stránce, stejně jako štítek „CZ“ v buňce.
+ */
+export const názevJazykaVNáhledu = (
+  jazyk: JazykAktivity,
+  jazykStránky: Jazyk = GAMECON_KONSTANTY.JAZYK,
+): string | undefined =>
+  jeČeštinaSamozřejmá(jazyk, jazykStránky)
+    ? undefined
+    : t(KLÍČE_JAZYKŮ_AKTIVITY[jazyk], {}, jazykStránky);

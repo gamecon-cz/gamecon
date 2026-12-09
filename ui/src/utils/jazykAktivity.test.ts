@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jazykyFiltruZUrl, krátkýŠtítekJazyka } from "./jazykAktivity";
+import { jazykyFiltruZUrl, krátkýŠtítekJazyka, názevJazykaVNáhledu } from "./jazykAktivity";
 
 describe("krátkýŠtítekJazyka", () => {
   it("na české stránce označí jen aktivity, které nejsou jen česky", () => {
@@ -14,6 +14,29 @@ describe("krátkýŠtítekJazyka", () => {
     expect(krátkýŠtítekJazyka("en", "en")).toBe("EN");
     expect(krátkýŠtítekJazyka("cs-en", "en")).toBe("CZ/EN");
     expect(krátkýŠtítekJazyka("nezavisla", "en")).toBeUndefined();
+  });
+});
+
+describe("názevJazykaVNáhledu", () => {
+  it("na české stránce českou aktivitu neoznačí, stejně jako buňka programu", () => {
+    expect(názevJazykaVNáhledu("cs", "cs")).toBeUndefined();
+    expect(názevJazykaVNáhledu("en", "cs")).toBe("anglicky");
+    expect(názevJazykaVNáhledu("cs-en", "cs")).toBe("česky i anglicky");
+    expect(názevJazykaVNáhledu("nezavisla", "cs")).toBe("jazykově nezávislá");
+  });
+
+  it("na anglické stránce označí i českou, stejně jako buňka programu štítkem CZ", () => {
+    expect(názevJazykaVNáhledu("cs", "en")).toBe("in Czech");
+    expect(názevJazykaVNáhledu("en", "en")).toBe("in English");
+    expect(názevJazykaVNáhledu("cs-en", "en")).toBe("in Czech and English");
+    expect(názevJazykaVNáhledu("nezavisla", "en")).toBe("language-independent");
+  });
+
+  it("česká aktivita má štítek v náhledu právě tehdy, když ho má v buňce", () => {
+    for (const jazykStránky of ["cs", "en"] as const) {
+      expect(názevJazykaVNáhledu("cs", jazykStránky) !== undefined)
+        .toBe(krátkýŠtítekJazyka("cs", jazykStránky) !== undefined);
+    }
   });
 });
 

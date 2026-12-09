@@ -6,7 +6,7 @@ import {
 import { skryjAktivitaNáhledId } from "../../../store/program/slices/urlSlice";
 import { Obsazenost } from "./tabulka/Obsazenost";
 import { KostymAktivity } from "./KostymAktivity";
-import { jazykAktivity, názevJazykaAktivity, tagyZId } from "../../../utils";
+import { jazykAktivity, názevJazykaVNáhledu, tagyZId } from "../../../utils";
 import { cenyNáhledu } from "../../../i18n/program";
 
 type ProgramNáhledProps = {};
@@ -20,6 +20,7 @@ export const ProgramNáhled: FunctionComponent<ProgramNáhledProps> = (props) =>
   const programNáhledTextRef = useRef<HTMLDivElement>(null);
 
   const jazyk = aktivita ? jazykAktivity(aktivita) : undefined;
+  const názevJazyka = jazyk ? názevJazykaVNáhledu(jazyk) : undefined;
   const ceny = aktivita ? cenyNáhledu(aktivita) : undefined;
 
   const obalClass =
@@ -52,9 +53,10 @@ export const ProgramNáhled: FunctionComponent<ProgramNáhledProps> = (props) =>
               {aktivita?.vypraveci?.join?.(", ") ?? ""}
             </div>
             <div class="programNahled_stitky">
-              {jazyk && jazyk !== "cs" && (
-                <div class="programNahled_stitek programNahled_stitek-jazyk">
-                  {názevJazykaAktivity(jazyk)}
+              {/* česká aktivita jen na anglické stránce a tiše, jako štítek „CZ“ v buňce programu */}
+              {názevJazyka && (
+                <div class={"programNahled_stitek programNahled_stitek-jazyk" + (jazyk === "cs" ? " programNahled_stitek-jazyk-cesky" : "")}>
+                  {názevJazyka}
                 </div>
               )}
               {tagyZId(aktivita?.stitkyId, tagy).map((x) => (
