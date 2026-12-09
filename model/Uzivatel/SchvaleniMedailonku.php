@@ -76,7 +76,10 @@ final class SchvaleniMedailonku
             $this->textZFormulare(self::POST_O_SOBE_EN) ?? $keSchvaleni->text->anglicky,
         );
         foreach (Jazyk::cases() as $jazyk) {
-            if (mb_strlen($text->getMarkdown($jazyk)) > MedailonekVNastaveni::MAX_DELKA_TEXTU) {
+            // jazyk, který vypravěč neměnil, schválení nezapisuje (text z adminu může být i delší)
+            if ($keSchvaleni->isZmeneny($jazyk)
+                && mb_strlen($text->getMarkdown($jazyk)) > MedailonekVNastaveni::MAX_DELKA_TEXTU
+            ) {
                 $this->skonci(
                     sprintf('Text medailonku může mít nejvýš %d znaků.', MedailonekVNastaveni::MAX_DELKA_TEXTU),
                     \Chyba::CHYBA,
@@ -99,7 +102,7 @@ final class SchvaleniMedailonku
 
     /**
      * Blok s textem ke schválení: co je na webu teď, co vypravěč poslal (jde upravit) a jak to bude vypadat, česky
-     * i anglicky. Schvalují se oba texty najednou.
+     * i anglicky. Upravit a schválit jde jen jazyk, který vypravěč změnil, druhý zůstane, jak je na webu.
      *
      * @param string $action kam formulář míří, relativně vůči kořeni adminu (`<base href>`)
      */
@@ -131,7 +134,11 @@ final class SchvaleniMedailonku
             $template->parse(trim($zverejnenyHtml) !== ''
                 ? 'schvaleni.jazyk.zverejneny'
                 : 'schvaleni.jazyk.nezverejneny');
+            if ($keSchvaleni->isZmeneny($jazyk)) {
+                $template->parse('schvaleni.jazyk.zmeneny');
+            }
             $template->parse(match (true) {
+                ! $keSchvaleni->isZmeneny($jazyk)  => 'schvaleni.jazyk.nezmeneny',
                 $keSchvaleni->text->maText($jazyk) => 'schvaleni.jazyk.nahled',
                 trim($zverejnenyHtml) !== ''       => 'schvaleni.jazyk.prazdny',
                 default                            => 'schvaleni.jazyk.bezTextu',

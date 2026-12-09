@@ -243,12 +243,12 @@ SQL, [
     }
 
     /**
-     * Vypravěč napíše medailonek i anglicky, v sekci pod /en/, která je celá anglicky. Ke schválení jdou oba texty
-     * jedním řádkem, anglický web pak ukáže anglický a český český.
+     * Vypravěč napíše medailonek i anglicky, v sekci pod /en/, která je celá anglicky. Ke schválení jde jen anglický
+     * text, který změnil; český zůstane, jak je na webu. Anglický web pak ukáže anglický a český český.
      *
      * @test
      */
-    public function anglickyTextJdeKeSchvaleniSCeskymAAnglickyWebHoUkaze(): void
+    public function anglickyTextJdeKeSchvaleniBezCeskehoAAnglickyWebHoUkaze(): void
     {
         $relace = $this->prihlas('test-medailonek-anglicky');
         $nastaveni = $this->stahniVerejnou($relace, $this->cestaWebu() . '/en/registrace');
@@ -270,7 +270,8 @@ SQL, [
         self::assertStringEndsWith('/en/registrace#medailonek', $odpoved['kam']);
         self::assertSame(
             [
-                'o_sobe'    => 'Hraju "hororové" hry.',
+                // NULL: český text vypravěč neměnil
+                'o_sobe'    => null,
                 'o_sobe_en' => 'I play "horror" games.',
                 'schvaleno' => null,
             ],
@@ -287,15 +288,18 @@ SQL, [
         self::assertStringContainsString('lang="en"><p>I play “horror” games.</p>', $nastaveni);
         self::assertStringContainsString('lang="cs"><p>Hraju „hororové“ hry.</p>', $nastaveni);
 
-        // organizátor vidí oba texty a anglický před schválením upraví
+        // organizátor vidí oba texty a anglický před schválením upraví; český vypravěč neměnil, ve schválení upravit nejde
         $organizator = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
         $detail = $this->stahni($organizator, 'aktivity/medailonky?id=' . self::ID_ANGLICKEHO_VYPRAVECE);
         self::assertStringContainsString('name="' . SchvaleniMedailonku::POST_O_SOBE_EN . '"', $detail);
+        self::assertStringNotContainsString('name="' . SchvaleniMedailonku::POST_O_SOBE . '"', $detail);
+        self::assertStringContainsString('Vypravěč tenhle text neměnil', $detail);
         self::assertStringContainsString('I play “horror” games.', $detail);
+        // český text z formuláře otevřeného ve starší verzi stránky se nezapíše
         self::assertSame(303, $this->odesli($organizator, 'aktivity/medailonky?id=' . self::ID_ANGLICKEHO_VYPRAVECE, [
             SchvaleniMedailonku::POST_SCHVALIT  => self::ID_ANGLICKEHO_VYPRAVECE,
             SchvaleniMedailonku::POST_ODESLANO  => $this->odeslano(self::ID_ANGLICKEHO_VYPRAVECE),
-            SchvaleniMedailonku::POST_O_SOBE    => 'Hraju "hororové" hry.',
+            SchvaleniMedailonku::POST_O_SOBE    => 'Hraju hry.',
             SchvaleniMedailonku::POST_O_SOBE_EN => 'I run "horror" games.',
         ]));
         self::assertSame(

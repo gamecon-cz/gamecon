@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Gamecon\Tests\Uzivatel;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Tests\Db\AbstractTestDb;
 use Gamecon\Uzivatel\MedailonekKeSchvaleni;
 use Gamecon\Uzivatel\MedailonekKeSchvaleniException;
 use Gamecon\Uzivatel\TextOSobe;
 
 /**
- * Schvalování textu o sobě česky i anglicky: jedno odeslání z Nastavení čeká jako jeden řádek s oběma texty.
+ * Schvalování textu o sobě česky i anglicky: jedno odeslání z Nastavení čeká jako jeden řádek, který drží jen jazyk,
+ * který vypravěč změnil, a schválení zapíše jen ten.
  */
 class MedailonekKeSchvaleniTest extends AbstractTestDb
 {
@@ -44,7 +46,7 @@ SQL, [
         ]);
     }
 
-    public function testZmenaJenAnglickehoTextuJdeKeSchvaleniSObema(): void
+    public function testZmenaJenAnglickehoTextuCekaBezCeskeho(): void
     {
         self::assertTrue(MedailonekKeSchvaleni::odesli(
             self::ID_VYPRAVECE,
@@ -56,9 +58,104 @@ SQL, [
         self::assertTrue($keSchvaleni->isCekajici());
         self::assertSame('Hraju deskovky.', $keSchvaleni->text->cesky);
         self::assertSame('I play board games.', $keSchvaleni->text->anglicky);
+        self::assertFalse($keSchvaleni->isZmeneny(Jazyk::CESTINA));
+        self::assertTrue($keSchvaleni->isZmeneny(Jazyk::ANGLICTINA));
+        self::assertSame([
+            'o_sobe'    => null,
+            'o_sobe_en' => 'I play board games.',
+        ], $this->cekajici());
         self::assertSame([
             'o_sobe'    => 'Hraju deskovky.',
             'o_sobe_en' => null,
+        ], $this->zverejneny());
+    }
+
+    public function testNezmenenyJazykCekajicihoTextuJeTenZverejneny(): void
+    {
+        MedailonekKeSchvaleni::odesli(self::ID_VYPRAVECE, new TextOSobe('Vedu RPG.', ''));
+        $this->upravVAdminu('o_sobe_en', "I run RPGs.\r\nAnd larps.");
+
+        $keSchvaleni = MedailonekKeSchvaleni::zUzivatele(self::ID_VYPRAVECE);
+        self::assertSame('Vedu RPG.', $keSchvaleni?->text->cesky);
+        // formulář v Nastavení tak vypravěči ukáže text z adminu a pošle ho zpět beze změny
+        self::assertSame("I run RPGs.\r\nAnd larps.", $keSchvaleni?->text->anglicky);
+        $odeslano = $keSchvaleni?->getOdeslanoProFormular();
+        self::assertTrue(MedailonekKeSchvaleni::odesli(
+            self::ID_VYPRAVECE,
+            new TextOSobe('Vedu RPG.', "I run RPGs.\nAnd larps."),
+        ));
+        self::assertSame($odeslano, MedailonekKeSchvaleni::zUzivatele(self::ID_VYPRAVECE)?->getOdeslanoProFormular());
+        self::assertSame([
+            'o_sobe'    => 'Vedu RPG.',
+            'o_sobe_en' => null,
+        ], $this->cekajici());
+    }
+
+    public function testSchvaleniCeskehoTextuNechaAnglickyUpravenyMezitimVAdminu(): void
+    {
+        $this->upravVAdminu('o_sobe_en', 'I play board games.');
+        MedailonekKeSchvaleni::odesli(self::ID_VYPRAVECE, new TextOSobe('Vedu RPG.', 'I play board games.'));
+        $keSchvaleni = MedailonekKeSchvaleni::zUzivatele(self::ID_VYPRAVECE);
+        self::assertNotNull($keSchvaleni);
+        $this->upravVAdminu('o_sobe_en', 'I play board games and run larps.');
+
+        // organizátor měl schválení otevřené ještě s původním anglickým textem
+        MedailonekKeSchvaleni::schval(
+            self::ID_VYPRAVECE,
+            new TextOSobe('Vedu RPG.', 'I play board games.'),
+            $keSchvaleni->getOdeslanoProFormular(),
+            self::ID_ORGA,
+        );
+
+        self::assertSame([
+            'o_sobe'    => 'Vedu RPG.',
+            'o_sobe_en' => 'I play board games and run larps.',
+        ], $this->zverejneny());
+    }
+
+    public function testSchvaleniAnglickehoTextuNechaCeskyUpravenyMezitimVAdminu(): void
+    {
+        MedailonekKeSchvaleni::odesli(self::ID_VYPRAVECE, new TextOSobe('Hraju deskovky.', 'I play board games.'));
+        $keSchvaleni = MedailonekKeSchvaleni::zUzivatele(self::ID_VYPRAVECE);
+        self::assertNotNull($keSchvaleni);
+        $this->upravVAdminu('o_sobe', 'Hraju deskovky a vedu larpy.');
+
+        MedailonekKeSchvaleni::schval(
+            self::ID_VYPRAVECE,
+            new TextOSobe('Hraju deskovky.', 'I play board games.'),
+            $keSchvaleni->getOdeslanoProFormular(),
+            self::ID_ORGA,
+        );
+
+        self::assertSame([
+            'o_sobe'    => 'Hraju deskovky a vedu larpy.',
+            'o_sobe_en' => 'I play board games.',
+        ], $this->zverejneny());
+    }
+
+    public function testSmazanyTextJeZmenaASchvaleniHoSmaze(): void
+    {
+        $this->upravVAdminu('o_sobe_en', 'I play board games.');
+
+        self::assertTrue(MedailonekKeSchvaleni::odesli(self::ID_VYPRAVECE, new TextOSobe('Hraju deskovky.', '')));
+        $keSchvaleni = MedailonekKeSchvaleni::zUzivatele(self::ID_VYPRAVECE);
+        self::assertNotNull($keSchvaleni);
+        self::assertTrue($keSchvaleni->isZmeneny(Jazyk::ANGLICTINA));
+        self::assertSame([
+            'o_sobe'    => null,
+            'o_sobe_en' => '',
+        ], $this->cekajici());
+
+        MedailonekKeSchvaleni::schval(
+            self::ID_VYPRAVECE,
+            $keSchvaleni->text,
+            $keSchvaleni->getOdeslanoProFormular(),
+            self::ID_ORGA,
+        );
+
+        self::assertSame([
+            'o_sobe'    => 'Hraju deskovky.',
+            'o_sobe_en' => '',
         ], $this->zverejneny());
     }
 
@@ -126,6 +223,30 @@ SQL, [
             'o_sobe'    => 'Hraju deskovky.',
             'o_sobe_en' => null,
         ], $this->zverejneny());
+    }
+
+    /**
+     * Organizátor v adminu (Aktivity → Medailonky) zveřejňuje rovnou
+     */
+    private function upravVAdminu(string $sloupec, string $text): void
+    {
+        dbUpdate('medailonky', [
+            $sloupec => $text,
+        ], [
+            'id_uzivatele' => self::ID_VYPRAVECE,
+        ]);
+    }
+
+    /**
+     * @return array{o_sobe: string|null, o_sobe_en: string|null} co je uložené ke schválení, NULL = jazyk beze změny
+     */
+    private function cekajici(): array
+    {
+        return dbOneLine(<<<'SQL'
+SELECT o_sobe, o_sobe_en FROM medailonky_ke_schvaleni WHERE id_uzivatele = $0
+SQL, [
+            0 => self::ID_VYPRAVECE,
+        ]);
     }
 
     /**

@@ -2,7 +2,7 @@
 <form method="post" action="{action}" class="schvaleni-medailonku">
   <input type="hidden" name="{postSchvalit}" value="{idUzivatele}">
   <input type="hidden" name="{postOdeslano}" value="{odeslano}">
-  <p class="schvaleni-medailonku--odeslano">Vypravěč poslal text {odeslanoCitelne}. Před schválením ho můžeš upravit. Schvaluje se česká i anglická verze najednou, na anglickém webu se ukáže anglická, když je vyplněná, jinak česká (a naopak).</p>
+  <p class="schvaleni-medailonku--odeslano">Vypravěč poslal text {odeslanoCitelne}. Před schválením ho můžeš upravit. Schvaluje se jen jazyk, který vypravěč změnil, druhý zůstane, jak je na webu. Na anglickém webu se ukáže anglická verze, když je vyplněná, jinak česká (a naopak).</p>
   <!-- begin:jazyk -->
   <h3 class="schvaleni-medailonku--jazyk">O sobě {nazevJazyka}</h3>
   <div class="schvaleni-medailonku--sloupce">
@@ -17,7 +17,12 @@
     </div>
     <div>
       <div class="schvaleni-medailonku--popisek">Ke schválení</div>
+      <!-- begin:zmeneny -->
       <textarea name="{postText}" rows="8" maxlength="{maxDelka}" lang="{jazyk}" style="width: 100%; box-sizing: border-box">{text}</textarea>
+      <!-- end:zmeneny -->
+      <!-- begin:nezmeneny -->
+      <p><em>Vypravěč tenhle text neměnil, schválení ho nechá, jak je na webu.</em></p>
+      <!-- end:nezmeneny -->
       <!-- begin:nahled -->
       <div class="schvaleni-medailonku--popisek">Takhle se ukáže</div>
       <div class="schvaleni-medailonku--html" lang="{jazyk}">{nahled}</div>
