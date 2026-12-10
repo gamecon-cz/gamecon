@@ -1,6 +1,7 @@
 // Odznaky účastníka (/odznaky): souhrn historie v číslech, odznaky se stupni a postupem, tipy.
 // Stav odznaku nese text (.odznak_stav), barva štítu a tečky pod ním ho jen opakují.
 // Do 600 px (telefon) jsou odznaky v jednom sloupci.
+// Barvy stupňů a tvar štítu přebírá i obrázek ke sdílení (odznaky.js čte je z vykreslené karty).
 
 @odznaky-bezova: #F6F1EA; // jako stín medailonků a prázdná pole formulářů
 @odznaky-okraj: #DBDBDB;
@@ -434,6 +435,101 @@ h3.odznaky_kategorie {
   padding: 14px;
   background: #FBF7F0;
   box-shadow: none;
+}
+
+// ---- sdílení (odznaky.js): tlačítko na získaném odznaku a pod čísly souhrnu ----
+
+.odznaky_sdileni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.odznaky_sdileni-souhrn {
+  margin-top: 16px;
+}
+
+.odznaky_sdilet,
+button.odznaky_sdileni_volba {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.odznaky_sdilet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--gc-dark);
+  background: transparent;
+  color: var(--gc-dark);
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+
+  // bez JavaScriptu zůstává skryté; display výše by atribut hidden přebil
+  &[hidden] {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--gc-dark);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: solid 2px var(--gc-red);
+    outline-offset: 2px;
+  }
+
+  @media @odznaky-telefon {
+    min-height: 44px;
+  }
+}
+
+// náhrada tam, kde prohlížeč sdílet neumí: stáhnout obrázek, zkopírovat text
+.odznaky_sdileni_nahrada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.odznaky_sdileni_volba {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--gc-red);
+  font-size: inherit;
+  font-weight: bold;
+  line-height: 1.4;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--gc-dark);
+  }
+
+  &:focus-visible {
+    outline: solid 2px var(--gc-dark);
+    outline-offset: 2px;
+  }
+}
+
+.odznaky_sdileni_stav {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: @odznaky-tlumeny;
+
+  &:empty {
+    display: none;
+  }
 }
 
 // ---- tipy ----

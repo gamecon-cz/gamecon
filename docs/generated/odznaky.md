@@ -13,7 +13,7 @@ Odznaky účastníka na veřejném webu (`/odznaky`, jen pro přihlášené): so
   - `SouhrnUcasti::nacti()` (`model/Odznaky/SouhrnUcasti.php`): čtyři dotazy (role přítomnosti, přihlášení, vedené aktivity, typy), další volání už na databázi nesahají. Co se jak počítá, je v komentáři třídy; o započtení přihlášky rozhoduje `isUcastZapocitana()`, kola turnaje slučuje `zapocitejAktivitu()`.
   - `KatalogOdznaku` (`model/Odznaky/KatalogOdznaku.php`): `getObecneDefinice()` (obecné odznaky) a `getDefiniceLinii()` (jeden odznak za každou linii z `akce_typy`, kód `linie-<ID typu>`). Nový odznak = jedna položka v `getObecneDefinice()`.
   - `Odznak` (hodnota, stupeň, další práh, postup 0 až 1), `Tip`, `UcastVLinii`, enumy `KategorieOdznaku`, `StupenOdznaku`, `TypTipu`.
-- Stránka: `web/moduly/odznaky.php`, `web/sablony/blackarrow/odznaky.xtpl`, `web/soubory/blackarrow/odznaky/odznaky.less`. Odkaz v menu přihlášeného: `web/sablony/blackarrow/menu.xtpl` (bez podmínky, vidí ho každý přihlášený).
+- Stránka: `web/moduly/odznaky.php`, `web/sablony/blackarrow/odznaky.xtpl`, `web/soubory/blackarrow/odznaky/odznaky.less`, sdílení `web/soubory/blackarrow/odznaky/odznaky.js`. Odkaz v menu přihlášeného: `web/sablony/blackarrow/menu.xtpl` (bez podmínky, vidí ho každý přihlášený).
 - Tvar slova podle počtu (1 ročník, 2 ročníky, 5 ročníků) mimo model: `Gamecon\Web\TvarPodlePoctu::getTvar()`. Používá ji i model pro jednotky odznaků (`DefiniceOdznaku::$jednotka`, 4. pád).
 - Testy: `tests/Odznaky/OdznakyUzivateleTest.php` (model), `tests/web/OdznakyNaWebuTest.php` (stránka přes Apache), `tests/Model/Web/TvarPodlePoctuTest.php`.
 
@@ -42,12 +42,24 @@ Odznaky účastníka na veřejném webu (`/odznaky`, jen pro přihlášené): so
 - Stav odznaku nese text (`.odznak_stav`: „Bronzový stupeň“, „Zatím nezískaný“), barva štítu a tečky pod ním ho jen opakují; pruh postupu má vedle sebe „5 z 25“ a větu „Ještě 20 aktivit do stříbrného stupně.“
 - Koncovky podle pohlaví (`byl{a}`) jsou z `Uzivatel::koncovkaDlePohlavi()`.
 
+## Sdílení
+
+- Získaný odznak má tlačítko „Sdílet“, souhrn (jen s historií) „Sdílet můj GameCon v číslech“ (ročníky, aktivity, hodiny, linie; odvedené aktivity ne). Nezískaný odznak tlačítko nemá.
+- **Jen v prohlížeči, žádný endpoint ani veřejná stránka uživatele** (rozhodnutí): `/odznaky` zůstává soukromá a nic o uživateli není dostupné přes URL. `odznaky.js` nakreslí na canvas čtvercový obrázek 1080 × 1080 (štít překreslí z SVG karty včetně barev, které mu dal styl, takže odpovídá kartě; logo z `web/soubory/blackarrow/menu/logo.svg`, když nejde nakreslit, název písmem) a předá ho Web Share API: `navigator.share()` se souborem, když to `navigator.canShare()` dovolí, jinak bez něj. Kde sdílení není nebo selže, objeví se u tlačítka „Stáhnout obrázek“ a „Zkopírovat text“. Zavřená nabídka sdílení (`AbortError`) chyba není.
+- V obrázku ani v textu nejsou osobní údaje (jméno, ID), jen odznak nebo čísla.
+- **Sdílená adresa je titulka (`URL_WEBU`), ne `/odznaky`**: ta je jen pro přihlášené a příjemce by narazil na výzvu k přihlášení.
+- Texty skládá server a posílá je v `data-` atributech tlačítka: `Odznak::getTextKeSdileni()` („Mám na GameConu zlatý odznak Plný program za 92 aktivit. A ty?“, bez stupňů „… odznak Stará škola …“, legacy „Mám z GameConu na památku … Pamatuješ?“), souhrn v modulu. Jednotka odznaku je ve 4. pádu, proto „za 1 vedenou aktivitu“ a ne dvojtečka s výčtem; stejné „za …“ je i v obrázku.
+- Tlačítka mají v HTML `hidden` a odkryje je až skript, bez JavaScriptu se neukážou.
+- Skript se vkládá přes `Modul::pridejJsSoubor()` (`defer`, verze = hash souboru), není v bundlu `ui/`, takže se kvůli němu nic nesestavuje.
+
 ## Gotchas
 
 - Zamčení neznamená „docházka je hotová“: automat (`admin/cron.php`, `Aktivita::zamkniZacinajiciDo()`, jednou za hodinu) zamkne každou letošní aktivitu 45 minut po začátku (`AUTOMATICKY_UZAMKNOUT_AKTIVITU_X_MINUT_PO_ZACATKU`). Uzavře ji až vypravěč v online prezenci (`OnlinePrezenceAjax::ajaxUzavritAktivitu()`: zamkni, `AktivitaPrezence::uloz()`, uzavři) a `ulozNedorazivsiho()` přitom řádek nedorazivšího z `akce_prihlaseni` smaže. Neodklikávané aktivity (přednášky, doprovodný program) zůstanou zamčené napořád, proto se zamčená letos počítá. Důsledek: přihláška na aktivitu, kterou vypravěč uzavře až po jejím konci, se mezi koncem a uzavřením počítá a nedorazivšímu pak zmizí. V roce 2026 bylo po konci uzavřeno 144 z 396 uzavřených aktivit (42 víc než den po konci). Úplně by to odstranilo jen „počítat až uzavřenou“, pak by se ale letošní přednášky objevily až po přelomu ročníku.
 - `SouhrnUcasti::__construct()` řádky nefiltruje (ročník, interní typy, neproběhlé vedené), spoléhá na dotazy v `nacti()`; nikde jinde se nevytváří.
 
 - Web má `<base href>`: odkaz `href="#kotva"` vede na titulku, piš `href="odznaky#kotva"`. Ze stejného důvodu se ikony nevkládají přes `<use href="#…">`, ale cesta `d` se do každého štítu vypíše přímo (`$ikonyKategorii` v modulu).
+- `navigator.share()` smí Safari volat jen přímo v obsluze kliknutí. `odznaky.js` proto písmo a logo načítá hned po načtení stránky a PNG vyrábí bez čekání (`toDataURL`, ne `toBlob`); `await` před `share()` by sdílení na iPhonu rozbil.
+- Canvas píše jen písmem, které stránka už načetla (Gilroy z `fonty.xtpl`, počká se na `document.fonts`), nic se nestahuje odjinud. Logo je SVG bez rozměrů: prohlížeč, který ho nenakreslí (nulová `naturalWidth`) nebo jím canvas „pošpiní“, dostane název napsaný písmem.
 - `<details>` a `<summary>` mají na webu globální vzhled (`web/soubory/blackarrow/_spolecne/details.less`, bílý text na červené); vlastní barva textu v `summary` ho udělá nečitelným.
 - LESS všech `web/soubory/blackarrow/*/*.less` skládá `perfectcache()` do jednoho souboru a překládá znovu, když je některý zdroj novější než výsledek; nový adresář stačí přidat. Lomítko počítá jako dělení (`~'1 / -1'`).
 - Pořadí tipů je podle `getPostup()`: v testu stránky vyjde nahoru odznak nejblíž prahu (hodiny), ne ten s největší hodnotou.

@@ -226,7 +226,10 @@ SQL,
         $predloni = ROCNIK - 2;
         self::assertStringContainsString("Poprvé v roce {$predloni}.", $telo);
         self::assertSame(
-            [(string) $predloni => 0, (string) $loni => 5],
+            [
+                (string) $predloni => 0,
+                (string) $loni     => 5,
+            ],
             $this->aktivityPodleStitkuRocniku($telo),
             'Štítky ročníků: předloni bez aktivit, loni všech pět',
         );
@@ -236,7 +239,13 @@ SQL,
             'Aktivity ve štítcích ročníků dávají dohromady číslo v souhrnu',
         );
         self::assertSame(
-            ['RPG' => ['aktivit' => 5, 'sirka' => 100, 'bezi' => true]],
+            [
+                'RPG' => [
+                    'aktivit' => 5,
+                    'sirka'   => 100,
+                    'bezi'    => true,
+                ],
+            ],
             $this->pruhyLinii($telo),
             'Jediná linie s pěti aktivitami má plný pruh',
         );
@@ -253,6 +262,31 @@ SQL,
         self::assertStringContainsString('odznak-neziskany', $hodiny);
         self::assertStringContainsString('Zatím nezískaný', $hodiny);
         self::assertStringContainsString('Ještě 4 hodiny do bronzového stupně.', $hodiny);
+
+        // sdílet jde jen získaný odznak; text i adresu (titulka, /odznaky je jen pro přihlášené) skládá server
+        self::assertSame(
+            [
+                'aria-label'   => 'Sdílet odznak Plný program',
+                'data-nazev'   => 'Plný program',
+                'data-stupen'  => 'Bronzový stupeň',
+                'data-hodnota' => 'za 5 aktivit',
+                'data-text'    => 'Mám na GameConu bronzový odznak Plný program za 5 aktivit. A ty?',
+                'data-url'     => URL_WEBU,
+            ],
+            $this->atributyTlacitkaSdileni($plnyProgram, ['aria-label', 'data-nazev', 'data-stupen', 'data-hodnota', 'data-text', 'data-url']),
+        );
+        self::assertStringNotContainsString('odznaky_sdilet', $hodiny, 'Nezískaný odznak se nesdílí');
+        self::assertSame(1, preg_match('~<div class="odznaky_sdileni odznaky_sdileni-souhrn">.*?</div>~s', $telo, $sdileniSouhrnu));
+        self::assertSame(
+            [
+                'data-text'  => 'Můj GameCon v číslech: 2 ročníky, 5 aktivit, 20 hodin ve hře a 1 linie. A ty?',
+                'data-cisla' => '[[2,"ročníky"],[5,"aktivit"],[20,"hodin ve hře"],[1,"linie"]]',
+                'data-url'   => URL_WEBU,
+            ],
+            $this->atributyTlacitkaSdileni($sdileniSouhrnu[0], ['data-text', 'data-cisla', 'data-url']),
+        );
+        self::assertStringContainsString('>Sdílet můj GameCon v číslech</button>', $sdileniSouhrnu[0]);
+        self::assertStringContainsString('/soubory/blackarrow/odznaky/odznaky.js?version=', $telo, 'Skript sdílení');
 
         self::assertStringContainsString('Co zkusit příště', $telo);
         self::assertStringContainsString('Ještě 4 hodiny do bronzového odznaku Hodiny ve hře.', $telo);
@@ -274,6 +308,7 @@ SQL,
         self::assertStringContainsString('Zatím žádný nemáš', $telo);
         self::assertStringContainsString('<details class="odznaky_vse">', $telo, 'Nezískané odznaky jsou sbalené');
         self::assertStringNotContainsString('odznak-bronzovy', $telo);
+        self::assertStringNotContainsString('odznaky_sdilet', $telo, 'Bez historie není co sdílet, souhrn ani odznak');
         self::assertStringContainsString('Nová linie k vyzkoušení: ', $telo);
     }
 
@@ -307,6 +342,16 @@ SQL,
         self::assertStringContainsString('<p class="odznak_stav">Získaný, bez stupňů', $staraSkola);
         self::assertSame(1, substr_count($staraSkola, '<circle '), 'Jediná tečka');
         self::assertStringNotContainsString('odznak_prahy', $staraSkola, 'Prahy stupňů nemá');
+        self::assertSame(
+            [
+                'aria-label'   => 'Sdílet odznak Stará škola',
+                'data-stupen'  => 'Získaný odznak · vzpomínka',
+                'data-hodnota' => 'za 1 ročník',
+                'data-text'    => 'Mám z GameConu na památku odznak Stará škola za 1 ročník. Pamatuješ?',
+            ],
+            $this->atributyTlacitkaSdileni($staraSkola, ['aria-label', 'data-stupen', 'data-hodnota', 'data-text']),
+            'Odznak bez stupňů není ve sdílení „zlatý“',
+        );
     }
 
     /**
@@ -337,11 +382,20 @@ SQL,
         // linie, která už neběží, je v přehledu bez odkazu
         self::assertSame(5, $this->cisloSouhrnu($telo, 'aktivit'));
         self::assertSame(
-            ['Mistrovství v DrD' => ['aktivit' => 5, 'sirka' => 100, 'bezi' => false]],
+            [
+                'Mistrovství v DrD' => [
+                    'aktivit' => 5,
+                    'sirka'   => 100,
+                    'bezi'    => false,
+                ],
+            ],
             $this->pruhyLinii($telo),
         );
         self::assertSame(
-            [(string) self::DAVNY_ROCNIK => 0, (string) (ROCNIK - 1) => 5],
+            [
+                (string) self::DAVNY_ROCNIK => 0,
+                (string) (ROCNIK - 1)       => 5,
+            ],
             $this->aktivityPodleStitkuRocniku($telo),
         );
 
@@ -360,6 +414,33 @@ SQL,
         );
 
         return $odznak[0];
+    }
+
+    /**
+     * Tlačítko sdílení je bez JavaScriptu skryté (obrázek se kreslí v prohlížeči).
+     *
+     * @param list<string> $nazvy
+     *
+     * @return array<string, string> název atributu => hodnota po odescapování
+     */
+    private function atributyTlacitkaSdileni(string $html, array $nazvy): array
+    {
+        self::assertSame(
+            1,
+            preg_match('~<button type="button" class="odznaky_sdilet" hidden [^>]*>~', $html, $tlacitko),
+            'Skryté tlačítko sdílení chybí',
+        );
+        $atributy = [];
+        foreach ($nazvy as $nazev) {
+            self::assertSame(
+                1,
+                preg_match('~ ' . preg_quote($nazev, '~') . '="([^"]*)"~', $tlacitko[0], $hodnota),
+                "Tlačítko sdílení nemá atribut '{$nazev}'",
+            );
+            $atributy[$nazev] = html_entity_decode($hodnota[1], ENT_QUOTES | ENT_HTML5);
+        }
+
+        return $atributy;
     }
 
     private function cisloSouhrnu(string $telo, string $popisek): int

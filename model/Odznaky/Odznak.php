@@ -113,6 +113,26 @@ readonly class Odznak
     }
 
     /**
+     * Věta, kterou se uživatel odznakem pochlubí, v první osobě a bez osobních údajů:
+     * „Mám na GameConu zlatý odznak Plný program za 92 aktivit. A ty?“; null u nezískaného.
+     * Jednotka je ve 4. pádu, proto „za“ a ne dvojtečka. Legacy odznak je vzpomínka a už ho získat nejde,
+     * místo výzvy se proto ptá, jestli si na tu dobu čtenář vzpomíná.
+     */
+    public function getTextKeSdileni(): ?string
+    {
+        $stupen = $this->getStupen();
+        if ($stupen === null) {
+            return null;
+        }
+        $odznak = ($this->isBezStupnu() ? '' : $stupen->getNazev() . ' ')
+            . "odznak {$this->getNazev()} za {$this->getHodnotaSJednotkou()}";
+
+        return $this->isLegacy()
+            ? "Mám z GameConu na památku {$odznak}. Pamatuješ?"
+            : "Mám na GameConu {$odznak}. A ty?";
+    }
+
+    /**
      * Už v něm nejde postoupit (patří k linii, která neběží, nebo k uzavřené době).
      * Stránka ho ukazuje jen získaný; {@see OdznakyUzivatele::getOdznaky()} nezískané legacy odznaky ani nevrací.
      */

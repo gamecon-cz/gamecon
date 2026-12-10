@@ -22,6 +22,10 @@
       <li><b>{cislo}</b> {popisek}</li>
       <!-- end: cislo -->
     </ul>
+    <!-- bez JavaScriptu zůstane tlačítko skryté, obrázek ke sdílení se kreslí v prohlížeči -->
+    <div class="odznaky_sdileni odznaky_sdileni-souhrn">
+      <button type="button" class="odznaky_sdilet" hidden data-sdileni="souhrn" data-nazev="Můj GameCon v číslech" data-text="{textSdileniSouhrnu}" data-cisla="{cislaSdileniSouhrnu}" data-url="{urlSdileni}" data-soubor="gamecon-v-cislech">Sdílet můj GameCon v číslech</button>
+    </div>
 
     <div class="odznaky_prehledy">
       <!-- begin: rocniky -->
@@ -105,6 +109,11 @@
             <!-- end: prah -->
           </p>
           <!-- end: prahy -->
+          <!-- begin: sdilet -->
+          <div class="odznaky_sdileni">
+            <button type="button" class="odznaky_sdilet" hidden aria-label="Sdílet odznak {nazev}" data-sdileni="odznak" data-nazev="{nazev}" data-stupen="{stupenSdileni}" data-hodnota="{hodnotaSdileni}" data-text="{textSdileni}" data-url="{urlSdileni}" data-soubor="gamecon-odznak-{kod}">Sdílet</button>
+          </div>
+          <!-- end: sdilet -->
         </div>
       </li>
       <!-- end: odznak -->

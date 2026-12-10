@@ -719,6 +719,47 @@ SQL, [
         new DefiniceOdznaku('spatny', 'Špatný', '', KategorieOdznaku::HRANI, [5, 2, 10], static fn () => 0, ['a', 'b', 'c']);
     }
 
+    public function testTextKeSdileniMaSpravnyTvarProKazdyStupenBezStupnuILegacy(): void
+    {
+        $definice = static fn (array $prahy, bool $legacy = false) => new DefiniceOdznaku(
+            kod: 'zkusebni',
+            nazev: 'V čele stolu',
+            popis: 'Za zkoušení.',
+            kategorie: KategorieOdznaku::VYPRAVENI,
+            prahy: $prahy,
+            hodnota: static fn () => 0,
+            jednotka: ['vedenou aktivitu', 'vedené aktivity', 'vedených aktivit'],
+            legacy: $legacy,
+        );
+
+        self::assertNull((new Odznak($definice([2, 5, 10]), 1))->getTextKeSdileni(), 'Nezískaným se nikdo nechlubí');
+        self::assertSame(
+            'Mám na GameConu bronzový odznak V čele stolu za 1 vedenou aktivitu. A ty?',
+            (new Odznak($definice([1, 5, 10]), 1))->getTextKeSdileni(),
+        );
+        self::assertSame(
+            'Mám na GameConu stříbrný odznak V čele stolu za 7 vedených aktivit. A ty?',
+            (new Odznak($definice([1, 5, 10]), 7))->getTextKeSdileni(),
+        );
+        self::assertSame(
+            'Mám na GameConu zlatý odznak V čele stolu za 92 vedených aktivit. A ty?',
+            (new Odznak($definice([1, 5, 10]), 92))->getTextKeSdileni(),
+        );
+        self::assertSame(
+            'Mám na GameConu odznak V čele stolu za 3 vedené aktivity. A ty?',
+            (new Odznak($definice([2]), 3))->getTextKeSdileni(),
+            'Odznak bez stupňů není „zlatý“',
+        );
+        self::assertSame(
+            'Mám z GameConu na památku stříbrný odznak V čele stolu za 7 vedených aktivit. Pamatuješ?',
+            (new Odznak($definice([1, 5, 10], true), 7))->getTextKeSdileni(),
+        );
+        self::assertSame(
+            'Mám z GameConu na památku odznak V čele stolu za 2 vedené aktivity. Pamatuješ?',
+            (new Odznak($definice([1], true), 2))->getTextKeSdileni(),
+        );
+    }
+
     public function testOdznakLinieKteraUzNebeziJeLegacyAUkazujeSeJenZiskany(): void
     {
         $pametnik = $this->vlozUzivatele();

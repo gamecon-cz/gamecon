@@ -21,6 +21,8 @@ use Gamecon\Web\TvarPodlePoctu;
 
 $this->blackarrowStyl(true);
 $this->info()->nazev('Odznaky');
+// sdílení odznaku obrázkem, celé v prohlížeči (viz docs/generated/odznaky.md, Sdílení)
+$this->pridejJsSoubor(__DIR__ . '/../soubory/blackarrow/odznaky/odznaky.js');
 
 if (! $u) { // jen přihlášení
     throw new Neprihlasen();
@@ -28,7 +30,11 @@ if (! $u) { // jen přihlášení
 
 $odznakyUzivatele = OdznakyUzivatele::proUzivatele($u, $systemoveNastaveni);
 $souhrn = $odznakyUzivatele->getSouhrn();
-$t->assign('a', $u->koncovkaDlePohlavi());
+$t->assign([
+    'a'          => $u->koncovkaDlePohlavi(),
+    // sdílí se titulka: /odznaky je jen pro přihlášené, příjemce by narazil na výzvu k přihlášení
+    'urlSdileni' => htmlspecialchars(URL_WEBU),
+]);
 
 // kresby do štítu odznaku, čáry v poli 24 × 24
 $ikonyKategorii = [
@@ -70,6 +76,19 @@ if ($souhrn->isPrazdny()) {
             TvarPodlePoctu::getTvar($pocetVedenych, 'odvedená aktivita', 'odvedené aktivity', 'odvedených aktivit'),
         ];
     }
+    // do sdílení jdou jen první čtyři čísla (ročníky, aktivity, hodiny, linie)
+    $cislaKeSdileni = array_slice($cisla, 0, 4);
+    $castiSouhrnu = array_map(static fn (array $cislo) => $cislo[0] . ' ' . $cislo[1], $cislaKeSdileni);
+    $posledniCastSouhrnu = array_pop($castiSouhrnu);
+    $t->assign([
+        'textSdileniSouhrnu'  => htmlspecialchars(
+            'Můj GameCon v číslech: ' . implode(', ', $castiSouhrnu) . ' a ' . $posledniCastSouhrnu . '. A ty?',
+        ),
+        'cislaSdileniSouhrnu' => htmlspecialchars(json_encode(
+            $cislaKeSdileni,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+        )),
+    ]);
     foreach ($cisla as [$cislo, $popisek]) {
         $t->assign([
             'cislo'   => $cislo,
@@ -214,6 +233,20 @@ foreach ($odznakyUzivatele->getOdznakyPodleKategorii() as $kodKategorie => $odzn
         if ($odznak->getHodnota() > 0) {
             $t->assign('hodnota', htmlspecialchars('Máš ' . $odznak->getHodnotaSJednotkou() . '.'));
             $t->parse('odznaky.kategorie.odznak.hodnota');
+        }
+
+        $textKeSdileni = $odznak->getTextKeSdileni();
+        if ($textKeSdileni !== null) {
+            $stupenNaObrazku = $odznak->isBezStupnu()
+                ? 'Získaný odznak'
+                : mb_ucfirst($stupen->getNazev()) . ' stupeň';
+            $t->assign([
+                'textSdileni'    => htmlspecialchars($textKeSdileni),
+                // řádky do obrázku: stupeň slovy a za co odznak je (jednotka je ve 4. pádu)
+                'stupenSdileni'  => htmlspecialchars($stupenNaObrazku . ($odznak->isLegacy() ? ' · vzpomínka' : '')),
+                'hodnotaSdileni' => htmlspecialchars('za ' . $odznak->getHodnotaSJednotkou()),
+            ]);
+            $t->parse('odznaky.kategorie.odznak.sdilet');
         }
 
         if ($dalsiStupen !== null) {
