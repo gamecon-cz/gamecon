@@ -76,19 +76,24 @@ if ($souhrn->isPrazdny()) {
             TvarPodlePoctu::getTvar($pocetVedenych, 'odvedená aktivita', 'odvedené aktivity', 'odvedených aktivit'),
         ];
     }
-    // do sdílení jdou jen první čtyři čísla (ročníky, aktivity, hodiny, linie)
-    $cislaKeSdileni = array_slice($cisla, 0, 4);
-    $castiSouhrnu = array_map(static fn (array $cislo) => $cislo[0] . ' ' . $cislo[1], $cislaKeSdileni);
-    $posledniCastSouhrnu = array_pop($castiSouhrnu);
-    $t->assign([
-        'textSdileniSouhrnu'  => htmlspecialchars(
-            'Můj GameCon v číslech: ' . implode(', ', $castiSouhrnu) . ' a ' . $posledniCastSouhrnu . '. A ty?',
-        ),
-        'cislaSdileniSouhrnu' => htmlspecialchars(json_encode(
-            $cislaKeSdileni,
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
-        )),
-    ]);
+    // Sdílí se jen nenulová čísla: kdo aktivity jen vedl, nemá ročník ani odehranou aktivitu
+    // a „0 ročníků, 0 aktivit…“ by se nechlubilo dobře. Když nezbude nic, tlačítko není.
+    $cislaKeSdileni = array_values(array_filter($cisla, static fn (array $cislo) => $cislo[0] > 0));
+    if ($cislaKeSdileni) {
+        $castiSouhrnu = array_map(static fn (array $cislo) => $cislo[0] . ' ' . $cislo[1], $cislaKeSdileni);
+        $posledniCastSouhrnu = array_pop($castiSouhrnu);
+        $vycetSouhrnu = $castiSouhrnu
+            ? implode(', ', $castiSouhrnu) . ' a ' . $posledniCastSouhrnu
+            : $posledniCastSouhrnu;
+        $t->assign([
+            'textSdileniSouhrnu'  => htmlspecialchars("Můj GameCon v číslech: {$vycetSouhrnu}. A ty?"),
+            'cislaSdileniSouhrnu' => htmlspecialchars(json_encode(
+                $cislaKeSdileni,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            )),
+        ]);
+        $t->parse('odznaky.souhrn.sdilet');
+    }
     foreach ($cisla as [$cislo, $popisek]) {
         $t->assign([
             'cislo'   => $cislo,

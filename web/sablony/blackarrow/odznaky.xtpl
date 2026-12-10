@@ -22,10 +22,12 @@
       <li><b>{cislo}</b> {popisek}</li>
       <!-- end: cislo -->
     </ul>
+    <!-- begin: sdilet -->
     <!-- bez JavaScriptu zůstane tlačítko skryté, obrázek ke sdílení se kreslí v prohlížeči -->
     <div class="odznaky_sdileni odznaky_sdileni-souhrn">
       <button type="button" class="odznaky_sdilet" hidden data-sdileni="souhrn" data-nazev="Můj GameCon v číslech" data-text="{textSdileniSouhrnu}" data-cisla="{cislaSdileniSouhrnu}" data-url="{urlSdileni}" data-soubor="gamecon-v-cislech">Sdílet můj GameCon v číslech</button>
     </div>
+    <!-- end: sdilet -->
 
     <div class="odznaky_prehledy">
       <!-- begin: rocniky -->

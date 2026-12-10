@@ -110,8 +110,8 @@ class OdznakyUzivatele
      * Co zkusit příště, jen z toho, co ještě existuje.
      *
      * Nejdřív nejbližší další stupně odznaků, na kterých už uživatel pracuje (od nejrozpracovanějšího),
-     * potom linie z menu webu, kde ještě nebyl a ani se tam letos nepřihlásil (v pořadí menu). Pro linie zůstávají vyhrazená
-     * aspoň dvě místa, pokud nějaké nevyzkoušené jsou.
+     * potom linie z menu webu, kde ještě nebyl, ani se tam letos nepřihlásil a žádnou aktivitu v nich nevede ani nevedl
+     * (v pořadí menu). Pro linie zůstávají vyhrazená aspoň dvě místa, pokud nějaké nevyzkoušené jsou.
      *
      * @return list<Tip>
      */
@@ -173,6 +173,8 @@ class OdznakyUzivatele
                 || $odznak->isLegacy()
                 // už se tam letos přihlásil, jen se to ještě nepočítá jako účast
                 || $souhrn->isLetosPrihlasenVLinii($linie->id())
+                // linii, kterou sám vede (i letos poprvé a teprve povede), zná, nová pro něj není
+                || $souhrn->isVypravecVLinii($linie->id())
             ) {
                 continue;
             }

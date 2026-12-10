@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Tests\web;
 
+use Gamecon\Aktivita\StavAktivity;
 use Gamecon\Aktivita\StavPrihlaseni;
 use Gamecon\Aktivita\TypAktivity;
 use Gamecon\Role\Role;
@@ -23,10 +24,14 @@ class OdznakyNaWebuTest extends AbstractTestWeb
     private const string LOGIN_HRACE_DRD = 'test-odznaky-drd';
     private const int ID_ZAPSANEHO = 9884;
     private const string LOGIN_ZAPSANEHO = 'test-odznaky-zapsany';
+    private const int ID_VYPRAVECE = 9885;
+    private const string LOGIN_VYPRAVECE = 'test-odznaky-vypravec';
     private const int PRVNI_ID_AKTIVITY = 9881;
     private const int POCET_AKTIVIT = 5;
     private const int PRVNI_ID_AKTIVITY_DRD = 9891;
     private const int POCET_AKTIVIT_DRD = 5;
+    private const int PRVNI_ID_VEDENE_AKTIVITY = 9896;
+    private const int POCET_VEDENYCH_AKTIVIT = 3;
     private const int ID_PRED_LETOSNIMI_AKTIVITAMI = 9900;
     // ročník před rokem 2012: odznak Stará škola, jediný bez stupňů
     private const int DAVNY_ROCNIK = 2011;
@@ -50,7 +55,8 @@ INSERT INTO uzivatele_hodnoty(id_uzivatele, login_uzivatele, jmeno_uzivatele, pr
 VALUES ($0, $1, 'Test', 'Pamětník', 'test-odznaky-pametnik@example.invalid'),
        ($2, $3, 'Test', 'Nováček', 'test-odznaky-novacek@example.invalid'),
        ($4, $5, 'Test', 'Drakobijec', 'test-odznaky-drd@example.invalid'),
-       ($6, $7, 'Test', 'Zapsaný', 'test-odznaky-zapsany@example.invalid')
+       ($6, $7, 'Test', 'Zapsaný', 'test-odznaky-zapsany@example.invalid'),
+       ($8, $9, 'Test', 'Vypravěč', 'test-odznaky-vypravec@example.invalid')
 SQL,
                 [
                     self::ID_PAMETNIKA,
@@ -61,6 +67,8 @@ SQL,
                     self::LOGIN_HRACE_DRD,
                     self::ID_ZAPSANEHO,
                     self::LOGIN_ZAPSANEHO,
+                    self::ID_VYPRAVECE,
+                    self::LOGIN_VYPRAVECE,
                 ],
             ],
             [
@@ -161,6 +169,33 @@ SQL,
 INSERT INTO akce_prihlaseni(id_akce, id_uzivatele, id_stavu_prihlaseni) VALUES ($0, $1, $2)
 SQL,
                 [$idAktivity, self::ID_HRACE_DRD, StavPrihlaseni::PRIHLASEN_A_DORAZIL],
+            ];
+        }
+        // vypravěč loni jen vedl (uzavřené aktivity s časem), na ročníku nebyl a nic nehrál
+        for ($poradi = 0; $poradi < self::POCET_VEDENYCH_AKTIVIT; ++$poradi) {
+            $idAktivity = self::PRVNI_ID_VEDENE_AKTIVITY + $poradi;
+            $queries[] = [
+                <<<'SQL'
+INSERT INTO akce_seznam(id_akce, nazev_akce, url_akce, typ, rok, stav, popis, cena, kapacita, kapacita_f, kapacita_m,
+                        teamova, zacatek, konec)
+VALUES ($0, $1, $2, $3, $4, $5, 'Popis', 0, 10, 0, 0, 0, $6, $7)
+SQL,
+                [
+                    $idAktivity,
+                    "Odznaková vedená hra {$poradi}",
+                    "test-odznaky-vedena-{$poradi}",
+                    TypAktivity::RPG,
+                    $loni,
+                    StavAktivity::UZAVRENA,
+                    "{$loni}-07-19 10:00:00",
+                    "{$loni}-07-19 14:00:00",
+                ],
+            ];
+            $queries[] = [
+                <<<'SQL'
+INSERT INTO akce_organizatori(id_akce, id_uzivatele) VALUES ($0, $1)
+SQL,
+                [$idAktivity, self::ID_VYPRAVECE],
             ];
         }
         // zapsaný je letos přihlášený v každé běžící linii, ale na ročníku (zatím) není: nic se mu nepočítá
@@ -310,6 +345,30 @@ SQL,
         self::assertStringNotContainsString('odznak-bronzovy', $telo);
         self::assertStringNotContainsString('odznaky_sdilet', $telo, 'Bez historie není co sdílet, souhrn ani odznak');
         self::assertStringContainsString('Nová linie k vyzkoušení: ', $telo);
+    }
+
+    /**
+     * @test
+     */
+    public function kdoJenVedlSdiliJenNenulovaCisla(): void
+    {
+        $relace = $this->prihlas(self::LOGIN_VYPRAVECE);
+
+        $telo = $this->stahniVerejnou($relace, $this->cestaWebu() . '/odznaky');
+
+        self::assertStringNotContainsString('Tvoje sbírka teprve začne', $telo, 'Vedené aktivity jsou historie');
+        self::assertSame(0, $this->cisloSouhrnu($telo, 'ročníků'), 'Na stránce nuly zůstávají');
+        self::assertSame(0, $this->cisloSouhrnu($telo, 'aktivit'));
+        self::assertSame(3, $this->cisloSouhrnu($telo, 'odvedené aktivity'));
+        self::assertSame(1, preg_match('~<div class="odznaky_sdileni odznaky_sdileni-souhrn">.*?</div>~s', $telo, $sdileniSouhrnu));
+        self::assertSame(
+            [
+                'data-text'  => 'Můj GameCon v číslech: 3 odvedené aktivity. A ty?',
+                'data-cisla' => '[[3,"odvedené aktivity"]]',
+            ],
+            $this->atributyTlacitkaSdileni($sdileniSouhrnu[0], ['data-text', 'data-cisla']),
+            'Do sdílení nejdou nuly, jen to, co člověk má',
+        );
     }
 
     /**

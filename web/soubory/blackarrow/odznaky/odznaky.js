@@ -1,6 +1,9 @@
 // Sdílení odznaku a souhrnu ze stránky /odznaky. Všechno se děje v prohlížeči: obrázek se nakreslí
-// na canvas z toho, co už na stránce je (štít odznaku, texty v data- atributech tlačítka), a předá se
-// systémovému sdílení (Web Share API). Kde sdílení není, nabídne se stažení obrázku a zkopírování textu.
+// na canvas z toho, co už na stránce je (štít odznaku, texty v data- atributech tlačítka).
+// Kliknutí na „Sdílet“ pod tlačítkem rozbalí volby s náhledem obrázku: zkopírovat obrázek do schránky
+// (hlavní cesta, dá se vložit do Discordu i do příspěvku na Facebooku), stáhnout ho, zkopírovat text
+// a nakonec systémové sdílení (Web Share API), každá volba jen tam, kde ji prohlížeč umí.
+// Druhé kliknutí nebo Escape volby schová.
 // Na server se nic neposílá a žádná veřejná stránka uživatele nevzniká.
 (function () {
   'use strict'
@@ -75,17 +78,38 @@
     }
   }
 
+  // Slovo širší než řádek se rozdělí po znacích, aby žádný řádek nepřetekl
+  function rozdelSlovo(kontext, slovo, sirka) {
+    const casti = []
+    let cast = ''
+    Array.from(slovo).forEach(function (znak) {
+      if (cast && kontext.measureText(cast + znak).width > sirka) {
+        casti.push(cast)
+        cast = znak
+      } else {
+        cast += znak
+      }
+    })
+    if (cast) {
+      casti.push(cast)
+    }
+    return casti
+  }
+
   function zalom(kontext, text, sirka) {
     const radky = []
     let radek = ''
-    text.split(/\s+/).forEach(function (slovo) {
-      const delsi = radek ? radek + ' ' + slovo : slovo
-      if (radek && kontext.measureText(delsi).width > sirka) {
-        radky.push(radek)
-        radek = slovo
-      } else {
-        radek = delsi
-      }
+    text.split(/\s+/).forEach(function (cele) {
+      const slova = kontext.measureText(cele).width > sirka ? rozdelSlovo(kontext, cele, sirka) : [cele]
+      slova.forEach(function (slovo) {
+        const delsi = radek ? radek + ' ' + slovo : slovo
+        if (radek && kontext.measureText(delsi).width > sirka) {
+          radky.push(radek)
+          radek = slovo
+        } else {
+          radek = delsi
+        }
+      })
     })
     if (radek) {
       radky.push(radek)
@@ -93,22 +117,40 @@
     return radky
   }
 
-  // Největší velikost písma, při které se text vejde na daný počet řádků a žádný řádek nepřeteče
-  function vejdiSe(kontext, text, rez, velikosti, sirka, nejvicRadku) {
+  // Největší velikost písma, při které se text vejde na daný počet řádků a žádný řádek nepřeteče.
+  // Měří se s prostrkáním, se kterým se bude psát. Když nestačí ani nejmenší velikost ze seznamu,
+  // písmo se zmenšuje dál až na její polovinu a zbytek textu se pak uřízne výpustkou.
+  function vejdiSe(kontext, text, rez, velikosti, sirka, nejvicRadku, prostrkani) {
+    const nejmensi = velikosti[velikosti.length - 1]
+    const zkousene = velikosti.slice()
+    for (let mensi = Math.floor(nejmensi * 0.9); mensi >= nejmensi / 2; mensi = Math.floor(mensi * 0.9)) {
+      zkousene.push(mensi)
+    }
     let radky = []
-    let velikost = velikosti[0]
-    for (let i = 0; i < velikosti.length; i++) {
-      velikost = velikosti[i]
-      pismo(kontext, rez, velikost)
+    let velikost = zkousene[0]
+    for (let i = 0; i < zkousene.length; i++) {
+      velikost = zkousene[i]
+      pismo(kontext, rez, velikost, prostrkani)
       radky = zalom(kontext, text, sirka)
-      const nejsirsi = Math.max.apply(null, radky.map(function (radek) {
-        return kontext.measureText(radek).width
-      }))
-      if (radky.length <= nejvicRadku && nejsirsi <= sirka) {
+      if (radky.length <= nejvicRadku) {
         break
       }
     }
-    return {radky: radky, velikost: velikost}
+    if (radky.length > nejvicRadku) {
+      radky = radky.slice(0, nejvicRadku)
+      const posledni = Array.from(radky[nejvicRadku - 1])
+      while (posledni.length > 1 && kontext.measureText(posledni.join('') + '…').width > sirka) {
+        posledni.pop()
+      }
+      radky[nejvicRadku - 1] = posledni.join('').replace(/\s+$/, '') + '…'
+    }
+    return {radky: radky, velikost: velikost, rez: rez, prostrkani: prostrkani || 0, sirka: sirka}
+  }
+
+  // Napíše řádek změřený ve vejdiSe(); maxWidth je pojistka, kdyby prohlížeč kreslil širší, než naměřil
+  function napis(kontext, vysledek, radek, x, y) {
+    pismo(kontext, vysledek.rez, vysledek.velikost, vysledek.prostrkani)
+    kontext.fillText(radek, x, y, vysledek.sirka)
   }
 
   function adresaWebu(url) {
@@ -209,22 +251,19 @@
     kontext.textAlign = 'center'
     kontext.textBaseline = 'alphabetic'
     kontext.fillStyle = TMAVA
-    pismo(kontext, '800', nazev.velikost)
     nazev.radky.forEach(function (radek) {
       y += radkovani
-      kontext.fillText(radek, stred, y - Math.round(nazev.velikost * 0.2))
+      napis(kontext, nazev, radek, stred, y - Math.round(nazev.velikost * 0.2))
     })
 
     y += 62
-    const stupen = vejdiSe(kontext, tlacitko.dataset.stupen.toLocaleUpperCase('cs'), 'bold', [30, 26, 22], sirkaTextu - 60, 1)
-    pismo(kontext, 'bold', stupen.velikost, 4)
-    kontext.fillText(stupen.radky.join(' '), stred, y - 14)
+    const stupen = vejdiSe(kontext, tlacitko.dataset.stupen.toLocaleUpperCase('cs'), 'bold', [30, 26, 22], sirkaTextu - 60, 1, 4)
+    napis(kontext, stupen, stupen.radky[0], stred, y - 14)
 
     y += 66
     const hodnota = vejdiSe(kontext, tlacitko.dataset.hodnota, 'bold', [46, 40, 34, 30], sirkaTextu, 1)
     kontext.fillStyle = CERVENA
-    pismo(kontext, 'bold', hodnota.velikost)
-    kontext.fillText(hodnota.radky.join(' '), stred, y - 12)
+    napis(kontext, hodnota, hodnota.radky[0], stred, y - 12)
   }
 
   function nakresliSouhrn(kontext, tlacitko, logo) {
@@ -237,29 +276,40 @@
     kontext.textBaseline = 'alphabetic'
     kontext.fillStyle = TMAVA
     const nadpis = vejdiSe(kontext, tlacitko.dataset.nazev, '800', [68, 60, 52], karta.sirka - 2 * okraj, 1)
-    pismo(kontext, '800', nadpis.velikost)
-    kontext.fillText(nadpis.radky.join(' '), karta.x + okraj, karta.y + 108)
+    napis(kontext, nadpis, nadpis.radky[0], karta.x + okraj, karta.y + 108)
 
+    // Jedno až pět polí: do dvou čísel pod sebou přes celou šířku, od tří ve dvou sloupcích
+    // a liché poslední pole přes oba.
     const mezera = 20
     const nahore = karta.y + 150
-    const sirkaPole = (karta.sirka - 2 * okraj - mezera) / 2
-    const radku = Math.ceil(cisla.length / 2)
+    const sirkaMrizky = karta.sirka - 2 * okraj
+    const sloupcu = cisla.length > 2 ? 2 : 1
+    const radku = Math.max(1, Math.ceil(cisla.length / sloupcu))
     const vyskaPole = (karta.y + karta.vyska - okraj - nahore - (radku - 1) * mezera) / radku
+    const vyskaVerzalek = 0.72 // výška číslic a verzálek Gilroye v poměru k velikosti písma
     cisla.forEach(function (cislo, poradi) {
-      const x = karta.x + okraj + (poradi % 2) * (sirkaPole + mezera)
-      const y = nahore + Math.floor(poradi / 2) * (vyskaPole + mezera)
+      const pres = sloupcu === 2 && poradi === cisla.length - 1 && poradi % 2 === 0
+      const sirkaPole = sloupcu === 1 || pres ? sirkaMrizky : (sirkaMrizky - mezera) / 2
+      const x = karta.x + okraj + (poradi % sloupcu) * (sirkaPole + mezera)
+      const y = nahore + Math.floor(poradi / sloupcu) * (vyskaPole + mezera)
       kontext.fillStyle = BEZOVA
       kontext.fillRect(x, y, sirkaPole, vyskaPole)
 
-      const hodnota = vejdiSe(kontext, String(cislo[0]), '800', [140, 120, 100, 80], sirkaPole - 56, 1)
+      const popisek = vejdiSe(kontext, String(cislo[1]).toLocaleUpperCase('cs'), 'bold', [28, 24, 20], sirkaPole - 60, 1, 3)
+      const vyskaPopisku = popisek.velikost * vyskaVerzalek
+      // číslo a popisek pod ním jako jeden blok uprostřed pole; v nízkém poli (tři řady) je číslo menší
+      const velikosti = [140, 120, 100, 80, 64].filter(function (velikost, i, vsechny) {
+        return i === vsechny.length - 1
+          || velikost * vyskaVerzalek + velikost * 0.2 + 12 + vyskaPopisku <= vyskaPole - 44
+      })
+      const hodnota = vejdiSe(kontext, String(cislo[0]), '800', velikosti, sirkaPole - 56, 1)
+      const vyskaCisla = hodnota.velikost * vyskaVerzalek
+      const vyskaBloku = vyskaCisla + hodnota.velikost * 0.2 + 12 + vyskaPopisku
+      const nahoreBlok = y + (vyskaPole - vyskaBloku) / 2
       kontext.fillStyle = CERVENA
-      pismo(kontext, '800', hodnota.velikost)
-      kontext.fillText(String(cislo[0]), x + 28, y + vyskaPole / 2 + 36)
-
-      const popisek = vejdiSe(kontext, String(cislo[1]).toLocaleUpperCase('cs'), 'bold', [28, 24, 20], sirkaPole - 70, 1)
+      napis(kontext, hodnota, hodnota.radky[0], x + 28, Math.round(nahoreBlok + vyskaCisla))
       kontext.fillStyle = TMAVA
-      pismo(kontext, 'bold', popisek.velikost, 3)
-      kontext.fillText(popisek.radky.join(' '), x + 30, y + vyskaPole / 2 + 86)
+      napis(kontext, popisek, popisek.radky[0], x + 30, Math.round(nahoreBlok + vyskaBloku))
     })
   }
 
@@ -302,7 +352,7 @@
 
   // ---- volby sdílení: obrázek do schránky (dá se vložit do Discordu i na Facebook), stažení, text, systémové sdílení ----
 
-  function zkopirujText(text) {
+  function zkopirujText(text, volba) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text)
     }
@@ -316,6 +366,8 @@
       pole.select()
       const povedloSe = document.execCommand('copy')
       pole.remove()
+      // výběr textu vzal fokus, vrátí se na volbu, ze které se kopírovalo
+      volba.focus()
       if (povedloSe) {
         hotovo()
       } else {
@@ -330,8 +382,13 @@
 
   function zkopirujObrazek(soubor) {
     // schránka bere jen Blob typu image/png, ne File se jménem
-    const obrazek = new Blob([soubor], {type: 'image/png'})
-    return navigator.clipboard.write([new ClipboardItem({'image/png': obrazek})])
+    try {
+      const obrazek = new Blob([soubor], {type: 'image/png'})
+      return Promise.resolve(navigator.clipboard.write([new ClipboardItem({'image/png': obrazek})]))
+    } catch (chyba) {
+      // ClipboardItem i write() umí vyhodit výjimku rovnou, i z ní má být hláška u voleb
+      return Promise.reject(chyba)
+    }
   }
 
   function sdilejSystemem(tlacitko, soubor) {
@@ -366,13 +423,46 @@
     return volba
   }
 
+  // Hláška u voleb (role="status"). Stejná hláška podruhé by se nezměnila, takže by ji čtečka neohlásila
+  // a člověk neviděl, že se něco stalo: stará se proto nejdřív smaže a nová napíše o chvilku později.
+  function oznam(stav, zprava) {
+    clearTimeout(stav.casovac)
+    if (!stav.textContent) {
+      stav.textContent = zprava
+      return
+    }
+    stav.textContent = ''
+    stav.casovac = setTimeout(function () {
+      stav.textContent = zprava
+    }, 150)
+  }
+
+  function fokusNaPrvniVolbu(volby) {
+    const prvniVolba = volby.querySelector('.odznaky_sdileni_volba')
+    if (prvniVolba) {
+      prvniVolba.focus()
+    }
+  }
+
+  function schovejVolby(tlacitko, volby) {
+    volby.hidden = true
+    tlacitko.setAttribute('aria-expanded', 'false')
+  }
+
+  let poradiVoleb = 0
+
   function ukazVolby(tlacitko) {
     const obal = tlacitko.parentNode
     let volby = obal.querySelector('.odznaky_sdileni_nahrada')
     if (volby) {
       // druhé kliknutí volby zase schová
-      volby.hidden = !volby.hidden
-      tlacitko.setAttribute('aria-expanded', volby.hidden ? 'false' : 'true')
+      if (volby.hidden) {
+        volby.hidden = false
+        tlacitko.setAttribute('aria-expanded', 'true')
+        fokusNaPrvniVolbu(volby)
+      } else {
+        schovejVolby(tlacitko, volby)
+      }
       return
     }
     let soubor = null
@@ -385,6 +475,7 @@
 
     volby = document.createElement('span')
     volby.className = 'odznaky_sdileni_nahrada'
+    volby.id = 'odznaky-sdileni-volby-' + (++poradiVoleb)
 
     const stav = document.createElement('span')
     stav.className = 'odznaky_sdileni_stav'
@@ -402,9 +493,9 @@
     if (soubor && umiObrazekDoSchranky()) {
       pridejVolbu(volby, 'button', 'Zkopírovat obrázek').addEventListener('click', function () {
         zkopirujObrazek(soubor).then(function () {
-          stav.textContent = 'Obrázek je ve schránce. Vlož ho do zprávy nebo příspěvku (Ctrl+V).'
+          oznam(stav, 'Obrázek je ve schránce. Vlož ho do zprávy nebo příspěvku (Ctrl+V).')
         }, function () {
-          stav.textContent = 'Zkopírovat obrázek se nepovedlo, zkus ho stáhnout.'
+          oznam(stav, 'Zkopírovat obrázek se nepovedlo, zkus ho stáhnout.')
         })
       })
     }
@@ -416,12 +507,13 @@
     }
 
     const text = tlacitko.dataset.text + ' ' + tlacitko.dataset.url
-    pridejVolbu(volby, 'button', 'Zkopírovat text').addEventListener('click', function () {
-      zkopirujText(text).then(function () {
-        stav.textContent = 'Text je zkopírovaný.'
+    const kopieTextu = pridejVolbu(volby, 'button', 'Zkopírovat text')
+    kopieTextu.addEventListener('click', function () {
+      zkopirujText(text, kopieTextu).then(function () {
+        oznam(stav, 'Text je zkopírovaný.')
       }, function () {
         // ať si ho člověk může označit sám
-        stav.textContent = 'Zkopírovat se nepovedlo. Text: ' + text
+        oznam(stav, 'Zkopírovat se nepovedlo. Text: ' + text)
       })
     })
 
@@ -430,7 +522,7 @@
         sdilejSystemem(tlacitko, soubor).catch(function (chyba) {
           // zavřená nabídka sdílení není chyba
           if (!chyba || chyba.name !== 'AbortError') {
-            stav.textContent = 'Sdílení se nepovedlo, zkus obrázek zkopírovat nebo stáhnout.'
+            oznam(stav, 'Sdílení se nepovedlo, zkus obrázek zkopírovat nebo stáhnout.')
           }
         })
       })
@@ -438,24 +530,43 @@
 
     volby.appendChild(stav)
     obal.appendChild(volby)
+    tlacitko.setAttribute('aria-controls', volby.id)
     tlacitko.setAttribute('aria-expanded', 'true')
-    const prvniVolba = volby.querySelector('.odznaky_sdileni_volba')
-    if (prvniVolba) {
-      prvniVolba.focus()
-    }
+    fokusNaPrvniVolbu(volby)
   }
 
   tlacitka.forEach(function (tlacitko) {
+    let ceka = false
     tlacitko.addEventListener('click', function () {
+      if (ceka) {
+        // další kliknutí během čekání by volby po otevření hned zase zavřelo
+        return
+      }
       if (podklady) {
         ukazVolby(tlacitko)
-      } else {
-        // kliknutí dřív, než se načetlo písmo a logo
-        pripraveno.then(function () {
-          ukazVolby(tlacitko)
-        })
+        return
+      }
+      // kliknutí dřív, než se načetlo písmo a logo (nejdéle CEKANI_NA_PODKLADY_MS)
+      ceka = true
+      tlacitko.setAttribute('aria-busy', 'true')
+      pripraveno.then(function () {
+        ceka = false
+        tlacitko.removeAttribute('aria-busy')
+        ukazVolby(tlacitko)
+      })
+    })
+    // Escape na tlačítku nebo ve volbách je zavře a vrátí fokus na tlačítko
+    tlacitko.parentNode.addEventListener('keydown', function (udalost) {
+      if (udalost.key !== 'Escape') {
+        return
+      }
+      const volby = tlacitko.parentNode.querySelector('.odznaky_sdileni_nahrada')
+      if (volby && !volby.hidden) {
+        schovejVolby(tlacitko, volby)
+        tlacitko.focus()
       }
     })
+    tlacitko.setAttribute('aria-expanded', 'false')
     tlacitko.hidden = false
   })
 })()

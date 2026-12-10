@@ -95,7 +95,7 @@ SQL, [
         self::assertSame(3, $souhrn->getPocetAktivitVLinii(TypAktivity::RPG));
         self::assertSame(0, $souhrn->getPocetAktivitVLinii(TypAktivity::WARGAMING));
 
-        // od nejhranější, při shodě podle názvu
+        // od nejhranější, při shodě podle pořadí v menu
         self::assertSame(
             [[TypAktivity::RPG, 3, 13, [2023, 2024]], [TypAktivity::LARP, 1, 3, [2024]], [TypAktivity::PREDNASKA, 1, 1, [self::LETOS]]],
             array_map(
@@ -228,7 +228,7 @@ SQL, [
         foreach ($souhrn->getLinie() as $linie) {
             $hodinyPodleLinii[$linie->getIdLinie()] = [$linie->getPocetAktivit(), $linie->getPocetHodin()];
         }
-        // pořadí linií při shodě počtu je podle názvu, tady na něm nezáleží
+        // pořadí linií při shodě počtu je podle pořadí v menu, tady na něm nezáleží
         self::assertEquals([
             TypAktivity::RPG => [2, 2],
             TypAktivity::DRD => [1, 12],
@@ -901,6 +901,102 @@ SQL, [
         );
         // odznak linie se dál ukazuje jako nezískaný, jen se na ni nezve
         self::assertSame(0, $odznaky->getOdznak('linie-' . TypAktivity::LARP)->getHodnota());
+    }
+
+    public function testTipNaNovouLiniiVynechaLiniiKterouUzivatelVede(): void
+    {
+        $vypravec = $this->vlozUzivatele();
+        // v RPG jen vede, nikdy nehrál
+        $this->vlozVedenou($vypravec, TypAktivity::RPG, 2023);
+        $this->vlozVedenou($vypravec, TypAktivity::RPG, 2024);
+        // larp vede letos poprvé a aktivita teprve bude, zatím je jen publikovaná
+        $this->vlozVedenou($vypravec, TypAktivity::LARP, self::LETOS, StavAktivity::PUBLIKOVANA);
+        // letošní přednáška ještě nemá čas
+        $prednaskaBezCasu = $this->vlozAktivitu(TypAktivity::PREDNASKA, self::LETOS, stav: StavAktivity::PRIPRAVENA);
+        dbQuery(<<<'SQL'
+UPDATE akce_seznam SET zacatek = NULL, konec = NULL WHERE id_akce = $0
+SQL, [
+            0 => $prednaskaBezCasu,
+        ]);
+        $this->vlozOrganizatora($vypravec, $prednaskaBezCasu);
+        // rozpracovaný návrh linii vedenou nedělá, stejně jako loňská aktivita, která neproběhla, nebo cizí aktivita
+        $this->vlozVedenou($vypravec, TypAktivity::EPIC, self::LETOS, StavAktivity::NOVA);
+        $this->vlozVedenou($vypravec, TypAktivity::WARGAMING, 2025, StavAktivity::PUBLIKOVANA);
+        $this->vlozVedenou($this->vlozUzivatele(), TypAktivity::DESKOHERNA, 2024);
+
+        $odznaky = new OdznakyUzivatele($vypravec, self::LETOS, new \DateTimeImmutable('2026-07-01 12:00:00'));
+        $souhrn = $odznaky->getSouhrn();
+
+        self::assertSame(0, $souhrn->getPocetAktivit());
+        // letošní, které ještě neproběhly, se do počtů vedených nepočítají
+        self::assertSame(2, $souhrn->getPocetVedenychAktivit());
+        self::assertSame([
+            TypAktivity::RPG => 2,
+        ], $souhrn->getPocetVedenychAktivitPodleLinii());
+        self::assertSame([2023, 2024], $souhrn->getRocnikyVypraveni());
+        self::assertTrue($souhrn->isVypravecVLinii(TypAktivity::RPG));
+        self::assertTrue($souhrn->isVypravecVLinii(TypAktivity::LARP));
+        self::assertTrue($souhrn->isVypravecVLinii(TypAktivity::PREDNASKA));
+        self::assertFalse($souhrn->isVypravecVLinii(TypAktivity::EPIC));
+        self::assertFalse($souhrn->isVypravecVLinii(TypAktivity::WARGAMING));
+        self::assertFalse($souhrn->isVypravecVLinii(TypAktivity::DESKOHERNA));
+
+        $noveLinie = array_map(
+            static fn (Tip $tip) => $tip->getLinie()->id(),
+            array_values(array_filter($odznaky->getTipy(50), static fn (Tip $tip) => $tip->getTyp() === TypTipu::NOVA_LINIE)),
+        );
+        self::assertEqualsCanonicalizing(
+            [TypAktivity::EPIC, TypAktivity::WARGAMING, TypAktivity::DESKOHERNA],
+            $noveLinie,
+        );
+        // odznak linie zůstává nezískaný, vedení se do něj nepočítá
+        self::assertSame(0, $odznaky->getOdznak('linie-' . TypAktivity::RPG)->getHodnota());
+
+        // po GameConu: publikovaná letošní aktivita neproběhla a ta bez času se nepočítá, v počtech nepřibude nic
+        $poGameconu = $this->odznaky($vypravec)->getSouhrn();
+        self::assertSame(2, $poGameconu->getPocetVedenychAktivit());
+        self::assertSame([2023, 2024], $poGameconu->getRocnikyVypraveni());
+        self::assertTrue($poGameconu->isVypravecVLinii(TypAktivity::LARP));
+    }
+
+    public function testLinieSeStejnymPoctemAktivitSeRadiPodlePoradiVMenuAPakCeskyPodleNazvu(): void
+    {
+        foreach ([
+            [TypAktivity::LARP, 1, 'žonglování'],
+            [TypAktivity::RPG, 5, 'RPG'],
+            [TypAktivity::DESKOHERNA, 5, 'deskoherna'],
+            [TypAktivity::PREDNASKA, 5, 'čtení'],
+            [TypAktivity::WARGAMING, 5, 'Čaje'],
+            [TypAktivity::EPIC, 9, 'epické deskovky'],
+        ] as [$idTypu, $poradi, $nazev]) {
+            dbQuery(<<<'SQL'
+UPDATE akce_typy SET poradi = $0, typ_1pmn = $1 WHERE id_typu = $2
+SQL, [
+                0 => $poradi,
+                1 => $nazev,
+                2 => $idTypu,
+            ]);
+        }
+        $hrac = $this->vlozUzivatele();
+        $this->vlozPritomnost($hrac, 2024);
+        foreach ([TypAktivity::RPG, TypAktivity::DESKOHERNA, TypAktivity::WARGAMING, TypAktivity::PREDNASKA, TypAktivity::LARP] as $linie) {
+            $this->vlozUcast($hrac, $linie, 2024);
+        }
+        $this->vlozUcast($hrac, TypAktivity::EPIC, 2024);
+        $this->vlozUcast($hrac, TypAktivity::EPIC, 2024);
+
+        $linie = $this->odznaky($hrac)->getSouhrn()->getLinie();
+
+        // nejdřív počet, potom pořadí v menu, při stejném pořadí název česky: „č“ je za „c“ a před „d“,
+        // malé „d“ před velkým „R“ (bajtově by bylo RPG, deskoherna, Čaje, čtení)
+        self::assertSame(
+            ['epické deskovky', 'žonglování', 'Čaje', 'čtení', 'deskoherna', 'RPG'],
+            array_map(static fn (UcastVLinii $ucastVLinii) => $ucastVLinii->getNazev(), $linie),
+        );
+        self::assertSame(
+            [TypAktivity::EPIC, TypAktivity::LARP, TypAktivity::WARGAMING, TypAktivity::PREDNASKA, TypAktivity::DESKOHERNA, TypAktivity::RPG],
+            array_map(static fn (UcastVLinii $ucastVLinii) => $ucastVLinii->getIdLinie(), $linie),
+        );
     }
 
     public function testUzivatelBezHistorieMaVsechnoNaNuleADostaneTipyNaLinie(): void

@@ -535,16 +535,22 @@ button.odznaky_sdileni_volba {
     outline: solid 2px var(--gc-dark);
     outline-offset: 2px;
   }
+
+  // na telefonu se do volby trefuje prstem
+  @media @odznaky-telefon {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
 }
 
+// Prázdná hláška zůstává v dokumentu (bez display: none), aby čtečka o oblasti role="status" věděla
+// dřív, než se do ní poprvé něco napíše; prázdná nemá žádnou výšku.
 .odznaky_sdileni_stav {
   flex-basis: 100%;
   overflow-wrap: anywhere;
   color: @odznaky-tlumeny;
-
-  &:empty {
-    display: none;
-  }
 }
 
 // ---- tipy ----

@@ -32,6 +32,9 @@ use Gamecon\Role\Role;
  *   má čas a už skončila (minulý ročník, nebo letošní s koncem v minulosti). Od roku 2014 se nepočítá
  *   ani aktivita, která zůstala jen publikovaná nebo připravená (neproběhla); do roku 2013 v těch
  *   stavech zůstávaly i aktivity, které proběhly.
+ * - Linie, kterou vede: linie s aspoň jednou započtenou vedenou aktivitou, nebo s letošní aktivitou, u které je
+ *   mezi organizátory, i když ještě neproběhla, je jen publikovaná nebo zatím nemá čas (rozpracovaný návrh ne).
+ *   Do počtů vedených aktivit se taková letošní aktivita nepočítá, jen se na tu linii nezve jako na novou.
  * - Turnaj: aktivita linií turnajů v deskovkách, mistrovství v DrD, D&D/JaD a Legend klubu dobrodruhů;
  *   kola jednoho turnaje jsou jeden turnaj. Dvoudílná aktivita jiné linie se společným id_turnaje
  *   je jedna aktivita, ale turnaj to není.
@@ -133,6 +136,11 @@ class SouhrnUcasti
     private array $pocetVedenychPodleTypu = [];
 
     /**
+     * @var array<int, true> ID typu => true, linie s jakoukoli letošní vedenou aktivitou, i ještě nezapočtenou
+     */
+    private array $linieSLetosnimVedenim = [];
+
+    /**
      * @var list<UcastVLinii>|null
      */
     private ?array $linie = null;
@@ -189,16 +197,21 @@ SQL, [
         ]);
 
         $vedene = dbFetchAll(<<<'SQL'
-SELECT akce_seznam.id_akce, akce_seznam.rok, akce_seznam.typ, akce_seznam.konec
+SELECT akce_seznam.id_akce, akce_seznam.rok, akce_seznam.typ, akce_seznam.konec, akce_seznam.stav
 FROM akce_organizatori
 JOIN akce_seznam ON akce_seznam.id_akce = akce_organizatori.id_akce
 WHERE akce_organizatori.id_uzivatele = $0
     AND akce_seznam.rok <= $1
     AND akce_seznam.typ NOT IN ($2)
     AND akce_seznam.stav != $3
-    AND (akce_seznam.rok < $4 OR akce_seznam.stav NOT IN ($5))
-    AND akce_seznam.zacatek IS NOT NULL
-    AND akce_seznam.konec IS NOT NULL
+    AND (
+        akce_seznam.rok = $1
+        OR (
+            (akce_seznam.rok < $4 OR akce_seznam.stav NOT IN ($5))
+            AND akce_seznam.zacatek IS NOT NULL
+            AND akce_seznam.konec IS NOT NULL
+        )
+    )
 SQL, [
             0 => $idUzivatele,
             1 => $rocnik,
@@ -220,13 +233,15 @@ SQL, [
 
     /**
      * Řádky musí být vybrané tak, jak je vybírá {@see self::nacti()}: nejvýš do ročníku $rocnik a bez interních typů,
-     * vedené navíc bez rozpracovaných návrhů, bez neproběhlých aktivit a jen s časem. Konstruktor to znovu nefiltruje.
+     * vedené navíc bez rozpracovaných návrhů a z minulých ročníků bez neproběhlých aktivit a jen s časem; to konstruktor
+     * znovu nefiltruje. Letošní vedené sem patří všechny kromě rozpracovaných návrhů (i neproběhlé a bez času):
+     * linii označí jako vedenou hned, do počtů je konstruktor pustí, až proběhnou.
      *
      * @param list<int>                  $rocnikyPritomnosti ročníky, ve kterých má uživatel roli „přítomen“
      * @param list<array<string, mixed>> $ucasti             řádky přihlášení ve stavech přihlášen / dorazil / náhradník
      *                                                       se sloupci id_akce, rok, typ, zacatek, konec, teamova, id_turnaje,
      *                                                       stav (aktivity), id_stavu_prihlaseni, vede_ji (uživatel je jejím organizátorem)
-     * @param list<array<string, mixed>> $vedene             řádky vedených aktivit se sloupci id_akce, rok, typ, konec
+     * @param list<array<string, mixed>> $vedene             řádky vedených aktivit se sloupci id_akce, rok, typ, konec, stav (aktivity)
      * @param array<TypAktivity>         $typy               všechny typy aktivit
      */
     public function __construct(
@@ -272,8 +287,11 @@ SQL, [
         foreach ($vedene as $vedena) {
             $rok = (int) $vedena['rok'];
             $typ = (int) $vedena['typ'];
-            if ($rok === $rocnik && (string) $vedena['konec'] > $tedDb) {
-                continue;
+            if ($rok === $rocnik) {
+                $this->linieSLetosnimVedenim[$typ] = true;
+                if (! self::isLetosniVedenaZapocitana($vedena, $rok, $tedDb)) {
+                    continue;
+                }
             }
             ++$this->pocetVedenychAktivit;
             $this->pocetVedenychPodleRocniku[$rok] = ($this->pocetVedenychPodleRocniku[$rok] ?? 0) + 1;
@@ -396,6 +414,7 @@ SQL, [
 
     /**
      * Linie, ve kterých byl na aktivitě, od nejhranější; mezi nimi i ty, které už neběží.
+     * Při stejném počtu aktivit podle pořadí linie v menu, potom podle názvu (česky) a nakonec podle ID.
      *
      * @return list<UcastVLinii>
      */
@@ -412,10 +431,14 @@ SQL, [
                 sort($rocniky);
                 $this->linie[] = new UcastVLinii($typ, $pocetAktivit, $this->pocetHodinPodleTypu[$idTypu], $rocniky);
             }
+            // při shodě počtu podle pořadí v menu, pak podle názvu česky (bajtově by „RPG“ předběhlo „deskohernu“)
+            $collator = new \Collator('cs');
             usort(
                 $this->linie,
-                static fn (UcastVLinii $jedna, UcastVLinii $druha) => [$druha->getPocetAktivit(), $jedna->getNazev()]
-                    <=> [$jedna->getPocetAktivit(), $druha->getNazev()],
+                static fn (UcastVLinii $jedna, UcastVLinii $druha) => [$druha->getPocetAktivit(), (int) $jedna->getLinie()->poradi()]
+                    <=> [$jedna->getPocetAktivit(), (int) $druha->getLinie()->poradi()]
+                    ?: (int) $collator->compare($jedna->getNazev(), $druha->getNazev())
+                    ?: $jedna->getIdLinie() <=> $druha->getIdLinie(),
             );
         }
 
@@ -536,12 +559,41 @@ SQL, [
     }
 
     /**
+     * V linii vede nebo vedl aktivitu: má v ní započtenou vedenou aktivitu, nebo letošní, která teprve proběhne
+     * (i jen publikovanou nebo zatím bez času; rozpracovaný návrh ne)
+     */
+    public function isVypravecVLinii(int $idTypu): bool
+    {
+        return isset($this->pocetVedenychPodleTypu[$idTypu]) || isset($this->linieSLetosnimVedenim[$idTypu]);
+    }
+
+    /**
      * Počet ročníků, ve kterých aktivitu vedl a zároveň se zúčastnil jiné jako hráč;
      * přihlášení na aktivitu, kterou sám vede, účast není
      */
     public function getPocetRocnikuHraniIVypraveni(): int
     {
         return count(array_intersect_key($this->pocetVedenychPodleRocniku, $this->pocetAktivitPodleRocniku));
+    }
+
+    /**
+     * Letošní vedená aktivita se počítá, až skončí; jen publikovaná nebo připravená neproběhla a bez času není co počítat.
+     * Minulé ročníky takhle filtruje už dotaz v {@see self::nacti()}.
+     *
+     * @param array<string, mixed> $vedena řádek letošní vedené aktivity
+     */
+    private static function isLetosniVedenaZapocitana(
+        array $vedena,
+        int $rok,
+        string $tedDb,
+    ): bool {
+        $konec = $vedena['konec'] ?? null;
+        if ($konec === null || (string) $konec > $tedDb) {
+            return false;
+        }
+
+        return $rok < self::PRVNI_ROCNIK_SE_SPOLEHLIVYM_STAVEM
+            || ! in_array((int) ($vedena['stav'] ?? 0), self::STAVY_NEPROBEHLE_AKTIVITY, true);
     }
 
     /**
