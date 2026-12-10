@@ -1,0 +1,149 @@
+<!-- begin: odznaky -->
+<div class="odznaky">
+  <h1>Odznaky</h1>
+  <p class="odznaky_uvod">Tvoje stopa na GameConu: kde už jsi byl{a}, co sis zahrál{a} a co na tebe ještě čeká. Odznaky se počítají samy z tvé účasti, nemusíš pro ně nic vyplňovat.</p>
+
+  <!-- begin: prazdny -->
+  <section class="odznaky_prazdny">
+    <h2>Tvoje sbírka teprve začne</h2>
+    <p>Zatím u tebe nevidíme žádný ročník ani aktivitu, a to je v pořádku: každý tu jednou začínal. První odznaky přijdou s prvními aktivitami, na které dorazíš.</p>
+    <p class="odznaky_tlacitka">
+      <a href="program" class="odznaky_tlacitko">Prohlédnout program</a>
+      <a href="prihlaska" class="odznaky_tlacitko odznaky_tlacitko-vedlejsi">Přihláška na GameCon</a>
+    </p>
+  </section>
+  <!-- end: prazdny -->
+
+  <!-- begin: souhrn -->
+  <section class="odznaky_souhrn" aria-labelledby="odznaky-souhrn">
+    <h2 id="odznaky-souhrn">Tvůj GameCon v číslech</h2>
+    <ul class="odznaky_cisla">
+      <!-- begin: cislo -->
+      <li><b>{cislo}</b> {popisek}</li>
+      <!-- end: cislo -->
+    </ul>
+    <!-- begin: sdilet -->
+    <!-- bez JavaScriptu zůstane tlačítko skryté, obrázek ke sdílení se kreslí v prohlížeči -->
+    <div class="odznaky_sdileni odznaky_sdileni-souhrn">
+      <button type="button" class="odznaky_sdilet" hidden data-sdileni="souhrn" data-nazev="Můj GameCon v číslech" data-text="{textSdileniSouhrnu}" data-cisla="{cislaSdileniSouhrnu}" data-url="{urlSdileni}" data-soubor="gamecon-v-cislech">Sdílet můj GameCon v číslech</button>
+    </div>
+    <!-- end: sdilet -->
+
+    <div class="odznaky_prehledy">
+      <!-- begin: rocniky -->
+      <div class="odznaky_prehled">
+        <h3>Ročníky, na kterých jsi byl{a}</h3>
+        <p>Poprvé v roce {prvniRocnik}.</p>
+        <ul class="odznaky_rocniky">
+          <!-- begin: rocnik -->
+          <li><b>{rocnik}</b><!-- begin: aktivity --> <span>{aktivityRocniku}</span><!-- end: aktivity --></li>
+          <!-- end: rocnik -->
+        </ul>
+      </div>
+      <!-- end: rocniky -->
+
+      <!-- begin: linie -->
+      <div class="odznaky_prehled">
+        <h3>Na čem jsi byl{a} nejvíc</h3>
+        <ul class="odznaky_linie">
+          <!-- begin: linie -->
+          <li>
+            <span class="odznaky_linie_nazev">
+              <!-- begin: bezici --><a href="{urlLinie}">{nazevLinie}</a><!-- end: bezici -->
+              <!-- begin: legacy -->{nazevLinie} <em>(už neběží)</em><!-- end: legacy -->
+            </span>
+            <span class="odznaky_linie_pocet">{aktivityLinie}</span>
+            <span class="odznaky_linie_pruh" aria-hidden="true"><span style="width: {sirkaPruhu}%"></span></span>
+          </li>
+          <!-- end: linie -->
+        </ul>
+      </div>
+      <!-- end: linie -->
+    </div>
+  </section>
+  <!-- end: souhrn -->
+
+  <section class="odznaky_sbirka" aria-labelledby="odznaky-sbirka">
+    <h2 id="odznaky-sbirka">Tvoje odznaky</h2>
+    <p class="odznaky_uvod">{prehledOdznaku} <a href="odznaky#odznaky-tipy">Co zkusit příště?</a></p>
+
+    <!-- begin: sbalenaZacatek -->
+    <details class="odznaky_vse">
+      <summary>Ukázat, co všechno jde získat</summary>
+    <!-- end: sbalenaZacatek -->
+    <!-- begin: kategorie -->
+    <h3 class="odznaky_kategorie" id="odznaky-{kodKategorie}">{nazevKategorie}</h3>
+    <ul class="odznaky_seznam">
+      <!-- begin: odznak -->
+      <li class="odznak {tridaStupne}{tridaMaxima}{tridaLegacy}" id="odznak-{kod}">
+        <svg class="odznak_medaile" viewBox="0 0 64 80" width="64" height="80" aria-hidden="true" focusable="false">
+          <path class="odznak_stit" d="M32 2 58 11v23c0 16-11 26-26 32C17 60 6 50 6 34V11z"/>
+          <path class="odznak_ikona" transform="translate(18 19) scale(1.17)" d="{ikona}"/>
+          <!-- begin: tecka -->
+          <circle class="{tridaTecky}" cx="{xTecky}" cy="74" r="4"/>
+          <!-- end: tecka -->
+        </svg>
+        <div class="odznak_text">
+          <h4 class="odznak_nazev">{nazev}</h4>
+          <p class="odznak_stav">{stav}<!-- begin: legacy --> <span class="odznak_vzpominka">vzpomínka</span><!-- end: legacy --></p>
+          <p class="odznak_popis">{popis}</p>
+          <!-- begin: pamatka -->
+          <p class="odznak_poznamka">Dnes už ho získat nejde, tobě zůstává na památku.</p>
+          <!-- end: pamatka -->
+          <!-- begin: hodnota -->
+          <p class="odznak_hodnota">{hodnota}</p>
+          <!-- end: hodnota -->
+          <!-- begin: postup -->
+          <div class="odznak_postup">
+            <span class="odznak_pruh" aria-hidden="true"><span style="width: {procentPostupu}%"></span></span>
+            <span class="odznak_pomer">{hodnotaCislem} z {dalsiPrah}</span>
+          </div>
+          <p class="odznak_zbyva">{zbyva}</p>
+          <!-- end: postup -->
+          <!-- begin: maximum -->
+          <p class="odznak_zbyva">Výš už to nejde. Klobouk dolů!</p>
+          <!-- end: maximum -->
+          <!-- begin: prahy -->
+          <p class="odznak_prahy">
+            <!-- begin: prah -->
+            <!-- begin: splneny --><span class="odznak_prah odznak_prah-splneny">{nazevPrahu} od {prah} <span class="odznaky_proCtecky">(máš)</span></span><!-- end: splneny -->
+            <!-- begin: nesplneny --><span class="odznak_prah">{nazevPrahu} od {prah}</span><!-- end: nesplneny -->
+            <!-- end: prah -->
+          </p>
+          <!-- end: prahy -->
+          <!-- begin: sdilet -->
+          <div class="odznaky_sdileni">
+            <button type="button" class="odznaky_sdilet" hidden aria-label="Sdílet odznak {nazev}" data-sdileni="odznak" data-nazev="{nazev}" data-stupen="{stupenSdileni}" data-hodnota="{hodnotaSdileni}" data-text="{textSdileni}" data-url="{urlSdileni}" data-soubor="gamecon-odznak-{kod}">Sdílet</button>
+          </div>
+          <!-- end: sdilet -->
+        </div>
+      </li>
+      <!-- end: odznak -->
+    </ul>
+    <!-- end: kategorie -->
+    <!-- begin: sbalenaKonec -->
+    </details>
+    <!-- end: sbalenaKonec -->
+  </section>
+
+  <!-- begin: tipy -->
+  <section class="odznaky_tipy" aria-labelledby="odznaky-tipy">
+    <h2 id="odznaky-tipy">Co zkusit příště</h2>
+    <!-- begin: seznam -->
+    <ul class="odznaky_seznamTipu">
+      <!-- begin: tip -->
+      <li>{textTipu}<!-- begin: odkaz --> <a href="{urlTipu}">Mrknout na linii {nazevLinieTipu}</a><!-- end: odkaz --></li>
+      <!-- end: tip -->
+    </ul>
+    <!-- end: seznam -->
+    <!-- begin: bezTipu -->
+    <p>Konkrétní tip teď pro tebe nemáme. Mrkni do programu, co tě zaujme.</p>
+    <!-- end: bezTipu -->
+    <p class="odznaky_tlacitka">
+      <a href="program" class="odznaky_tlacitko">Prohlédnout program</a>
+      <a href="prihlaska" class="odznaky_tlacitko odznaky_tlacitko-vedlejsi">{gcPrihlaska}</a>
+    </p>
+  </section>
+  <!-- end: tipy -->
+</div>
+<!-- end: odznaky -->
