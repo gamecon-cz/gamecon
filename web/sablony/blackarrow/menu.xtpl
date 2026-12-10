@@ -16,6 +16,7 @@
         <div class="menu_jmeno">{uJmenoMenu} ({u.id})</div>
         <div class="menu_uzivatelpolozky">
           <a href="finance">Finance</a>
+          <a href="odznaky">Odznaky</a>
           <!-- begin: mojeKostymy -->
           <a href="kostymy/moje">Moje kostýmy</a>
           <!-- end: mojeKostymy -->

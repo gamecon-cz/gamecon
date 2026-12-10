@@ -29,6 +29,7 @@ class ModulyVSitemapeTest extends TestCase
         'neprihlasen'        => 'chybová stránka',
         'newslettery'        => 'formulář k odběru newsletteru',
         'odhlas-z-mailu'     => 'akce z odkazu v e-mailu',
+        'odznaky'            => 'jen pro přihlášené',
         'poukaz'             => 'formulář',
         'prihlaseni'         => 'přihlášení',
         'prihlasit-zarizeni' => 'schválení přihlášení QR kódem, jen s kódem z odkazu',

@@ -25,6 +25,8 @@ class RobotsTxt
         User-agent: *
         Disallow: /finance$
         Disallow: /finance/
+        Disallow: /odznaky$
+        Disallow: /odznaky/
         Disallow: /qrka$
         Disallow: /qrka/
         Disallow: /kostymy/moje

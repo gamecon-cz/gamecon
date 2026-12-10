@@ -1,0 +1,470 @@
+// Odznaky účastníka (/odznaky): souhrn historie v číslech, odznaky se stupni a postupem, tipy.
+// Stav odznaku nese text (.odznak_stav), barva štítu a tečky pod ním ho jen opakují.
+// Do 600 px (telefon) jsou odznaky v jednom sloupci.
+
+@odznaky-bezova: #F6F1EA; // jako stín medailonků a prázdná pole formulářů
+@odznaky-okraj: #DBDBDB;
+@odznaky-tlumeny: #6b6c73;
+@odznaky-bronz: #C98A55;
+@odznaky-stribro: #C3C9D1;
+@odznaky-zlato: #F2B824;
+@odznaky-telefon: ~'(max-width: 600px)';
+
+.odznaky {
+  max-width: 1200px;
+  padding: 1px 16px; // 1px kvůli funkci min-height
+  margin: 0 auto 100px;
+  min-height: ~'calc(75vh - 186px)';
+  font-size: 16px;
+  line-height: 1.6;
+
+  h1 {
+    font-size: 52px;
+    line-height: 1.1;
+    margin: 55px 0 16px;
+
+    @media (max-width: 800px) {
+      font-size: 32px;
+      margin: 24px 0 12px;
+    }
+  }
+
+  h2 {
+    font-size: 30px;
+    line-height: 1.25;
+    margin: 64px 0 12px;
+
+    @media @odznaky-telefon {
+      font-size: 24px;
+      margin-top: 44px;
+    }
+  }
+
+  h3 {
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.4;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.odznaky_uvod {
+  max-width: 46em;
+  margin: 0 0 24px;
+}
+
+// jen pro čtečky obrazovky
+.odznaky_proCtecky {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.odznaky_tlacitka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+.odznaky_tlacitko {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--gc-red);
+  background: var(--gc-red);
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--gc-dark);
+    border-color: var(--gc-dark);
+  }
+
+  &:focus-visible {
+    outline: solid 2px var(--gc-dark);
+    outline-offset: 2px;
+  }
+}
+
+.odznaky_tlacitko-vedlejsi {
+  border-color: var(--gc-dark);
+  background: transparent;
+  color: var(--gc-dark);
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.odznaky_prazdny {
+  max-width: 46em;
+  padding: 24px;
+  border: solid 2px var(--gc-dark);
+  background: #fff;
+  box-shadow: .75rem .75rem 0 @odznaky-bezova;
+
+  h2 {
+    margin-top: 0;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  @media @odznaky-telefon {
+    padding: 16px;
+  }
+}
+
+// ---- souhrn ----
+
+.odznaky_cisla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+
+  li {
+    padding: 16px 12px 14px;
+    background: @odznaky-bezova;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.4;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  b {
+    display: block;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--gc-red);
+    margin-bottom: 6px;
+  }
+
+  @media @odznaky-telefon {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+
+    b {
+      font-size: 40px;
+    }
+  }
+}
+
+.odznaky_prehledy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(~'min(100%, 320px)', 1fr));
+  gap: 32px 48px;
+  margin-top: 36px;
+}
+
+.odznaky_prehled p {
+  margin: 0 0 12px;
+}
+
+.odznaky_rocniky {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  li {
+    padding: 6px 10px;
+    border: solid 1px #FDC689;
+    background: #fff;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  span {
+    color: @odznaky-tlumeny;
+    white-space: nowrap;
+  }
+}
+
+.odznaky_linie li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+
+  em {
+    font-style: normal;
+    color: @odznaky-tlumeny;
+    white-space: nowrap;
+  }
+}
+
+.odznaky_linie_nazev {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: bold;
+
+  a {
+    color: inherit;
+  }
+}
+
+.odznaky_linie_pocet {
+  white-space: nowrap;
+  color: @odznaky-tlumeny;
+}
+
+.odznaky_linie_pruh,
+.odznak_pruh {
+  display: block;
+  height: 8px;
+  background: @odznaky-bezova;
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--gc-red);
+  }
+}
+
+.odznaky_linie_pruh {
+  grid-column: ~'1 / -1';
+}
+
+// ---- odznaky ----
+
+h3.odznaky_kategorie {
+  margin: 36px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: solid 2px var(--gc-dark);
+}
+
+.odznaky_seznam {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(~'min(100%, 330px)', 1fr));
+  gap: 20px 24px;
+}
+
+.odznak {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 16px;
+  align-items: start;
+  padding: 16px;
+  border: solid 2px var(--gc-dark);
+  background: #fff;
+  box-shadow: .5rem .5rem 0 @odznaky-bezova;
+  font-size: 14px;
+  line-height: 1.45;
+
+  p {
+    margin: 0 0 6px;
+  }
+}
+
+.odznak_text {
+  min-width: 0;
+}
+
+.odznak_medaile {
+  display: block;
+  width: 64px;
+  height: 80px;
+}
+
+.odznak_stit {
+  fill: var(--odznak-barva, #fff);
+  stroke: var(--gc-dark);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.odznak_ikona {
+  fill: none;
+  stroke: var(--gc-dark);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.odznak_tecka,
+.odznak_tecka-ziskana {
+  fill: #fff;
+  stroke: var(--gc-dark);
+  stroke-width: 1.5;
+}
+
+.odznak_tecka-ziskana {
+  fill: var(--gc-dark);
+}
+
+.odznak_nazev {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.odznak_stav {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.odznak_vzpominka {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: solid 1px var(--gc-dark);
+  letter-spacing: .08em;
+}
+
+.odznak_popis,
+.odznak_poznamka {
+  color: @odznaky-tlumeny;
+}
+
+.odznak_hodnota {
+  font-weight: bold;
+}
+
+.odznak_postup {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.odznak_pomer {
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.odznak .odznak_prahy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: @odznaky-tlumeny;
+}
+
+.odznak_prah {
+  white-space: nowrap;
+}
+
+.odznak_prah-splneny {
+  color: var(--gc-dark);
+  font-weight: bold;
+
+  &::before {
+    content: '✓ ';
+  }
+}
+
+.odznak-bronzovy {
+  --odznak-barva: @odznaky-bronz;
+}
+
+.odznak-stribrny {
+  --odznak-barva: @odznaky-stribro;
+}
+
+.odznak-zlaty {
+  --odznak-barva: @odznaky-zlato;
+}
+
+// nezískaný: šedý, s čárkovaným obrysem, text zůstává čitelný
+.odznak-neziskany {
+  border-color: @odznaky-okraj;
+  box-shadow: none;
+
+  .odznak_stit {
+    fill: #F3F3F3;
+    stroke: #A9AAB0;
+    stroke-dasharray: 4 3;
+  }
+
+  .odznak_ikona,
+  .odznak_tecka {
+    stroke: #A9AAB0;
+  }
+
+  .odznak_stav {
+    color: @odznaky-tlumeny;
+  }
+}
+
+// nejvyšší stupeň: zlatý stín karty a zlatý pruh nahoře
+.odznak-maximum {
+  box-shadow: .5rem .5rem 0 @odznaky-zlato;
+  background: linear-gradient(#FFF6DA, #fff 72px);
+
+  .odznak_stav {
+    color: #8A5A00;
+  }
+}
+
+// vzpomínka na něco, co už neběží: sépiová karta
+.odznak-legacy {
+  border-style: double;
+  border-width: 4px;
+  padding: 14px;
+  background: #FBF7F0;
+  box-shadow: none;
+}
+
+// ---- tipy ----
+
+.odznaky_seznamTipu {
+  max-width: 46em;
+
+  li {
+    position: relative;
+    padding: 10px 0 10px 28px;
+    border-bottom: solid 1px @odznaky-okraj;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 19px;
+      width: 8px;
+      height: 8px;
+      background: var(--gc-red);
+      transform: rotate(45deg);
+    }
+  }
+
+  a {
+    white-space: nowrap;
+  }
+}
+
+// ---- kdo ještě nic nemá: odznaky schované pod rozbalením (vzhled z _spolecne/details.less) ----
+
+.odznaky_vse > summary {
+  font-weight: bold;
+}
