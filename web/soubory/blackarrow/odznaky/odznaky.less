@@ -492,14 +492,29 @@ button.odznaky_sdileni_volba {
   }
 }
 
-// náhrada tam, kde prohlížeč sdílet neumí: stáhnout obrázek, zkopírovat text
+// volby po kliknutí na Sdílet: náhled, obrázek do schránky, stažení, text, systémové sdílení
 .odznaky_sdileni_nahrada {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 14px;
+  flex-basis: 100%;
   min-width: 0;
   font-size: 13px;
+
+  // display výše by atribut hidden přebil
+  &[hidden] {
+    display: none;
+  }
+}
+
+.odznaky_sdileni_nahled {
+  display: block;
+  flex-basis: 100%;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  margin-bottom: 4px;
 }
 
 .odznaky_sdileni_volba {

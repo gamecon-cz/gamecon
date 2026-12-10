@@ -276,7 +276,7 @@
     return platno
   }
 
-  // PNG se vyrábí bez čekání (toDataURL místo toBlob), aby sdílení zůstalo v obsluze kliknutí
+  // PNG se vyrábí bez čekání (toDataURL místo toBlob), aby byl hotový dřív, než člověk klikne na volbu
   function vyrobSoubor(tlacitko) {
     let adresa
     try {
@@ -300,9 +300,9 @@
     }
   }
 
-  // ---- náhrada tam, kde systémové sdílení není: stažení obrázku a zkopírování textu ----
+  // ---- volby sdílení: obrázek do schránky (dá se vložit do Discordu i na Facebook), stažení, text, systémové sdílení ----
 
-  function zkopiruj(text) {
+  function zkopirujText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text)
     }
@@ -324,99 +324,135 @@
     })
   }
 
-  function ukazNahradu(tlacitko, soubor) {
-    const obal = tlacitko.parentNode
-    let nahrada = obal.querySelector('.odznaky_sdileni_nahrada')
-    if (!nahrada) {
-      nahrada = document.createElement('span')
-      nahrada.className = 'odznaky_sdileni_nahrada'
+  function umiObrazekDoSchranky() {
+    return Boolean(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)
+  }
 
-      if (soubor && window.URL && URL.createObjectURL) {
-        const stazeni = document.createElement('a')
-        stazeni.className = 'odznaky_sdileni_volba'
-        stazeni.href = URL.createObjectURL(soubor)
-        stazeni.download = tlacitko.dataset.soubor + '.png'
-        stazeni.textContent = 'Stáhnout obrázek'
-        nahrada.appendChild(stazeni)
-      }
+  function zkopirujObrazek(soubor) {
+    // schránka bere jen Blob typu image/png, ne File se jménem
+    const obrazek = new Blob([soubor], {type: 'image/png'})
+    return navigator.clipboard.write([new ClipboardItem({'image/png': obrazek})])
+  }
 
-      const kopie = document.createElement('button')
-      kopie.type = 'button'
-      kopie.className = 'odznaky_sdileni_volba'
-      kopie.textContent = 'Zkopírovat text'
-      nahrada.appendChild(kopie)
-
-      const stav = document.createElement('span')
-      stav.className = 'odznaky_sdileni_stav'
-      stav.setAttribute('role', 'status')
-      nahrada.appendChild(stav)
-
-      const text = tlacitko.dataset.text + ' ' + tlacitko.dataset.url
-      kopie.addEventListener('click', function () {
-        zkopiruj(text).then(function () {
-          stav.textContent = 'Text je zkopírovaný.'
-        }, function () {
-          // ať si ho člověk může označit sám
-          stav.textContent = 'Zkopírovat se nepovedlo. Text: ' + text
-        })
-      })
-      obal.appendChild(nahrada)
+  function sdilejSystemem(tlacitko, soubor) {
+    const data = {
+      title: tlacitko.dataset.nazev,
+      text: tlacitko.dataset.text,
+      url: tlacitko.dataset.url,
     }
-    tlacitko.setAttribute('aria-expanded', 'true')
-    const prvniVolba = nahrada.querySelector('.odznaky_sdileni_volba')
-    if (prvniVolba) {
-      prvniVolba.focus()
+    let sObrazkem = false
+    try {
+      sObrazkem = Boolean(soubor && navigator.canShare && navigator.canShare({files: [soubor]}))
+    } catch (chyba) {
+      // canShare soubory nezná
+    }
+    try {
+      return Promise.resolve(navigator.share(sObrazkem
+        ? {title: data.title, text: data.text, url: data.url, files: [soubor]}
+        : data))
+    } catch (chyba) {
+      return Promise.reject(chyba)
     }
   }
 
-  // ---- sdílení ----
+  function pridejVolbu(volby, znacka, popisek) {
+    const volba = document.createElement(znacka)
+    if (znacka === 'button') {
+      volba.type = 'button'
+    }
+    volba.className = 'odznaky_sdileni_volba'
+    volba.textContent = popisek
+    volby.appendChild(volba)
+    return volba
+  }
 
-  function sdilej(tlacitko) {
+  function ukazVolby(tlacitko) {
+    const obal = tlacitko.parentNode
+    let volby = obal.querySelector('.odznaky_sdileni_nahrada')
+    if (volby) {
+      // druhé kliknutí volby zase schová
+      volby.hidden = !volby.hidden
+      tlacitko.setAttribute('aria-expanded', volby.hidden ? 'false' : 'true')
+      return
+    }
     let soubor = null
     try {
       soubor = vyrobSoubor(tlacitko)
     } catch (chyba) {
       // bez obrázku se dá sdílet aspoň text
     }
-    const data = {
-      title: tlacitko.dataset.nazev,
-      text: tlacitko.dataset.text,
-      url: tlacitko.dataset.url,
+    const adresaSouboru = soubor && window.URL && URL.createObjectURL ? URL.createObjectURL(soubor) : null
+
+    volby = document.createElement('span')
+    volby.className = 'odznaky_sdileni_nahrada'
+
+    const stav = document.createElement('span')
+    stav.className = 'odznaky_sdileni_stav'
+    stav.setAttribute('role', 'status')
+
+    if (adresaSouboru) {
+      // náhled jde zkopírovat i pravým tlačítkem nebo přetáhnout
+      const nahled = document.createElement('img')
+      nahled.className = 'odznaky_sdileni_nahled'
+      nahled.src = adresaSouboru
+      nahled.alt = 'Obrázek ke sdílení: ' + tlacitko.dataset.nazev
+      volby.appendChild(nahled)
     }
-    if (!navigator.share) {
-      ukazNahradu(tlacitko, soubor)
-      return
+
+    if (soubor && umiObrazekDoSchranky()) {
+      pridejVolbu(volby, 'button', 'Zkopírovat obrázek').addEventListener('click', function () {
+        zkopirujObrazek(soubor).then(function () {
+          stav.textContent = 'Obrázek je ve schránce. Vlož ho do zprávy nebo příspěvku (Ctrl+V).'
+        }, function () {
+          stav.textContent = 'Zkopírovat obrázek se nepovedlo, zkus ho stáhnout.'
+        })
+      })
     }
-    let sdileni
-    try {
-      let sObrazkem = false
-      try {
-        sObrazkem = Boolean(soubor && navigator.canShare && navigator.canShare({files: [soubor]}))
-      } catch (chyba) {
-        // canShare soubory nezná
-      }
-      sdileni = navigator.share(sObrazkem
-        ? {title: data.title, text: data.text, url: data.url, files: [soubor]}
-        : data)
-    } catch (chyba) {
-      sdileni = Promise.reject(chyba)
+
+    if (adresaSouboru) {
+      const stazeni = pridejVolbu(volby, 'a', 'Stáhnout obrázek')
+      stazeni.href = adresaSouboru
+      stazeni.download = tlacitko.dataset.soubor + '.png'
     }
-    Promise.resolve(sdileni).catch(function (chyba) {
-      // zavřená nabídka sdílení není chyba
-      if (!chyba || chyba.name !== 'AbortError') {
-        ukazNahradu(tlacitko, soubor)
-      }
+
+    const text = tlacitko.dataset.text + ' ' + tlacitko.dataset.url
+    pridejVolbu(volby, 'button', 'Zkopírovat text').addEventListener('click', function () {
+      zkopirujText(text).then(function () {
+        stav.textContent = 'Text je zkopírovaný.'
+      }, function () {
+        // ať si ho člověk může označit sám
+        stav.textContent = 'Zkopírovat se nepovedlo. Text: ' + text
+      })
     })
+
+    if (navigator.share) {
+      pridejVolbu(volby, 'button', 'Sdílet jinam…').addEventListener('click', function () {
+        sdilejSystemem(tlacitko, soubor).catch(function (chyba) {
+          // zavřená nabídka sdílení není chyba
+          if (!chyba || chyba.name !== 'AbortError') {
+            stav.textContent = 'Sdílení se nepovedlo, zkus obrázek zkopírovat nebo stáhnout.'
+          }
+        })
+      })
+    }
+
+    volby.appendChild(stav)
+    obal.appendChild(volby)
+    tlacitko.setAttribute('aria-expanded', 'true')
+    const prvniVolba = volby.querySelector('.odznaky_sdileni_volba')
+    if (prvniVolba) {
+      prvniVolba.focus()
+    }
   }
 
   tlacitka.forEach(function (tlacitko) {
     tlacitko.addEventListener('click', function () {
       if (podklady) {
-        sdilej(tlacitko)
+        ukazVolby(tlacitko)
       } else {
         // kliknutí dřív, než se načetlo písmo a logo
         pripraveno.then(function () {
-          sdilej(tlacitko)
+          ukazVolby(tlacitko)
         })
       }
     })
