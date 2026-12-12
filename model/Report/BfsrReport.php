@@ -1159,7 +1159,7 @@ SQL,
                 continue;
             }
             $countOfOrgsWithBonus      = $this->getCountOfOrganizersWithBonus($activity);
-            $standardLengthCoefficient = $this->getActivityStandardLengthCoefficient($activity->delka());
+            $standardLengthCoefficient = SystemoveNastaveni::getActivityLeadershipBonusCoefficient($activity->delka());
             $code                      = 'Nr-Bonusy-' . $this->getActivityGroupCode($activity);
 
             $countOfOrgsOfActivitiesAsStandardActivity[$code] ??= 0;
@@ -1184,7 +1184,7 @@ SQL,
                     Uzivatel $u,
                 ) => $u->nemaPravoNaBonusZaVedeniAktivitAniUcastNaTechnicke()
                     && $u->gcPrihlasen()));
-            $standardLength  = $this->getActivityStandardLengthCoefficient($activity->delka());
+            $standardLength  = SystemoveNastaveni::getActivityLeadershipBonusCoefficient($activity->delka());
             $code            = 'Nr-UsetreneBonusy-' . $this->getActivityGroupCode($activity);
 
             $savedBonuses[$code] ??= 0;
@@ -1209,7 +1209,7 @@ SQL,
                 continue;
             }
             $countOfOrgsWithBonus      = $this->getCountOfOrganizersWithBonus($activity);
-            $standardLengthCoefficient = $this->getActivityStandardLengthCoefficient($activity->delka());
+            $standardLengthCoefficient = SystemoveNastaveni::getActivityLeadershipBonusCoefficient($activity->delka());
             $totalLeadershipBonuses    += $countOfOrgsWithBonus * $standardLengthCoefficient * $bonusForStandardActivity;
         }
 
@@ -1257,7 +1257,7 @@ SQL,
                         && $u->gcPrihlasen()
                         && !$u->gcPritomen()),
                 );
-            $total += $countOfOrgs * $this->getActivityStandardLengthCoefficient($activity->delka()) * $bonusForStandardActivity;
+            $total += $countOfOrgs * SystemoveNastaveni::getActivityLeadershipBonusCoefficient($activity->delka()) * $bonusForStandardActivity;
         }
 
         return $total;
@@ -1301,7 +1301,7 @@ SQL,
                 continue;
             }
             $countOfOrgsWithBonus      = $this->getCountOfOrganizersWithBonus($activity);
-            $standardLengthCoefficient = $this->getActivityStandardLengthCoefficient($activity->delka());
+            $standardLengthCoefficient = SystemoveNastaveni::getActivityLeadershipBonusCoefficient($activity->delka());
             $totalLeadershipPayments   += $countOfOrgsWithBonus * $standardLengthCoefficient * $bonusForStandardActivity;
         }
 

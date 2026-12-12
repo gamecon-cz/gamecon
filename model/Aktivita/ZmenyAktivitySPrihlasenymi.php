@@ -124,26 +124,29 @@ class ZmenyAktivitySPrihlasenymi
         return $puvodniDen !== $novyDen;
     }
 
+    /**
+     * Porovnává se přesný čas: starší čas mimo čtvrthodiny editor nabízí jako volbu navíc,
+     * takže uložení beze změny ho pošle zpátky stejný.
+     */
     private function zmenenCas(): bool
     {
         $puvodniZacatek = $this->puvodniAktivita->zacatek();
-        $puvodniZacatekVUpravach = '';
-        if ($puvodniZacatek) {
-            $puvodniZacatekHodina = (int) $puvodniZacatek->format('G');
-            $puvodniZacatekVUpravach = (string) ($puvodniZacatekHodina === 0
-                ? 24
-                : $puvodniZacatekHodina);
-        }
         $puvodniKonec = $this->puvodniAktivita->konec();
-        $puvodniKonecVUpravach = '';
-        if ($puvodniKonec) {
-            $puvodniKonecHodina = (int) (clone $puvodniKonec)->sub(new \DateInterval('PT1H'))->format('G');
-            $puvodniKonecVUpravach = (string) ($puvodniKonecHodina + 1);
-        }
-        $novyZacatek = trim((string) ($this->dataZFormulare[Sql::ZACATEK] ?? ''));
-        $novyKonec = trim((string) ($this->dataZFormulare[Sql::KONEC] ?? ''));
 
-        return $puvodniZacatekVUpravach !== $novyZacatek || $puvodniKonecVUpravach !== $novyKonec;
+        return ($puvodniZacatek ? Program::minutaDne($puvodniZacatek) : null) !== $this->minutaDneZFormulare(Sql::ZACATEK)
+            || ($puvodniKonec ? Program::minutaDne($puvodniKonec) : null) !== $this->minutaDneZFormulare(Sql::KONEC);
+    }
+
+    /**
+     * Půlnoc přichází z editoru jako „0:00“ i „24:00“, proto modulo celý den.
+     */
+    private function minutaDneZFormulare(string $pole): ?int
+    {
+        $minuty = Program::minutyZCasuFormulare($this->dataZFormulare[$pole] ?? null);
+
+        return $minuty === null
+            ? null
+            : $minuty % (24 * 60);
     }
 
     private function zmenenaCena(): bool
