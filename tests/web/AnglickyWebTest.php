@@ -106,7 +106,7 @@ SQL,
 
         self::assertSame(200, $kod);
         foreach ([
-            '<div class="gchlavicka_claim" data-aos="zoom-out">The largest festival of non-computer games</div>',
+            'lengthAdjust="spacingAndGlyphs">The largest festival of non-computer games</text>',
             '<h2>Something for everyone</h2>',
             '<a href="deskoherna">Board games</a>, <a href="rpg">RPGs</a> and <a href="larpy">larps</a>,',
             'a <a href="dnd">D&amp;D tournament</a>, movement <a href="bonusy">workshops</a>',
@@ -172,7 +172,7 @@ SQL,
         self::assertStringContainsString('hreflang="en" href="' . URL_WEBU . '/en/"', $telo, 'Titulka má anglickou verzi.');
         self::assertStringContainsString('<meta property="og:locale" content="cs_CZ">', $telo);
         foreach ([
-            '<div class="gchlavicka_claim" data-aos="zoom-out">Největší festival nepočítačových her</div>',
+            'lengthAdjust="spacingAndGlyphs">Největší festival nepočítačových her</text>',
             '<h2>Akce pro všechny</h2>',
             // věta z katalogu s odkazy dosazenými až po escapování
             '<a href="deskoherna">Deskové</a> hry, <a href="rpg">RPG</a> a <a href="larpy">Larpy</a>, <a href="bonusy">akční hry</a>, <a href="wargaming">wargaming</a>, <a href="dnd">Turnaj</a> v D&amp;D/JaD, pohybové <a href="bonusy">workshopy</a>, koncert a párty. To všechno a mnohem víc je festival nepočítačových her GameCon.',

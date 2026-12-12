@@ -182,7 +182,7 @@ class TerminyGameconuTest extends TestCase
     {
         $html = AktualniJazyk::provedVJazyce(
             Jazyk::ANGLICTINA,
-            fn() => $this->terminy(new DateTimeImmutableStrict('2027-06-15 12:00:00'))->getHtml(),
+            fn () => $this->terminy(new DateTimeImmutableStrict('2027-06-15 12:00:00'))->getHtml(),
         );
 
         self::assertStringContainsString('GameCon 2027 takes place on', $html);
@@ -195,13 +195,14 @@ class TerminyGameconuTest extends TestCase
 
     /**
      * @test
+     *
      * @dataProvider provideZaJakDlouho
      */
     public function nejblizsiTerminRekneZaJakDlouho(string $ted, Jazyk $jazyk, string $ocekavane): void
     {
         $html = AktualniJazyk::provedVJazyce(
             $jazyk,
-            fn() => $this->terminy(new DateTimeImmutableStrict($ted))->getHtml(),
+            fn () => $this->terminy(new DateTimeImmutableStrict($ted))->getHtml(),
         );
 
         self::assertStringContainsString('</span> ' . $ocekavane . '</span>', $html);
@@ -215,15 +216,15 @@ class TerminyGameconuTest extends TestCase
     public static function provideZaJakDlouho(): array
     {
         return [
-            'za dva dny'              => ['2027-06-21 12:00:00', Jazyk::CESTINA, 'za 2 dny'],
-            'zítra'                   => ['2027-06-22 23:00:00', Jazyk::CESTINA, 'zítra'],
-            'dnes v čase'             => ['2027-06-23 08:00:00', Jazyk::CESTINA, 'dnes ve 20:00'],
-            'za minuty'               => ['2027-06-23 19:57:00', Jazyk::CESTINA, 'za 3 minuty'],
-            'uzávěrka dnes'           => ['2027-07-18 23:00:00', Jazyk::CESTINA, 'dnes'],
-            'anglicky zítra'          => ['2027-06-22 23:00:00', Jazyk::ANGLICTINA, 'tomorrow'],
-            'anglicky dnes v čase'    => ['2027-06-23 08:00:00', Jazyk::ANGLICTINA, 'today at 20:00'],
-            'anglicky za minutu'      => ['2027-06-23 19:59:00', Jazyk::ANGLICTINA, 'in a minute'],
-            'anglicky uzávěrka dnes'  => ['2027-07-18 23:00:00', Jazyk::ANGLICTINA, 'today'],
+            'za dva dny'             => ['2027-06-21 12:00:00', Jazyk::CESTINA, 'za 2 dny'],
+            'zítra'                  => ['2027-06-22 23:00:00', Jazyk::CESTINA, 'zítra'],
+            'dnes v čase'            => ['2027-06-23 08:00:00', Jazyk::CESTINA, 'dnes ve 20:00'],
+            'za minuty'              => ['2027-06-23 19:57:00', Jazyk::CESTINA, 'za 3 minuty'],
+            'uzávěrka dnes'          => ['2027-07-18 23:00:00', Jazyk::CESTINA, 'dnes'],
+            'anglicky zítra'         => ['2027-06-22 23:00:00', Jazyk::ANGLICTINA, 'tomorrow'],
+            'anglicky dnes v čase'   => ['2027-06-23 08:00:00', Jazyk::ANGLICTINA, 'today at 20:00'],
+            'anglicky za minutu'     => ['2027-06-23 19:59:00', Jazyk::ANGLICTINA, 'in a minute'],
+            'anglicky uzávěrka dnes' => ['2027-07-18 23:00:00', Jazyk::ANGLICTINA, 'today'],
         ];
     }
 

@@ -18,8 +18,8 @@ use Gamecon\Tests\Db\AbstractTestDb;
  */
 class JazykEmailuTest extends AbstractTestDb
 {
-    private const ANGLICKY_PREDMET = 'Free spot on %aktivita%';
-    private const ANGLICKY_TEXT = 'Sign up for %aktivita% on %cas%.';
+    private const string ANGLICKY_PREDMET = 'Free spot on %aktivita%';
+    private const string ANGLICKY_TEXT = 'Sign up for %aktivita% on %cas%.';
 
     protected function tearDown(): void
     {
