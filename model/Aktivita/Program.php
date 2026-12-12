@@ -71,7 +71,7 @@ class Program
             'PROGRAM_KONEC'                => PROGRAM_KONEC,
             'CAS_NA_PRIPRAVENI_TYMU_MINUT' => AktivitaTym::CAS_NA_PRIPRAVENI_TYMU_MINUT,
             'URL_PROGRAM_CACHE'            => URL_CACHE . '/program',
-            'programManifest'              => (new ProgramStaticFileGenerator($systemoveNastaveni))->readManifest(),
+            'programManifest'              => self::dejManifestProgramu($systemoveNastaveni),
         ];
 
         if ($jeAdmin) {
@@ -155,6 +155,24 @@ class Program
         <div id="preact-program">UI se kompiluje (chybí: {$seznam})</div>
         HTML;
         return true;
+    }
+
+    /**
+     * Manifest statických souborů programu pro stránku. Chybějící manifest si prohlížeč vyžádá
+     * přes API (to ho vygeneruje); neúplný (např. bez štítků po částečné regeneraci na čerstvé
+     * cache) by ale prohlížeč použil a program by neukázal nic, proto se doplní hned tady.
+     */
+    private static function dejManifestProgramu(SystemoveNastaveni $systemoveNastaveni): ?array
+    {
+        $generator = new ProgramStaticFileGenerator($systemoveNastaveni);
+        $rocnik = $systemoveNastaveni->rocnik();
+        $manifest = $generator->readManifest($rocnik);
+        if ($manifest !== null && !$generator->isManifestComplete($rocnik)) {
+            $generator->regenerateAll($rocnik);
+            $manifest = $generator->readManifest($rocnik);
+        }
+
+        return $manifest;
     }
 
     /**
