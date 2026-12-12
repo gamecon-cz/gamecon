@@ -4,7 +4,8 @@
 // i s lištou prohlížeče) na plátno široké 1280. Rozhoduje okno, ne displej: okno prohlížeče
 // na notebooku je i s 3:2 displejem širší než 8:5, a tak má desktopovou kompozici.
 // Desktop se škáluje jen podle šířky, stejně jako původní web (velikost chtěla autorka karty zachovat),
-// mobilní kompozice i podle výšky okna; pak je obsah uprostřed a ozdoby u kraje zůstávají u kraje.
+// telefon taky (dřív 160vw), tablet na výšku i podle výšky okna; pak je obsah uprostřed a ozdoby
+// u kraje zůstávají u kraje.
 // Zarovnání (karta 1263) tak platí na každé šířce i při zoomu prohlížeče, protože všechno včetně
 // písma je ve stejné jednotce.
 //
@@ -18,8 +19,11 @@
 // Písmena jsou Gilroy 800 s line-height 1: horní hrana verzálek leží 0.069em pod horní hranou
 // boxu, účaří 0.773em pod ní a verzálka je vysoká 0.704em (změřeno přes canvas measureText).
 
+// telefon; ne 599px, protože při zoomu prohlížeče vychází šířka okna i mezi 599 a 600 px
+// a takové okno by nepatřilo telefonu ani čtverci
+@telefon: ~"(max-width: 599.98px)";
 // kompozice pro mobil a tablet na výšku
-@mobil: ~"(max-width: 599px), (max-aspect-ratio: 4/5)";
+@mobil: ~"@{telefon}, (max-aspect-ratio: 4/5)";
 // kompozice pro okna skoro čtvercová a pro tablety na šířku: do poměru 8:5 by desktop roztáhl
 // mezery skoro na dvojnásobek a písmena by v nich byla malá (Surface Pro 3:2 na šířku), pod 7:5
 // by pod sebou nechal i prázdno. Okna prohlížeče na notebooku a monitoru začínají kolem 1,7,
@@ -47,17 +51,17 @@
 .gchlavicka {
     container-type: inline-size;
     overflow: hidden;
-    @media (max-width: 599px) {
+    @media @telefon {
         margin-top: 6px;
     }
 }
 
 // Výška pod menu: --vyska-menu změří skript v titulka.xtpl, protože menu se podle šířky okna
 // a délky jména přihlášeného zalamuje na 70, 100 i 120 px; odhad platí jen bez skriptu.
-// Na telefonu menu není sticky a odjede, tam zůstává pevných 100 px jako dřív.
-// Výška okna je od 600 px šířky svh, kde ho prohlížeč umí: vh je v mobilním Chromu a Safari výška
-// se schovanou lištou adresy, takže by hlavička na tabletu o lištu přetekla. Telefon zůstává na vh,
-// aby se hlavička na nízkých telefonech nezmenšila proti dřívějšku.
+// Výška okna je svh, kde ho prohlížeč umí: vh je v mobilním Chromu a Safari výška se schovanou
+// lištou adresy, takže by hlavička na tabletu o lištu přetekla.
+// Telefon se podle výšky okna neškáluje vůbec, jen podle šířky jako dřív: v nízkém okně (telefon
+// na šířku, rozdělená obrazovka) by se jinak celá hlavička smrskla na nečitelnou velikost.
 .gchlavicka_platno {
     --vyska-okna: 100vh;
     --menu: var(--vyska-menu, 70px);
@@ -78,16 +82,14 @@
         --u: ~"min(100cqw / 320, (var(--vyska-okna) - var(--menu)) / 469)";
         --navic: 0px;
         height: ~"calc(469 * var(--u))";
-        @media (max-width: 599px) {
-            --menu: 100px;
-        }
+    }
+    @media @telefon { // až za @mobil, jehož --u přebíjí
+        --u: ~"calc(100cqw / 320)";
     }
 }
 @supports (height: 100svh) {
-    @media (min-width: 600px) {
-        .gchlavicka_platno {
-            --vyska-okna: 100svh;
-        }
+    .gchlavicka_platno {
+        --vyska-okna: 100svh;
     }
 }
 @supports not (width: 1cqw) { // starší Safari: vw je o posuvník širší, ale zarovnání drží dál
@@ -102,6 +104,11 @@
     @media @mobil {
         .gchlavicka_platno {
             --u: ~"min(100vw / 320, (var(--vyska-okna) - var(--menu)) / 469)";
+        }
+    }
+    @media @telefon {
+        .gchlavicka_platno {
+            --u: ~"calc(100vw / 320)";
         }
     }
 }
@@ -132,50 +139,52 @@
 .gchlavicka_ozdoba {
     background: no-repeat 0 0 ~'/' 100% 100%;
 }
-.ozdoba(@soubor, @w, @h) {
-    background-image: url('../blackarrow/gchlavicka/ozdoby/@{soubor}.avif');
+// adresa obrázku se předává celá, ne jen název souboru: ObrazkySablonyExistujiTest hledá v LESS
+// napsané adresy a složenou z proměnné by nenašel
+.ozdoba(@obrazek, @w, @h) {
+    background-image: @obrazek;
     width: ~"calc(@{w} * var(--u))";
     height: ~"calc(@{h} * var(--u))";
 }
 // desktopové ozdoby se na mobilu nestahují (display: none u pozadí nestahuje obrázek) a naopak
 .gchlavicka_ozdoba-krizky {
-    .ozdoba(krizky, 57, 94);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/krizky.avif'), 57, 94);
     left: ~"calc(88 * var(--u))"; // drží se levého kraje
     top: ~"calc(30 * var(--u) + 0.5 * var(--navic))";
     @media @ctverec { left: ~"calc(30 * var(--u))"; top: ~"calc(8 * var(--u) + 0.5 * var(--navic))"; }
 }
 .gchlavicka_ozdoba-skvrnaOranzova {
-    .ozdoba(skvrna-oranzova, 236, 165);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/skvrna-oranzova.avif'), 236, 165);
     .d(563, -55);
     @media @ctverec { .c(400, -55); }
 }
 .gchlavicka_ozdoba-trojuhelnik {
-    .ozdoba(trojuhelnik, 54, 40);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/trojuhelnik.avif'), 54, 40);
     .d(830, 112, 0.5);
     @media @ctverec { .c(670, 112, 0.5); }
 }
 .gchlavicka_ozdoba-tahCerveny { // tah pod GA
-    .ozdoba(tah-cerveny, 296, 103);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/tah-cerveny.avif'), 296, 103);
     .d(259, 193, 1);
     @media @ctverec { .c(62, 193, 1); }
 }
 .gchlavicka_ozdoba-carky {
-    .ozdoba(carky, 96, 51);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/carky.avif'), 96, 51);
     .d(168, 262, 1.5);
     @media @ctverec { .c(400, 420, 2); }
 }
 .gchlavicka_ozdoba-skvrnaBila { // za E
-    .ozdoba(skvrna-bila, 217, 206);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/skvrna-bila.avif'), 217, 206);
     .d(822, 367, 2);
     @media @ctverec { .c(527, 278.7, 2); }
 }
 .gchlavicka_ozdoba-spirala { // vykukuje zpoza videa
-    .ozdoba(spirala, 120, 87);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/spirala.avif'), 120, 87);
     .d(1745, 190, 1);
     @media @ctverec { .c(1135, 25, 1); }
 }
 .gchlavicka_ozdoba-trojuhelniky { // za místem konání, přesahují pravý kraj panelu
-    .ozdoba(trojuhelniky, 230, 144);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/trojuhelniky.avif'), 230, 144);
     right: 0;
     top: ~"calc(495 * var(--u) + var(--navic))";
     @media @ctverec { // od středu jako město, ať s ním mají překryv 76 jako na desktopu i při plátně užším než okno
@@ -184,12 +193,12 @@
     }
 }
 .gchlavicka_ozdoba-tahOranzovy { // tah pod CON
-    .ozdoba(tah-oranzovy, 317, 56);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/tah-oranzovy.avif'), 317, 56);
     .d(1275, 669, 2);
     @media @ctverec { .c(940, 580.5, 2); }
 }
 .gchlavicka_ozdoba-sipka {
-    .ozdoba(sipka, 38, 45);
+    .ozdoba(url('../blackarrow/gchlavicka/ozdoby/sipka.avif'), 38, 45);
     .d(807, 745, 2.5);
     @media @ctverec { .c(620, 656, 2.5); }
 }
@@ -204,19 +213,19 @@
     }
     .gchlavicka_ozdoba-mobilSkvrnaOranzova {
         display: block;
-        .ozdoba(mobil-skvrna-oranzova, 114, 143);
+        .ozdoba(url('../blackarrow/gchlavicka/ozdoby/mobil-skvrna-oranzova.avif'), 114, 143);
         left: 0;
         top: ~"calc(80 * var(--u))";
     }
     .gchlavicka_ozdoba-mobilTrojuhelniky {
         display: block;
-        .ozdoba(mobil-trojuhelniky, 52, 92);
+        .ozdoba(url('../blackarrow/gchlavicka/ozdoby/mobil-trojuhelniky.avif'), 52, 92);
         right: 0;
         top: ~"calc(100 * var(--u))";
     }
     .gchlavicka_ozdoba-mobilSkvrnaBila {
         display: block;
-        .ozdoba(mobil-skvrna-bila, 63.5, 133);
+        .ozdoba(url('../blackarrow/gchlavicka/ozdoby/mobil-skvrna-bila.avif'), 63.5, 133);
         right: 0;
         top: ~"calc(264 * var(--u))";
     }
