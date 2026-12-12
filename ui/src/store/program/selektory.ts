@@ -1,27 +1,36 @@
 import { useProgramStore } from ".";
 import { Pohlavi, ApiUživatel } from "../../api/přihlášenýUživatel";
 import { ProgramTabulkaVýběr, ProgramURLStav } from "./logic/url";
-import { FiltrAktivit, filtrujAktivity, MapováníTagů, vytvořMapováníTagů } from "./logic/aktivity";
+import { FiltrAktivit, filtrujAktivity, MapováníTagů, spočítejAktivityProŠtítky, vytvořMapováníTagů } from "./logic/aktivity";
 import { PRÁZDNÉ_POLE, distinct } from "../../utils";
 import { useMemo } from "preact/hooks";
+import { useShallow } from "zustand/react/shallow";
 import { GAMECON_KONSTANTY } from "../../env";
 import { Aktivita } from "./slices/programDataSlice";
 import { NastaveniTymuData } from "./slices/všeobecnéSlice";
 
 const useFiltrAktivitNeboZeStavu = (aktivitaFiltr?: FiltrAktivit): FiltrAktivit => {
-  const urlStav = useProgramStore((s) => s.urlStav);
+  // Jen pole, podle kterých se filtruje: otevření náhledu aktivity (aktivitaNáhledId) ani jiná změna URL stavu
+  // nesmí vrátit nový filtr, jinak by se program znovu filtroval a počítal při každém kliknutí. useShallow vrací
+  // pořád tentýž objekt, dokud se žádné pole nezmění.
+  const filtrZeStavu = useProgramStore(useShallow((s): FiltrAktivit => ({
+    ročník: s.urlStav.ročník,
+    výběr: s.urlStav.výběr,
+    filtrPřihlašovatelné: s.urlStav.filtrPřihlašovatelné,
+    filtrVolné: s.urlStav.filtrVolné,
+    filtrLinie: s.urlStav.filtrLinie,
+    filtrTagy: s.urlStav.filtrTagy,
+    filtrStavAktivit: s.urlStav.filtrStavAktivit,
+    filtrText: s.urlStav.filtrText,
+    // URL stav používá klíč `zobrazInterni` (přepínač „Interní"), ale filtr
+    // (filtrujAktivity) čte `filtrInterni`. Bez tohoto přemostění by
+    // `filtrInterni` bylo vždy undefined → interní (nepublikované technické/
+    // brigádnické) aktivity by se skrývaly pro všechny a tlačítko „Interní"
+    // by nedělalo nic.
+    filtrInterni: s.urlStav.zobrazInterni,
+  })));
 
-  if (aktivitaFiltr) return aktivitaFiltr;
-
-  // URL stav používá klíč `zobrazInterni` (přepínač „Interní"), ale filtr
-  // (filtrujAktivity) čte `filtrInterni`. Bez tohoto přemostění by
-  // `filtrInterni` bylo vždy undefined → interní (nepublikované technické/
-  // brigádnické) aktivity by se skrývaly pro všechny a tlačítko „Interní"
-  // by nedělalo nic.
-  return {
-    ...(urlStav as FiltrAktivit),
-    filtrInterni: urlStav.zobrazInterni,
-  };
+  return aktivitaFiltr ?? filtrZeStavu;
 };
 
 const useMapováníTagů = () => {
@@ -34,17 +43,20 @@ const useMapováníTagů = () => {
 };
 
 /**
- * Všechny dotažené aktivity
+ * Všechny dotažené aktivity. Pole je pořád totéž, dokud se data aktivit nezmění (immer mění referenci jen změněných
+ * částí stavu), takže na něm může stavět useMemo.
  */
-export const useAktivity = (ročník?: number) => {
-  return useProgramStore((s) => {
-    if (ročník)
-      return Object.values(s.data.podleRočníku[ročník].aktivityPodleId ?? {});
-    else
+export const useAktivity = (ročník?: number): Aktivita[] => {
+  const podleRočníku = useProgramStore((s) => s.data.podleRočníku);
+
+  return useMemo(
+    () => ročník
+      ? Object.values(podleRočníku[ročník]?.aktivityPodleId ?? {})
       // todo: tahle část se opakuje na více místech
-      return Object.values(s.data.podleRočníku).flatMap(x=>Object.values(x.aktivityPodleId));
-  });
-}
+      : Object.values(podleRočníku).flatMap(x => Object.values(x.aktivityPodleId)),
+    [podleRočníku, ročník],
+  );
+};
 
 /**
  * Aplikuje filtr na aktivity, pokud není předaný
@@ -56,9 +68,10 @@ export const useAktivityFiltrované = (aktivitaFiltr?: FiltrAktivit): Aktivita[]
   const aktivity = useAktivity(aktivitaFiltr?.ročník);
   const pohlavi = useÚčastníkPohlaví();
 
-  const aktivityFiltrované = filtrujAktivity(aktivity, filtr, mapaTagů, pohlavi);
-
-  return aktivityFiltrované;
+  return useMemo(
+    () => filtrujAktivity(aktivity, filtr, mapaTagů, pohlavi),
+    [aktivity, filtr, mapaTagů, pohlavi],
+  );
 };
 
 /**
@@ -123,23 +136,25 @@ export const useTagyVybranéPodleKategorie = () => {
   return vybranéTagyPodleKategorie;
 };
 
-export const useTagyPočetAktivit = () => {
+/**
+ * Kolik aktivit by zbylo po přidání štítku do filtru, podle id štítku.
+ */
+export const useTagyPočetAktivit = (): Map<number, number> => {
   const tagy = useTagy();
   const aktivity = useAktivity();
   const mapaTagů = useMapováníTagů();
   const filtr = useFiltrAktivitNeboZeStavu();
   const pohlavi = useÚčastníkPohlaví();
 
-  const tagSPočtemAktivit = tagy.map(tag => ({
-    tagId: tag.id,
-    počet: filtrujAktivity(aktivity, {
-      ...filtr,
-      filtrTagy: (filtr.filtrTagy ?? []).concat([tag.id]),
-    }, mapaTagů, pohlavi).length,
-  }));
-
-  return tagSPočtemAktivit;
+  return useMemo(
+    () => spočítejAktivityProŠtítky(aktivity, filtr, tagy, mapaTagů, pohlavi),
+    [tagy, aktivity, mapaTagů, filtr, pohlavi],
+  );
 };
+
+/** URL stav bez otevřeného náhledu: odkazy karet v programu se nemusí překreslit, když se otevře náhled */
+export const useUrlStavBezNáhledu = (): ProgramURLStav =>
+  useProgramStore(useShallow((s) => ({ ...s.urlStav, aktivitaNáhledId: undefined })));
 
 export const useUrlStav = (): ProgramURLStav => useProgramStore(s => s.urlStav);
 export const useUrlVýběr = (): ProgramTabulkaVýběr => useProgramStore((s) => s.urlStav.výběr);

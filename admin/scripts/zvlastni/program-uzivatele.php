@@ -61,7 +61,7 @@ if (!$uPracovni) {
 </head>
 <body>
 
-<div style="
+<div id="programUzivatelePanel" style="
     text-align: left;
     font-size: 16px;
     position: -webkit-sticky;
@@ -87,6 +87,15 @@ if (!$uPracovni) {
     <a href="program-uzivatele" class="program-odkaz">Program</a> |
     <a href="program-osobni/muj" class="program-odkaz">Program účastníka</a>
 </div>
+<script>
+    // Lepkavá lišta s hodinami v programu (ProgramOrientace) se přilepí pod tento panel, ne pod něj.
+    (() => {
+        const panel = document.getElementById('programUzivatelePanel')
+        const nastav = () => document.documentElement.style.setProperty('--program-lepka-top', panel.offsetHeight + 'px')
+        nastav()
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(nastav).observe(panel)
+    })()
+</script>
 
 <?php Program::vypisPreact(true, $programPageName); ?>
 

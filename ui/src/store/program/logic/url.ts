@@ -44,7 +44,7 @@ const pražskýDenKlíč = (datum: Date): string =>
  * okamžik patří ještě do předchozího programového dne) určuje denAktivity –
  * sdílíme ji, aby se výchozí den nerozcházel se skutečným seskupením/filtrováním.
  */
-const programovýDenProČas = (čas: number): Date | undefined => {
+export const programovýDenProČas = (čas: number): Date | undefined => {
   const klíč = pražskýDenKlíč(denAktivity(new Date(čas)));
   const den = GAMECON_KONSTANTY.PROGRAM_DNY.find(
     (denMs) => pražskýDenKlíč(new Date(denMs)) === klíč,

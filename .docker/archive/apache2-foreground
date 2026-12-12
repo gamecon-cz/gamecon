@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+# Apache's variables (run user, pid and lock paths), as apache2ctl reads them
+. /etc/apache2/envvars
+
+mkdir -p "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" "$APACHE_LOG_DIR"
+# A container started again after a stop finds the pid file of its previous run
+rm -f "$APACHE_PID_FILE"
+
+exec apache2 -DFOREGROUND "$@"
