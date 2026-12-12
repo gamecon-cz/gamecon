@@ -5,8 +5,12 @@ import { ProgramPosuv } from "./ProgramPosuv";
 import { ProgramOrientace } from "./ProgramOrientace";
 import { PROGRAM_ČASY } from "./aktuálníČas";
 import {
+  PROGRAM_SLOUPCŮ,
   připravTabulkuAktivit,
+  rozložŘádekDoSloupců,
   SeskupováníAktivit,
+  SLOUPCŮ_ZA_HODINU,
+  stylŠířkyBuňky,
   PředpřivenáTabulkaAktivit,
   PředpřivenáTabulkaAktivitHierarchie,
 } from "./seskupování";
@@ -24,7 +28,6 @@ import { useEffect } from "react";
 import { nastavZvětšeno } from "../../../../store/program/slices/všeobecnéSlice";
 import { PřekrývacíNačítač } from "../Načítač";
 import { exitFullscreen, requestFullscreen } from "../../../../utils/dom";
-import { pražskéHodiny } from "../../../../utils/czech-time";
 
 type ProgramTabulkaProps = {};
 
@@ -116,14 +119,14 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
       <tr class="program_casy">
         <th></th>
         {PROGRAM_ČASY.map((čas) => (
-          <th>{čas}:00</th>
+          <th colSpan={SLOUPCŮ_ZA_HODINU}>{čas}:00</th>
         ))}
       </tr>
     );
 
     const tabulkaŽádnéAktivity = (
       <tr>
-        <td colSpan={PROGRAM_ČASY.length + 1}>Žádné aktivity tento den</td>
+        <td colSpan={PROGRAM_SLOUPCŮ + 1}>Žádné aktivity tento den</td>
       </tr>
     );
 
@@ -157,7 +160,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
             return (
               <tr {...atributyŘádku()}>
                 {nadpisSkupiny}
-                <td></td>
+                <td colSpan={PROGRAM_SLOUPCŮ} style={stylŠířkyBuňky(PROGRAM_SLOUPCŮ)}></td>
               </tr>
             );
           }
@@ -165,39 +168,26 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
           return range(řádků).map((řádek) => {
             const klíčSkupiny = řádek === 0 ? nadpisSkupiny : <></>;
 
-            let posledníAktivitaDo = GAMECON_KONSTANTY.PROGRAM_ZACATEK;
+            const { buňky, zbývá } = rozložŘádekDoSloupců(
+              skupina.filter((x) => x.řádek === řádek).map((x) => x.aktivita),
+              PROGRAM_SLOUPCŮ
+            );
             return (
               <tr key={`${klíč}-${řádek}`} {...atributyŘádku()}>
                 {klíčSkupiny}
-                {skupina
-                  .filter((x) => x.řádek === řádek)
-                  .map((x) => x.aktivita)
-                  .sort((a1, a2) => a1.cas.od - a2.cas.od)
-                  .map((aktivita) => {
-                    const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
-                    const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
-
-                    const časOdsazení = (hodinOd - posledníAktivitaDo + 24) % 24;
-                    const odsazení = časOdsazení > 0
-                        ? <td colSpan={časOdsazení}></td>
-                        : <></>;
-                    posledníAktivitaDo = hodinDo;
-
-                    return (
-                      <>
-                        {odsazení}
-                        <ProgramTabulkaBuňka
-                          aktivitaId={aktivita.id}
-                          zobrazLinii={zobrazitLinii}
-                          kompaktní={kompaktní}
-                          lokaceNazev={jeMístnost ? klíč : undefined}
-                        />
-                      </>
-                    );
-                  })}
-                {
-                  <td colSpan={(GAMECON_KONSTANTY.PROGRAM_KONEC - posledníAktivitaDo + 24) % 24}></td>
-                }
+                {buňky.map(({ aktivita, odsazení, šířka }) => (
+                  <>
+                    {odsazení > 0 ? <td colSpan={odsazení} style={stylŠířkyBuňky(odsazení)}></td> : <></>}
+                    <ProgramTabulkaBuňka
+                      aktivitaId={aktivita.id}
+                      početSloupců={šířka}
+                      zobrazLinii={zobrazitLinii}
+                      kompaktní={kompaktní}
+                      lokaceNazev={jeMístnost ? klíč : undefined}
+                    />
+                  </>
+                ))}
+                {zbývá > 0 ? <td colSpan={zbývá} style={stylŠířkyBuňky(zbývá)}></td> : <></>}
               </tr>
             );
           });
@@ -209,7 +199,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
             .filter(([denKlíč]) => zobrazitDenVHierarchii(denKlíč))
             .flatMap(([denKlíč, tabulkaProDen]) => [
               <tr key={`nadpis-${denKlíč}`}>
-                <td colSpan={PROGRAM_ČASY.length + 1}>
+                <td colSpan={PROGRAM_SLOUPCŮ + 1}>
                   <div class="program_den_nadpis">{denKlíč}</div>
                 </td>
               </tr>,
@@ -234,6 +224,16 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
       </>
     );
   }, [aktivityFiltrované, seskupPodle, doplnitPrázdnéMístnosti, urlStavVýběr, vybranýDenKlíč, kompaktní]);
+
+  // pevná šířka čtvrthodin, viz program-trida.css
+  const sloupceTabulky = useMemo(() => (
+    <colgroup>
+      <col />
+      {range(PROGRAM_SLOUPCŮ).map(() => (
+        <col class="program_ctvrthodina" style={stylŠířkyBuňky(1)} />
+      ))}
+    </colgroup>
+  ), []);
 
   const obalRef = useRef<HTMLDivElement>(null);
   const tabulkaRef = useRef<HTMLTableElement>(null);
@@ -306,6 +306,7 @@ export const ProgramTabulka: FunctionComponent<ProgramTabulkaProps> = (
           <div class="programPosuv_obal" ref={obalRef}>
             <div class="program_vrstva program_vrstva-pod" ref={vrstvaPodRef} />
             <table class="program" ref={tabulkaRef}>
+              {sloupceTabulky}
               <tbody key={klíčVýběru}>{tabulka}</tbody>
             </table>
             <div class="program_vrstva program_vrstva-nad" ref={vrstvaNadRef} />
