@@ -2,7 +2,7 @@ import { ApiTag, AktivitaStav, jeNeúčast } from "../../../api/program";
 import { Pohlavi } from "../../../api/přihlášenýUživatel";
 import { GAMECON_KONSTANTY } from "../../../env";
 import { jePlnoZObsazenost, volnoTypZObsazenost } from "../../../utils";
-import { pražskéHodiny, pražskýDenVTýdnu, pražskýRok } from "../../../utils/czech-time";
+import { pražskéHodiny, pražskýDenVTýdnu } from "../../../utils/czech-time";
 // Pozor musí být defaultní import!
 import FlexSearch from "flexsearch";
 import { Aktivita } from "../slices/programDataSlice";
@@ -157,7 +157,7 @@ export const filtrujAktivity = (
   aktivity: Aktivita[], filtr: FiltrAktivit, mapováníTagů: MapováníTagů, pohlavi?: Pohlavi,
 ) => {
   const {
-    filtrLinie, filtrPřihlašovatelné, filtrVolné, filtrTagy: filtrTagyId, ročník, výběr, filtrStavAktivit, filtrText,
+    filtrLinie, filtrPřihlašovatelné, filtrVolné, filtrTagy: filtrTagyId, výběr, filtrStavAktivit, filtrText,
     filtrInterni,
   } = filtr;
 
@@ -180,10 +180,9 @@ export const filtrujAktivity = (
 
   let aktivityFiltrované = aktivity;
 
-  if (ročník)
-    aktivityFiltrované = aktivityFiltrované.filter(
-      (aktivita) => pražskýRok(new Date(aktivita.cas.od)) === ročník
-    );
+  // Ročník se tu nefiltruje: aktivity ročníku vybírá už volající (useAktivity(ročník), soubor programu
+  // je po ročnících). Podle kalendářního roku začátku to nejde, aktivita ročníku může mít datum z jiného
+  // roku (ročník už je překlopený, ale termín GameConu v nastavení ještě ne) a z programu by zmizela.
 
   if (výběr?.typ === "můj") {
     aktivityFiltrované = aktivityFiltrované
