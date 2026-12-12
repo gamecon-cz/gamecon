@@ -12,6 +12,12 @@ use Uzivatel;
 
 class Program
 {
+    /**
+     * Aktivity začínají a končí po čtvrthodinách. Tabulka programu má proto na každou hodinu
+     * čtyři sloupce (ui/src/pages/program/components/tabulka/seskupování.ts, SLOUPCŮ_ZA_HODINU),
+     * při změně je potřeba změnit obojí.
+     */
+    public const KROK_CASU_AKTIVITY_MINUT = 15;
 
     public static function vypisPreact($jeAdmin = false, $pageName = "program"): void
     {
@@ -72,7 +78,7 @@ class Program
             'PROGRAM_KONEC'                => PROGRAM_KONEC,
             'CAS_NA_PRIPRAVENI_TYMU_MINUT' => AktivitaTym::CAS_NA_PRIPRAVENI_TYMU_MINUT,
             'URL_PROGRAM_CACHE'            => URL_CACHE . '/program',
-            'programManifest'              => (new ProgramStaticFileGenerator($systemoveNastaveni))->readManifest(),
+            'programManifest'              => self::dejManifestProgramu($systemoveNastaveni),
         ];
 
         if ($jeAdmin) {
@@ -159,16 +165,36 @@ class Program
     }
 
     /**
+     * Manifest statických souborů programu pro stránku. Chybějící manifest si prohlížeč vyžádá
+     * přes API (to ho vygeneruje); neúplný (např. bez štítků po částečné regeneraci na čerstvé
+     * cache) by ale prohlížeč použil a program by neukázal nic, proto se doplní hned tady.
+     */
+    private static function dejManifestProgramu(SystemoveNastaveni $systemoveNastaveni): ?array
+    {
+        $generator = new ProgramStaticFileGenerator($systemoveNastaveni);
+        $rocnik = $systemoveNastaveni->rocnik();
+        $manifest = $generator->readManifest($rocnik);
+        if ($manifest !== null && !$generator->isManifestComplete($rocnik)) {
+            $generator->regenerateAll($rocnik);
+            $manifest = $generator->readManifest($rocnik);
+        }
+
+        return $manifest;
+    }
+
+    /**
      * Den ve kterém se odehrává aktivita (např. po půlnoci je stále v předchozím dni) bráno z času zahájení
      * @param array $a
      */
     public static function denAktivityDleZacatku($a): ?DateTimeCz
     {
-        if (!isset($a['den']) || !isset($a['zacatek'])) {
+        $minuty = self::minutyZCasuFormulare($a['zacatek'] ?? null);
+        // den „?“ posílá editor jako 0
+        if (empty($a['den']) || $minuty === null) {
             return null;
         }
 
-        return $a['zacatek'] >= PROGRAM_ZACATEK
+        return $minuty >= PROGRAM_ZACATEK * 60
             ? new DateTimeCz($a['den'])
             : (new DateTimeCz($a['den']))->plusDen();
     }
@@ -177,15 +203,76 @@ class Program
      * Den ve kterém se odehrává aktivita (např. po půlnoci je stále v předchozím dni) bráno z času ukončení
      * @param array $a
      */
-    public static function denAktivityDleKonce($a)
+    public static function denAktivityDleKonce($a): ?DateTimeCz
     {
-        if (!isset($a['den']) || !isset($a['konec'])) {
+        $minuty = self::minutyZCasuFormulare($a['konec'] ?? null);
+        // den „?“ posílá editor jako 0
+        if (empty($a['den']) || $minuty === null) {
             return null;
         }
 
-        return $a['konec'] > PROGRAM_ZACATEK
+        return $minuty > PROGRAM_ZACATEK * 60
             ? new DateTimeCz($a['den'])
             : (new DateTimeCz($a['den']))->plusDen();
+    }
+
+    /**
+     * Čas z editoru aktivity jako počet minut od půlnoci, null když chybí nebo to čas není.
+     * Editor posílá „14:15“, starší formuláře jen celou hodinu „14“, půlnoc i jako „24“ nebo „24:00“.
+     * Jestli čas leží na čtvrthodině, říká jeNaKrokuCasuAktivity() – mimo ni smí zůstat jen čas,
+     * který aktivita už má (viz Aktivita::editorZpracuj).
+     */
+    public static function minutyZCasuFormulare(mixed $cas): ?int
+    {
+        if ((!is_string($cas) && !is_int($cas))
+            || !preg_match('~^\s*(?<hodiny>\d{1,2})(?::(?<minuty>\d{2}))?\s*$~', (string)$cas, $casti)
+        ) {
+            return null;
+        }
+        $minuty = (int)$casti['hodiny'] * 60 + (int)($casti['minuty'] ?? 0);
+        if ((int)($casti['minuty'] ?? 0) > 59 || $minuty > 24 * 60) {
+            return null;
+        }
+
+        return $minuty;
+    }
+
+    public static function jeNaKrokuCasuAktivity(int $minuty): bool
+    {
+        return $minuty % self::KROK_CASU_AKTIVITY_MINUT === 0;
+    }
+
+    /**
+     * Minuta dne (0–1439): tak editor aktivity předvybere čas a tak se s časem aktivity porovnává čas z formuláře i z importu.
+     * Konec o půlnoci je 0, v nabídce konců mu odpovídá „24:00“.
+     */
+    public static function minutaDne(\DateTimeInterface $cas): int
+    {
+        return (int)$cas->format('G') * 60 + (int)$cas->format('i');
+    }
+
+    /**
+     * Čas pro editor aktivity ve tvaru „14:15“, půlnoc na konci dne jako „24:00“
+     */
+    public static function formatujCasFormulare(int $minutyOdPulnoci): string
+    {
+        return sprintf('%d:%02d', intdiv($minutyOdPulnoci, 60), $minutyOdPulnoci % 60);
+    }
+
+    /**
+     * Vrátí časy (v minutách od půlnoci), kdy můžou začínat aktivity, po krocích KROK_CASU_AKTIVITY_MINUT
+     * @return array<int>
+     */
+    public static function seznamCasuZacatku(): array
+    {
+        $casyZacatku = [];
+        foreach (self::seznamHodinZacatku() as $hodina) {
+            foreach (range(0, 60 - self::KROK_CASU_AKTIVITY_MINUT, self::KROK_CASU_AKTIVITY_MINUT) as $minuta) {
+                $casyZacatku[] = $hodina * 60 + $minuta;
+            }
+        }
+
+        return $casyZacatku;
     }
 
     /**

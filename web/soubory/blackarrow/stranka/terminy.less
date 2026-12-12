@@ -1,0 +1,205 @@
+// Harmonogram ročníku, widget `terminy` (Gamecon\Web\TerminyGameconu), stránka Praktické informace
+
+@terminy-seda: #6b6c75; // i pro proběhlé termíny, světlejší šedá by na pozadí sekce neměla kontrast 4.5:1
+@terminy-linka: #dcdce2;
+
+.terminy {
+  margin: 8px 0 16px;
+}
+
+.terminy_gc {
+  position: relative;
+  margin-bottom: 22px;
+  padding: 22px 26px;
+  border-radius: 14px;
+  color: #fff;
+  background-color: var(--gc-dark);
+  background-image: radial-gradient(circle at 100% 0, rgba(226, 38, 48, .65), transparent 60%);
+  line-height: 1.2;
+}
+
+.terminy_gc-popisek {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+
+.terminy_gc-datum {
+  display: block;
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 800;
+
+  @media (max-width: 599px) {
+    font-size: 26px;
+  }
+}
+
+.terminy_gc-poznamka {
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+.terminy_gc-probehl {
+  background-image: none;
+  background-color: #4a4b55;
+}
+
+.stranka .terminy_seznam { // .stranka kvůli přednosti před .stranka ol ze stranka.less
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // časová osa
+  &::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    background-color: @terminy-linka;
+  }
+}
+
+.stranka .terminy_seznam > li.termin {
+  margin: 0 0 6px;
+  padding: 12px 18px 12px 40px;
+}
+
+.termin {
+  position: relative;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  align-items: center;
+  border-radius: 12px;
+  line-height: 1.3;
+
+  // bod na časové ose
+  &::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid var(--gc-red);
+    background-color: #fff;
+  }
+
+  @media (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    &::before {
+      top: 22px;
+      margin-top: 0;
+    }
+  }
+}
+
+.termin_kdy {
+  display: block;
+
+  @media (max-width: 599px) {
+    grid-column: ~'1 / -1'; // bez uvozovek by to Less spočítal jako dělení
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+}
+
+.termin_datum {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.termin_den {
+  display: block;
+  font-size: 13px;
+  color: @terminy-seda;
+}
+
+.termin_nazev {
+  display: block;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.termin_poznamka {
+  display: block;
+  font-size: 14px;
+  color: @terminy-seda;
+}
+
+.termin_stav {
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: @terminy-seda;
+  text-align: right;
+}
+
+.termin-budouci {
+  background-color: #fff;
+}
+
+.termin-nejblizsi {
+  background-color: #fff;
+  box-shadow: 0 0 0 2px var(--gc-red), 0 6px 20px rgba(226, 38, 48, .18);
+
+  &::before {
+    background-color: var(--gc-red);
+    box-shadow: 0 0 0 4px rgba(226, 38, 48, .2);
+  }
+
+  .termin_datum {
+    color: var(--gc-red);
+  }
+
+  .termin_stav {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--gc-red);
+  }
+}
+
+.termin_stav-nejblizsi {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.termin-probehl {
+  color: @terminy-seda;
+
+  &::before {
+    border-color: @terminy-linka;
+    background-color: @terminy-linka;
+  }
+
+  .termin_datum,
+  .termin_nazev {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: rgba(16, 17, 26, .35);
+  }
+
+  .termin_den,
+  .termin_poznamka {
+    color: @terminy-seda;
+  }
+}

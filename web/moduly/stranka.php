@@ -1,6 +1,7 @@
 <?php
 
 use Gamecon\Jazyk\AktualniJazyk;
+use Gamecon\Web\NavigaceSekci;
 
 /** @var Stranka|null $stranka */
 
@@ -20,9 +21,21 @@ $this->info()
 $typ = $stranka->typ();
 $jazykStranky = AktualniJazyk::jazyk();
 
+$html = $stranka->html();
+$tridy = 'stranka';
+if ($stranka->isSNavigaciSekci()) {
+    $navigaceSekci = new NavigaceSekci($html, $stranka->url());
+    // bez nadpisů ## není co navigovat, stránka zůstane v obvyklé šířce
+    if ($navigaceSekci->getPolozky() !== []) {
+        $html  = $navigaceSekci->getHtml();
+        $tridy .= ' stranka-se-sekcemi';
+        $this->pridejJsSoubor(__DIR__ . '/../soubory/blackarrow/stranka/navigace-sekci.js');
+    }
+}
+
 ?>
 
-<div class="stranka">
+<div class="<?= $tridy ?>">
     <?php
     if ($typ) { ?>
       <a class="stranka_zpet" href="<?= $typ->url() ?>"><?= htmlspecialchars(t('podstranka.zpet', ['linie' => $typ->getNazevVJazyce()])) ?></a>
@@ -34,5 +47,5 @@ $jazykStranky = AktualniJazyk::jazyk();
       <p class="stranka_jenCesky" lang="<?= $jazykStranky->value ?>"><em><?= htmlspecialchars(t('stranka.jen_cesky')) ?></em></p>
     <?php
     } ?>
-    <?= $stranka->html() ?>
+    <?= $html ?>
 </div>

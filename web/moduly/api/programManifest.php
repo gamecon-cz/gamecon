@@ -25,7 +25,8 @@ if ($rok < 2009 || $rok > $systemoveNastaveni->rocnik()) {
 
 $programStaticFileGenerator = new ProgramStaticFileGenerator($systemoveNastaveni);
 
-if ($programStaticFileGenerator->readManifest($rok) === null) {
+// i neúplný manifest (např. bez štítků) se dogeneruje, jinak by program nic neukázal
+if (! $programStaticFileGenerator->isManifestComplete($rok)) {
     $programStaticFileGenerator->regenerateAll($rok);
 }
 

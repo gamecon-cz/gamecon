@@ -3,6 +3,7 @@
 use Gamecon\Aktivita\TypAktivity;
 use Gamecon\Jazyk\AktualniJazyk;
 use Gamecon\Jazyk\Jazyk;
+use Gamecon\Web\NavigaceSekci;
 
 /**
  * Stránka z CMS. Obsah je česky (`obsah`) a volitelně anglicky (`obsah_en`): anglický web ukáže anglický, když ho stránka
@@ -71,9 +72,24 @@ class Stranka extends DbObject
             }, $html);
             // naříklad %PRVNI_VLNA_KDY|datum:FORMAT_ZACATEK_UDALOSTI%
             $html       = nahradPlaceholderyZaNastaveni($html, $jazykObsahu);
+            $html       = NavigaceSekci::odstranZnacku($html);
             $this->html[$jazykObsahu->value] = $html;
         }
         return $this->html[$jazykObsahu->value];
+    }
+
+    /**
+     * Jestli stránka chce sekce s navigací vedle textu, viz {@see NavigaceSekci}. Rozhoduje obsah v jazyce stránky webu
+     * (výchozí je jazyk požadavku), anglický obsah si o navigaci říká značkou sám.
+     */
+    public function isSNavigaciSekci(?Jazyk $jazykStranky = null): bool
+    {
+        $jazykObsahu = $this->getJazykObsahu($jazykStranky);
+        $obsah       = $this->getObsah($jazykObsahu);
+
+        // levná kontrola před Markdownem; platí, jen co html() opravdu odstraní
+        return str_contains($obsah, NavigaceSekci::ZNACKA)
+            && NavigaceSekci::isZnackaVHtml(markdown($obsah, $jazykObsahu));
     }
 
     /**

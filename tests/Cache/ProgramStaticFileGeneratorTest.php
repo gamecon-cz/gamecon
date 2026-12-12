@@ -284,6 +284,59 @@ class ProgramStaticFileGeneratorTest extends AbstractTestDb
     }
 
     /**
+     * Na čerstvé cache worker po úpravě aktivity generuje jen typy s dirty flagem. Manifest
+     * přesto musí mít všechny typy, jinak program na webu žádá soubor „undefined“ a neukáže nic.
+     *
+     * @test
+     */
+    public function manifestPoCastecneRegeneraciNaCersteCacheMaVsechnyTypy(): void
+    {
+        $this->insertAktivita([
+            Sql::NAZEV_AKCE => 'Aktivita na čerstvé cache',
+        ]);
+        $generator = $this->createGenerator();
+        self::assertFalse($generator->isManifestComplete(self::ROK));
+
+        // jako worker po uložení aktivity: jen aktivity, popisy a obsazenosti
+        $generator->updateManifest(self::ROK, [
+            ProgramStaticFileType::AKTIVITY->value    => $generator->generateActivities(self::ROK),
+            ProgramStaticFileType::POPISY->value      => $generator->generatePopisy(self::ROK),
+            ProgramStaticFileType::OBSAZENOSTI->value => $generator->generateObsazenosti(self::ROK),
+        ]);
+
+        $manifest = $generator->readManifest(self::ROK);
+        self::assertNotNull($manifest);
+        foreach (ProgramStaticFileType::cases() as $type) {
+            self::assertArrayHasKey($type->value, $manifest);
+            self::assertFileExists($this->publicCacheDir . '/program/' . $manifest[$type->value]);
+        }
+        self::assertTrue($generator->isManifestComplete(self::ROK));
+    }
+
+    /**
+     * Neúplný manifest z dřívějška (bez štítků) regenerateAll() doplní, i když manifest existuje.
+     *
+     * @test
+     */
+    public function regenerateAllDoplniNeuplnyManifest(): void
+    {
+        $generator = $this->createGenerator();
+        $generator->regenerateAll(self::ROK);
+        $manifestPath = $generator->getManifestPath(self::ROK);
+        $manifest = json_decode(file_get_contents($manifestPath), true);
+        unset($manifest[ProgramStaticFileType::TAGY->value]);
+        file_put_contents($manifestPath, json_encode($manifest));
+        foreach (glob($this->publicCacheDir . '/program/tagy-*.json') as $soubor) {
+            unlink($soubor);
+        }
+        self::assertFalse($generator->isManifestComplete(self::ROK));
+
+        $generator->regenerateAll(self::ROK);
+
+        self::assertTrue($generator->isManifestComplete(self::ROK));
+    }
+
+    /**
      * @test
      */
     public function dirtyFlagsAreCreatedAndDeleted(): void

@@ -66,7 +66,8 @@ export const useAktivityFiltrované = (aktivitaFiltr?: FiltrAktivit): Aktivita[]
   const filtr = useFiltrAktivitNeboZeStavu(aktivitaFiltr);
   const mapaTagů = useMapováníTagů();
 
-  const aktivity = useAktivity(aktivitaFiltr?.ročník);
+  // aktivity jen z ročníku filtru; filtrujAktivity už ročník neřeší
+  const aktivity = useAktivity(filtr.ročník);
   const pohlavi = useÚčastníkPohlaví();
 
   return useMemo(
@@ -146,9 +147,9 @@ export const useTagyVybranéPodleKategorie = () => {
  */
 export const useTagyPočetAktivit = (): Map<number, number> => {
   const tagy = useTagy();
-  const aktivity = useAktivity();
   const mapaTagů = useMapováníTagů();
   const filtr = useFiltrAktivitNeboZeStavu();
+  const aktivity = useAktivity(filtr.ročník);
   const pohlavi = useÚčastníkPohlaví();
 
   return useMemo(

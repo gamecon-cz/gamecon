@@ -361,14 +361,33 @@ SQL
         return $dalsiKola;
     }
 
-    /** Délka aktivity v hodinách (float) */
+    /**
+     * Délka aktivity v hodinách, u aktivit po čtvrthodinách i necelá (1.25).
+     * Bonus za vedení i přepočet na standardní aktivitu ji berou jako horní mez pásma,
+     * takže necelá hodina padne do vyššího pásma (1:15 jako dvouhodinová).
+     */
     public function delka(): float
     {
         if (($zacatek = $this->zacatek()) && ($konec = $this->konec())) {
-            return (($konec->getTimestamp() - $zacatek->getTimestamp()) / 3600 + 24) % 24;
+            return fmod(($konec->getTimestamp() - $zacatek->getTimestamp()) / 3600 + 24, 24);
         }
 
         return 0.0;
+    }
+
+    /** Délka aktivity pro zobrazení - tvar 2 h, 1 h 15 min nebo 45 min */
+    public function delkaTextem(): string
+    {
+        $minut = (int)round($this->delka() * 60);
+        $casti = [];
+        if (intdiv($minut, 60) > 0 || $minut === 0) {
+            $casti[] = intdiv($minut, 60) . "\u{2009}h";
+        }
+        if ($minut % 60 > 0) {
+            $casti[] = ($minut % 60) . "\u{2009}min";
+        }
+
+        return implode(' ', $casti);
     }
 
     public function rok(): int
@@ -377,12 +396,13 @@ SQL
     }
 
     /**
-     * @return string datum ve stylu Pátek 14-18 (skutečný čas)
+     * @return string datum ve stylu Pátek 14-18 nebo Pátek 14:15-18 (skutečný čas)
      */
     public function denCasSkutecny(): string
     {
         if ($this->denSkutecny() && $this->konec()) {
-            return $this->denSkutecny()->format('l G') . '–' . $this->konec()->format('G');
+            return $this->denSkutecny()->format('l') . ' ' . $this->denSkutecny()->formatHodinaPripadneSMinutami()
+                . '–' . $this->konec()->formatHodinaPripadneSMinutami();
         }
 
         return '';
@@ -499,10 +519,15 @@ SQL
             ? self::zId((int)$a[Sql::ID_AKCE])
             : null;
         // kontrola dostupnosti organizátorů v daný čas
-        if ($casy = self::dejCasyZFormulare($a)) {
+        if ($casy = self::dejCasyZFormulare($a, $puvodniAktivita)) {
             [$zacatek, $konec] = $casy;
             if ($zacatek >= $konec) {
                 $chyby[] = 'Konec aktivity musí být po jejím začátku.';
+            }
+            if (!self::jeCasZFormulareNaKrokuNeboPuvodni($a[Sql::ZACATEK], $puvodniAktivita?->zacatek())
+                || !self::jeCasZFormulareNaKrokuNeboPuvodni($a[Sql::KONEC], $puvodniAktivita?->konec())
+            ) {
+                $chyby[] = 'Začátek i konec aktivity musí být po čtvrthodinách.';
             }
             foreach ($a['organizatori'] ?? [] as $orgId) {
                 $org = Uzivatel::zId($orgId);
@@ -608,6 +633,7 @@ SQL
         $xtpl->assign('potvrditZmenuUdajuSPrihlasenymiKlic', self::POTVRDIT_ZMENU_UDAJU_S_PRIHLASENYMI_KLIC);
         $xtpl->assign('limitPopisKratky', self::LIMIT_POPIS_KRATKY);
         $xtpl->assign('typBrigadnicka', TypAktivity::BRIGADNICKA);
+        $xtpl->assign('zacatekProgramuMinut', PROGRAM_ZACATEK * 60);
         $xtpl->assign('sledovanaPoleConfig', json_encode(ZmenyAktivitySPrihlasenymi::SLEDOVANA_POLE, JSON_UNESCAPED_UNICODE));
         $xtpl->assign('poleNaRodinuConfig', json_encode(ZmenyAktivitySPrihlasenymi::POLE_PROPAGOVANA_NA_RODINU, JSON_UNESCAPED_UNICODE));
 
@@ -729,10 +755,10 @@ SQL
                 ? $aktivita->zacatek()->format('l')
                 : '',
             $aktivita->zacatek()
-                ? $aktivita->zacatek()->format('G')
+                ? $aktivita->zacatek()->formatHodinaPripadneSMinutami()
                 : '',
             $aktivita->konec()
-                ? $aktivita->konec()->format('G')
+                ? $aktivita->konec()->formatHodinaPripadneSMinutami()
                 : '',
         );
     }
@@ -789,8 +815,8 @@ SQL
                 $xtpl->assign([
                     'kolo_cislo'        => $koloInfo['turnaj_kolo'],
                     'kolo_den'          => $zacatek ? $zacatek->format('l') : '?',
-                    'kolo_cas_od'       => $zacatek ? $zacatek->format('G') : '?',
-                    'kolo_cas_do'       => $konec ? $konec->format('G') : '?',
+                    'kolo_cas_od'       => $zacatek ? $zacatek->formatHodinaPripadneSMinutami() : '?',
+                    'kolo_cas_do'       => $konec ? $konec->formatHodinaPripadneSMinutami() : '?',
                     'kolo_id_akce_html'  => (int)$koloInfo['id_akce'] === $aktivita?->id()
                         ? '<strong>' . $koloInfo['id_akce'] . '</strong>'
                         : '<a href="' . Urls::urlAdminDetailAktivity((int)$koloInfo['id_akce']) . '">' . $koloInfo['id_akce'] . '</a>',
@@ -835,41 +861,66 @@ SQL
         ?Aktivita $aktivita,
         XTemplate $xtpl,
     ) {
+        $krok = Program::KROK_CASU_AKTIVITY_MINUT;
         $aZacatek = $aktivita && $aktivita->zacatek()
-            ? (int)$aktivita->zacatek()->format('G')
+            ? Program::minutaDne($aktivita->zacatek())
             : null;
         $aKonec = $aktivita && $aktivita->konec()
-            ? (int)$aktivita->konec()->sub(new \DateInterval('PT1H'))->format('G')
-            : null; // kontrola přehoupnutí přes půlnoc
-        $hodinyZacatku = Program::seznamHodinZacatku();
+            ? Program::minutaDne($aktivita->konec())
+            : null;
+        $casyZacatku = Program::seznamCasuZacatku();
+        $casyKonce = array_map(static fn(int $casZacatku): int => $casZacatku + $krok, $casyZacatku);
 
-        array_unshift($hodinyZacatku, null);
-        foreach ($hodinyZacatku as $hodinaZacatku) {
-            $xtpl->assign('selected', $aZacatek === $hodinaZacatku
+        foreach ([null, ...self::dejCasySCasemAktivity($casyZacatku, $aZacatek)] as $casZacatku) {
+            $xtpl->assign('selected', $aZacatek === $casZacatku
                 ? 'selected'
                 : '');
-            if ($hodinaZacatku === 0) {
-                $xtpl->assign(Sql::ZACATEK, "24");
-                $xtpl->assign('zacatekSlovy', '24:00');
-            } else {
-                $xtpl->assign(Sql::ZACATEK, $hodinaZacatku);
-                $xtpl->assign('zacatekSlovy', $hodinaZacatku !== null
-                    ? ($hodinaZacatku . ':00')
-                    : '?');
-            }
+            $xtpl->assign(Sql::ZACATEK, $casZacatku !== null
+                ? Program::formatujCasFormulare($casZacatku)
+                : '');
+            $xtpl->assign('zacatekSlovy', $casZacatku !== null
+                ? Program::formatujCasFormulare($casZacatku)
+                : '?');
             $xtpl->parse('upravy.tabulka.zacatek');
+        }
 
-            $xtpl->assign('selected', $aKonec === $hodinaZacatku
+        foreach ([null, ...self::dejCasySCasemAktivity($casyKonce, $aKonec)] as $casKonce) {
+            // konec o půlnoci je v nabídce 24:00, u aktivity minuta 0
+            $xtpl->assign('selected', $casKonce !== null && $aKonec === $casKonce % (24 * 60)
                 ? 'selected'
                 : '');
-            $xtpl->assign(Sql::KONEC, ($hodinaZacatku !== null
-                ? $hodinaZacatku + 1
-                : null));
-            $xtpl->assign('konecSlovy', $hodinaZacatku !== null
-                ? (($hodinaZacatku + 1) . ':00')
+            $xtpl->assign(Sql::KONEC, $casKonce !== null
+                ? Program::formatujCasFormulare($casKonce)
+                : '');
+            $xtpl->assign('konecSlovy', $casKonce !== null
+                ? Program::formatujCasFormulare($casKonce)
                 : '?');
             $xtpl->parse('upravy.tabulka.konec');
         }
+    }
+
+    /**
+     * Nabídka časů doplněná o čas, který aktivita už má a v nabídce chybí (starší čas mimo
+     * čtvrthodiny nebo mimo hodiny programu). Bez něj by editor předvybral jiný čas a uložení
+     * beze změny by aktivitu posunulo, u aktivity s přihlášenými bez varování.
+     *
+     * @param array<int> $casy minuty od půlnoci v pořadí nabídky
+     * @return array<int>
+     */
+    private static function dejCasySCasemAktivity(array $casy, ?int $minutaAktivity): array
+    {
+        $minutyDne = array_map(static fn(int $cas): int => $cas % (24 * 60), $casy);
+        if ($minutaAktivity === null || in_array($minutaAktivity, $minutyDne, true)) {
+            return $casy;
+        }
+        $krok = Program::KROK_CASU_AKTIVITY_MINUT;
+        $predchoziVNabidce = array_search(intdiv($minutaAktivity, $krok) * $krok, $minutyDne, true);
+        if ($predchoziVNabidce === false) {
+            return [...$casy, $minutaAktivity];
+        }
+        array_splice($casy, $predchoziVNabidce + 1, 0, [$minutaAktivity]);
+
+        return $casy;
     }
 
     private static function parseUpravyTabulkaVypraveci(
@@ -1059,18 +1110,60 @@ SQL
     }
 
     /**
+     * Když formulář posílá den i časy, které aktivita už má, vrátí se její uložené časy: u starší
+     * aktivity mimo hodiny programu (např. 7:00–9:00 při začátku programu v 8:00) by pravidla
+     * pro den po půlnoci daly začátek a konec do různých dnů a aktivita by nešla uložit beze změny.
+     *
      * @return array{DateTimeCz, DateTimeCz}|null začátek a konec aktivity z dne a hodin ve formuláři, null, když některý chybí
      */
-    private static function dejCasyZFormulare(array $formular): ?array
+    private static function dejCasyZFormulare(array $formular, ?Aktivita $puvodniAktivita = null): ?array
     {
-        if (empty($formular['den']) || empty($formular[Sql::ZACATEK]) || empty($formular[Sql::KONEC])) {
+        if (empty($formular['den'])) {
+            return null;
+        }
+        $puvodniZacatek = $puvodniAktivita?->zacatek();
+        $puvodniKonec = $puvodniAktivita?->konec();
+        if ($puvodniZacatek !== null
+            && $puvodniKonec !== null
+            && $puvodniAktivita->denProgramu()?->format(DateTimeCz::FORMAT_DATUM_DB) === (string)$formular['den']
+            && self::jeStejnaMinutaDne($formular[Sql::ZACATEK] ?? null, $puvodniZacatek)
+            && self::jeStejnaMinutaDne($formular[Sql::KONEC] ?? null, $puvodniKonec)
+        ) {
+            return [clone $puvodniZacatek, clone $puvodniKonec];
+        }
+        $denZacatku = Program::denAktivityDleZacatku($formular);
+        $denKonce = Program::denAktivityDleKonce($formular);
+        if ($denZacatku === null || $denKonce === null) {
             return null;
         }
 
         return [
-            Program::denAktivityDleZacatku($formular)->add(new \DateInterval('PT' . $formular[Sql::ZACATEK] . 'H')),
-            Program::denAktivityDleKonce($formular)->add(new \DateInterval('PT' . $formular[Sql::KONEC] . 'H')),
+            $denZacatku->add(new \DateInterval('PT' . Program::minutyZCasuFormulare($formular[Sql::ZACATEK]) . 'M')),
+            $denKonce->add(new \DateInterval('PT' . Program::minutyZCasuFormulare($formular[Sql::KONEC]) . 'M')),
         ];
+    }
+
+    /**
+     * Čas mimo čtvrthodiny projde jen tehdy, když ho aktivita už má (starší aktivita uložená beze změny času).
+     */
+    private static function jeCasZFormulareNaKrokuNeboPuvodni(mixed $casZFormulare, ?\DateTimeInterface $puvodniCas): bool
+    {
+        $minuty = Program::minutyZCasuFormulare($casZFormulare);
+        if ($minuty === null) {
+            return false;
+        }
+
+        return Program::jeNaKrokuCasuAktivity($minuty)
+            || self::jeStejnaMinutaDne($casZFormulare, $puvodniCas);
+    }
+
+    private static function jeStejnaMinutaDne(mixed $casZFormulare, ?\DateTimeInterface $puvodniCas): bool
+    {
+        $minuty = Program::minutyZCasuFormulare($casZFormulare);
+
+        return $minuty !== null
+            && $puvodniCas !== null
+            && Program::minutaDne($puvodniCas) === $minuty % (24 * 60);
     }
 
     /**
@@ -1105,7 +1198,7 @@ SQL
             }
         }
         // přepočet času
-        $casy = self::dejCasyZFormulare($a);
+        $casy = self::dejCasyZFormulare($a, $puvodniAktivita);
         if ($casy === null) {
             if (!empty($a['den']) || !empty($a[Sql::ZACATEK]) || !empty($a[Sql::KONEC])) {
                 chyba('Buďto vyplň den se začátkem i koncem, nebo nic. Čas byl zrušen.', false);
@@ -1117,6 +1210,11 @@ SQL
 
             if ($zacatekCas >= $konecCas) {
                 chyba('Konec aktivity musí být po jejím začátku. Čas byl zrušen.', false);
+                unset($a[Sql::ZACATEK], $a[Sql::KONEC]);
+            } elseif (!self::jeCasZFormulareNaKrokuNeboPuvodni($a[Sql::ZACATEK], $puvodniAktivita?->zacatek())
+                || !self::jeCasZFormulareNaKrokuNeboPuvodni($a[Sql::KONEC], $puvodniAktivita?->konec())
+            ) {
+                chyba('Začátek i konec aktivity musí být po čtvrthodinách. Čas se neuložil.', false);
                 unset($a[Sql::ZACATEK], $a[Sql::KONEC]);
             } else {
                 $a[Sql::ZACATEK] = $zacatekCas->formatDb();
@@ -1263,8 +1361,8 @@ SQL
     }
 
     /**
-     * Cena brigádnické aktivity = odměna za hodinu × počet hodin zaokrouhlený na celé,
-     * nebo null, když ji z daných údajů nejde spočítat a platí cena zadaná ručně.
+     * Cena brigádnické aktivity = odměna za hodinu × přesná délka (necelé hodiny poměrně, 1:15 = 1,25 ×)
+     * zaokrouhlená na celé koruny, nebo null, když ji z daných údajů nejde spočítat a platí cena zadaná ručně.
      * @param array $data Pole odpovídající strukturou řádku DB, tedy se začátkem a koncem ve formátu DB
      */
     public static function vypocitejCenuBrigadnickeAktivity(array $data, int $odmenaZaHodinu): ?int
@@ -1276,10 +1374,9 @@ SQL
             return null;
         }
         $trvaniVSekundach = (new \DateTimeImmutable($data[Sql::KONEC]))->getTimestamp() - (new \DateTimeImmutable($data[Sql::ZACATEK]))->getTimestamp();
-        $trvaniVHodinach = (int)round($trvaniVSekundach / 3600);
 
-        return $trvaniVHodinach > 0
-            ? $odmenaZaHodinu * $trvaniVHodinach
+        return $trvaniVSekundach > 0
+            ? (int)round($odmenaZaHodinu * $trvaniVSekundach / 3600)
             : null;
     }
 
@@ -4816,6 +4913,7 @@ SQL,
     }
 
     /**
+     * Různé začátky aktivit v rozmezí, s přesností na minuty (aktivity začínají i po čtvrthodinách)
      * @param DateTimeCz $od
      * @param DateTimeCz $do
      * @param int $flags
@@ -4832,9 +4930,9 @@ SQL,
         /** @var \DateTime[][] $zacatky */
         $zacatky = [];
         foreach ($aktivity as $aktivita) {
-            $zacatekHodin = $aktivita->zacatek()->format('YmdH');
-            if (!array_key_exists($zacatekHodin, $zacatky)) {
-                $zacatky[$zacatekHodin] = $aktivita->zacatek();
+            $zacatekVMinutach = $aktivita->zacatek()->format('YmdHi');
+            if (!array_key_exists($zacatekVMinutach, $zacatky)) {
+                $zacatky[$zacatekVMinutach] = $aktivita->zacatek();
             }
         }
 

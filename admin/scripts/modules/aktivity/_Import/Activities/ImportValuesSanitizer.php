@@ -7,6 +7,7 @@ use Gamecon\Admin\Modules\Aktivity\Export\ExportAktivitSloupce;
 use Gamecon\Aktivita\Aktivita;
 use Gamecon\Aktivita\JazykAktivity;
 use Gamecon\Aktivita\Lokace;
+use Gamecon\Aktivita\Program;
 use Gamecon\Aktivita\StavAktivity;
 use Gamecon\Aktivita\TypAktivity;
 use Gamecon\Cas\DateTimeCz;
@@ -1083,13 +1084,13 @@ HTML;
             $activityValues[ExportAktivitSloupce::DEN],
             $activityValues[ExportAktivitSloupce::ZACATEK],
             'začátek',
-            false,
+            $originalActivity?->zacatek(),
         );
         if ($startDateTime->isError()) {
             return ImportStepResult::successWithErrorLikeWarnings(null, [$startDateTime->getError()]);
         }
-        $startHour = (int)(DateTimeCz::createFromFormat(DateTimeCz::FORMAT_DB, $startDateTime->getSuccess())->format('G'));
-        if (($startHour < PROGRAM_ZACATEK) && $startHour >= PROGRAM_KONEC) {
+        $startMinutes = Program::minutaDne(DateTimeCz::createFromFormat(DateTimeCz::FORMAT_DB, $startDateTime->getSuccess()));
+        if ($startMinutes < PROGRAM_ZACATEK * 60 && $startMinutes >= PROGRAM_KONEC * 60) {
             return ImportStepResult::successWithErrorLikeWarnings(
                 null,
                 [sprintf(
@@ -1133,6 +1134,7 @@ HTML;
             $activityValues[ExportAktivitSloupce::DEN],
             $activityValues[ExportAktivitSloupce::KONEC],
             'konec',
+            $originalActivity?->konec(),
         );
         if ($endDateTime->isError()) {
             return ImportStepResult::successWithErrorLikeWarnings(
@@ -1141,13 +1143,15 @@ HTML;
             );
         }
         if ($endDateTime->isSuccess()) {
-            $endHour = (int)(DateTimeCz::createFromFormat(DateTimeCz::FORMAT_DB, $endDateTime->getSuccess())->format('G'));
-            if (($endHour < PROGRAM_ZACATEK) && $endHour >= PROGRAM_KONEC) {
+            $end = DateTimeCz::createFromFormat(DateTimeCz::FORMAT_DB, $endDateTime->getSuccess());
+            $endMinutes = Program::minutaDne($end);
+            // v PROGRAM_KONEC už se nehraje, ale aktivita v ní ještě skončit může
+            if ($endMinutes < PROGRAM_ZACATEK * 60 && $endMinutes > PROGRAM_KONEC * 60) {
                 return ImportStepResult::successWithErrorLikeWarnings(
                     null,
                     [sprintf(
                          'Aktivita má uvedený konec (%s), který je mimo rozsah denního začátku a konce GameConu (%s, %s)',
-                         $activityValues[ExportAktivitSloupce::ZACATEK],
+                         $activityValues[ExportAktivitSloupce::KONEC],
                          PROGRAM_ZACATEK,
                          PROGRAM_KONEC,
                      )],
@@ -1162,6 +1166,7 @@ HTML;
         string $dayName,
         string $hoursAndMinutes,
         string $timeName,
+        ?\DateTimeInterface $originalTime = null,
     ): ImportStepResult {
         try {
             $date = DateTimeGamecon::denKolemZacatkuGameconu($dayName, $this->currentYear);
@@ -1177,7 +1182,8 @@ HTML;
             );
         }
 
-        if (!preg_match('~^(?<hours>\d+)(\s*:\s*(?<minutes>\d+))?$~', $hoursAndMinutes, $timeMatches)) {
+        // Google Sheets vrací čas zadaný jako 14:15 i se sekundami 14:15:00
+        if (!preg_match('~^(?<hours>\d+)(\s*:\s*(?<minutes>\d+)(\s*:\s*(?<seconds>00))?)?$~', $hoursAndMinutes, $timeMatches)) {
             return ImportStepResult::error(
                 sprintf(
                     "Nepodařilo se nastavit čas podle dne '%s' a času '%s'. Chybný formát času '%s'. Čas aktivity je vynechán.",
@@ -1204,6 +1210,20 @@ HTML;
                     "Nepodařilo se nastavit čas podle dne '%s' a času '%s'. Čas uvádí více než 59 minut a posunul by hodiny. Čas aktivity je vynechán.",
                     $dayName,
                     $hoursAndMinutes,
+                ),
+            );
+        }
+
+        // čas mimo čtvrthodiny projde jen tehdy, když ho aktivita už má (starší aktivita), stejně jako v editoru
+        if (!Program::jeNaKrokuCasuAktivity($minutes)
+            && ($originalTime === null || Program::minutaDne($originalTime) !== ($hours * 60 + $minutes) % (24 * 60))
+        ) {
+            return ImportStepResult::error(
+                sprintf(
+                    "Nepodařilo se nastavit čas podle dne '%s' a času '%s'. Aktivity začínají a končí po %d minutách. Čas aktivity je vynechán.",
+                    $dayName,
+                    $hoursAndMinutes,
+                    Program::KROK_CASU_AKTIVITY_MINUT,
                 ),
             );
         }

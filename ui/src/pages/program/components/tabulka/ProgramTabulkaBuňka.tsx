@@ -7,12 +7,13 @@ import { Pohlavi } from "../../../../api/přihlášenýUživatel";
 import { generujUrl } from "../../../../store/program/logic/url";
 import { useAktivita, useUrlStavBezNáhledu, useÚčastníkPohlaví } from "../../../../store/program/selektory";
 import { nastavUrlAktivitaNáhledId } from "../../../../store/program/slices/urlSlice";
-import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, názevJazykaAktivity, pražskéHodiny } from "../../../../utils";
+import { jazykAktivity, jePlnoZObsazenost, krátkýŠtítekJazyka, názevJazykaAktivity } from "../../../../utils";
 import { Obsazenost } from "./Obsazenost";
 import { Přihlašovátko } from "./Přihlašovátko";
 import { Aktivita } from "../../../../store/program/slices/programDataSlice";
 import { t } from "../../../../i18n";
 import { názevLinie } from "../../../../i18n/nazvy";
+import { SLOUPCŮ_ZA_HODINU, stylŠířkyBuňky } from "./seskupování";
 
 export const tabulkaBuňkaAktivitaTřídy = (
   aktivita: Aktivita,
@@ -53,6 +54,8 @@ export const tabulkaBuňkaAktivitaTřídy = (
 
 type TProgramTabulkaBuňkaProps = {
   aktivitaId: number;
+  /** Kolik sloupců tabulky (čtvrthodin) aktivita zabírá, viz rozložŘádekDoSloupců */
+  početSloupců: number;
   zobrazLinii?: boolean;
   kompaktní?: boolean;
   /**
@@ -67,7 +70,7 @@ type TProgramTabulkaBuňkaProps = {
 export const ProgramTabulkaBuňka: FunctionComponent<
   TProgramTabulkaBuňkaProps
 > = memo((props) => {
-  const { aktivitaId, zobrazLinii, kompaktní, lokaceNazev } = props;
+  const { aktivitaId, početSloupců, zobrazLinii, kompaktní, lokaceNazev } = props;
 
   const aktivita = useAktivita(aktivitaId);
   const pohlavi = useÚčastníkPohlaví();
@@ -98,18 +101,19 @@ export const ProgramTabulkaBuňka: FunctionComponent<
   const jazyk = jazykAktivity(aktivita);
   const štítekJazyka = krátkýŠtítekJazyka(jazyk);
 
-  // pražské hodiny jako v ProgramTabulka, v zóně s posunem o půl hodiny by šířka buňky neseděla ke sloupcům
-  const hodinOd = pražskéHodiny(new Date(aktivita.cas.od));
-  const hodinDo = pražskéHodiny(new Date(aktivita.cas.do));
-  const rozsah = (hodinDo - hodinOd + 24) % 24;
+  // Do buňky kratší než hodina se název nevejde celý, ukáže se aspoň v bublině.
+  const kratšíNežHodina = početSloupců < SLOUPCŮ_ZA_HODINU;
+  const buňkaTřída = kratšíNežHodina ? "program_kratkaAktivita" : undefined;
+  const odkazTitulek = kratšíNežHodina ? aktivita.nazev : undefined;
 
   return !kompaktní ? (
     <>
-      <td colSpan={rozsah}>
+      <td colSpan={početSloupců} style={stylŠířkyBuňky(početSloupců)} class={buňkaTřída}>
         <div class={tabulkaBuňkaAktivitaTřídy(aktivita, pohlavi)}>
           <a
             href={odkazNáhledu}
             class="programNahled_odkaz"
+            title={odkazTitulek}
             onClick={onAktivitaOdkazKlik}
           >
             {aktivita.nazev}
@@ -141,11 +145,12 @@ export const ProgramTabulkaBuňka: FunctionComponent<
     </>
   ) : (
     <>
-      <td colSpan={rozsah}>
+      <td colSpan={početSloupců} style={stylŠířkyBuňky(početSloupců)} class={buňkaTřída}>
         <div class={"kompaktni " + tabulkaBuňkaAktivitaTřídy(aktivita, pohlavi)} >
           <a
             href={odkazNáhledu}
             class="programNahled_odkaz"
+            title={odkazTitulek}
             onClick={onAktivitaOdkazKlik}
           >
             {aktivita.nazev}
