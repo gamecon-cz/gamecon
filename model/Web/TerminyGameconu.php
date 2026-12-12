@@ -49,6 +49,12 @@ final class TerminyGameconu
         ],
     ];
 
+    /**
+     * Uzávěrka „do dne“ končí v 23:59:59 a termín v 0:00 dalšího dne (výchozí druhá vlna odhlašování je o den
+     * později než uzávěrka merche) je pro čtenáře týž okamžik, půlnoc.
+     */
+    private const TOLERANCE_STEJNEHO_OKAMZIKU_V_SEKUNDACH = 1;
+
     private const MESICE_V_GENITIVU = [
         1  => 'ledna',
         2  => 'února',
@@ -150,15 +156,15 @@ final class TerminyGameconu
     }
 
     /**
-     * Nejbližší je i každý další termín, který končí ve stejný okamžik (druhá vlna odhlašování a uzávěrky
-     * ubytování a jídla bývají všechny 19. 7. do půlnoci), aby žádný z nich nevypadal jako pozdější.
+     * Nejbližší je i každý další termín, který končí ve stejný okamžik (uzávěrka „do půlnoci“ a termín
+     * v 0:00 dalšího dne, uzávěrky ubytování a jídla), aby žádný z nich nevypadal jako pozdější.
      */
     public function isNejblizsi(TerminGameconu $termin): bool
     {
         $nejblizsi = $this->getNejblizsi();
 
         return $nejblizsi !== null
-            && $termin->getKonec()->getTimestamp() === $nejblizsi->getKonec()->getTimestamp();
+            && abs($termin->getKonec()->getTimestamp() - $nejblizsi->getKonec()->getTimestamp()) <= self::TOLERANCE_STEJNEHO_OKAMZIKU_V_SEKUNDACH;
     }
 
     public function getHtml(): string
