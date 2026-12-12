@@ -57,8 +57,16 @@ $maPravoUzivatele = static fn (string $sloupecUzivatele, int $pravo): string => 
              AND prava_role.id_prava = {$pravo})
     SQL;
 
+// délka v celých hodinách, necelá hodina nahoru (1:15 jako 2 h); po 24 h se počítá znovu od nuly jako Aktivita::delka()
+$hodinAktivity = <<<'SQL'
+    CEIL(MOD(TIMESTAMPDIFF(MINUTE, akce_seznam.zacatek, akce_seznam.konec), 1440) / 60)
+    SQL;
+
+// nad 13 h dál po dvou hodinách, stejně jako SystemoveNastaveni::getActivityStandardLengthCoefficient;
+// nulová délka (i přesně 24 h, které Aktivita::delka() počítá jako 0) je tam nejnižší pásmo
 $delkaAktivityJakoNasobekStandardni = <<<SQL
-    CASE HOUR(TIMEDIFF(akce_seznam.konec, akce_seznam.zacatek))
+    CASE {$hodinAktivity}
+        WHEN 0 THEN 0.25
         WHEN 1 THEN 0.25
         WHEN 2 THEN 0.5
         WHEN 3 THEN 1
@@ -72,7 +80,18 @@ $delkaAktivityJakoNasobekStandardni = <<<SQL
         WHEN 11 THEN 2.5
         WHEN 12 THEN 3
         WHEN 13 THEN 3
+        ELSE IF(
+            {$hodinAktivity} > 13,
+            3 + 0.5 * CEIL(({$hodinAktivity} - 13) / 2),
+            NULL
+        )
     END
+    SQL;
+
+// bonus za vedení má pásma jen do 13 h, delší aktivita ani aktivita s nulovou délkou ho nedává,
+// stejně jako SystemoveNastaveni::getActivityLeadershipBonusCoefficient
+$bonusZaVedeniJakoNasobekStandardniho = <<<SQL
+    IF({$hodinAktivity} > 13 OR {$hodinAktivity} = 0, 0, {$delkaAktivityJakoNasobekStandardni})
     SQL;
 
 $report = Report::zSql(<<<SQL
@@ -459,7 +478,7 @@ FROM (SELECT MAX(data_rows.poradi) AS poradi, data_rows.kod, MAX(data_rows.nazev
                                                                 AND ast.id_tagu = $idTaguUnikovka), 'AHEsc', 'AHry'),
                                                     akce_typy.kod_typu)))                                        AS kod,
                           'Suma bonusů za vedení aktivit u lidí bez práva "bez bonusu za vedení aktivit"' AS nazev,
-                          {$delkaAktivityJakoNasobekStandardni} * $bonusZa3hAz5hAktivitu AS data
+                          {$bonusZaVedeniJakoNasobekStandardniho} * $bonusZa3hAz5hAktivitu AS data
                    FROM akce_organizatori
                             JOIN akce_seznam ON akce_seznam.id_akce = akce_organizatori.id_akce
                             JOIN akce_typy ON akce_seznam.typ = akce_typy.id_typu

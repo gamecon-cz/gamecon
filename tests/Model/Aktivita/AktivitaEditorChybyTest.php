@@ -40,6 +40,19 @@ class AktivitaEditorChybyTest extends AbstractTestDb
         );
     }
 
+    /**
+     * Den „?“ posílá editor jako 0. S vyplněným časem se aktivita uloží bez času, nesmí spadnout.
+     */
+    public function testDenNevyplnenySCasemNevyhodiVyjimku(): void
+    {
+        $chyby = self::zavolejEditorChyby([
+            'den' => '0',
+        ] + self::zakladniData(14, 16));
+
+        $casoveChyby = array_filter($chyby, static fn (string $chyba): bool => str_contains($chyba, 'začátku'));
+        $this->assertEmpty($casoveChyby);
+    }
+
     public function testValidniCasNeniChyba(): void
     {
         $chyby = self::zavolejEditorChyby(self::zakladniData(13, 14));
@@ -58,6 +71,51 @@ class AktivitaEditorChybyTest extends AbstractTestDb
             return str_contains($chyba, 'začátku');
         });
         $this->assertEmpty($casoveChyby, 'Neměla by být chyba pro přechod přes půlnoc 22-2');
+    }
+
+    public function testCasMimoCtvrthodinyJeUNoveAktivityChyba(): void
+    {
+        $chyby = self::zavolejEditorChyby([
+            Sql::ZACATEK => '14:10',
+            Sql::KONEC   => '16:00',
+        ] + self::zakladniData(14, 16));
+
+        $this->assertStringContainsString('po čtvrthodinách', implode('; ', $chyby));
+    }
+
+    /**
+     * Starší aktivita mimo čtvrthodiny i mimo hodiny programu (7:10–9:00 při začátku programu v 8:00)
+     * musí jít uložit beze změny: editor posílá její vlastní den a časy.
+     */
+    public function testPuvodniCasAktivityMimoCtvrthodinyAHodinyProgramuNeniChyba(): void
+    {
+        $zacatek = (new \DateTimeImmutable(PROGRAM_OD))->setTime(PROGRAM_ZACATEK - 1, 10);
+        $konec = $zacatek->setTime(PROGRAM_ZACATEK + 1, 0);
+        dbQuery(<<<'SQL'
+            INSERT INTO akce_seznam(id_akce, nazev_akce, url_akce, typ, rok, stav, popis, cena, kapacita, kapacita_f, kapacita_m, zacatek, konec)
+            VALUES (987601, 'Mimo čtvrthodiny', 'mimo-ctvrthodiny', 1, $0, 1, '', 0, 0, 0, 0, $1, $2)
+            SQL,
+            [
+                0 => ROCNIK,
+                1 => $zacatek->format('Y-m-d H:i:s'),
+                2 => $konec->format('Y-m-d H:i:s'),
+            ],
+        );
+        $aktivita = Aktivita::zId(987601, true);
+        self::assertNotNull($aktivita);
+
+        $data = [
+            'den'        => $aktivita->denProgramu()->format('Y-m-d'),
+            Sql::ZACATEK => $zacatek->format('G:i'),
+            Sql::KONEC   => $konec->format('G:i'),
+            Sql::ID_AKCE => 987601,
+        ] + self::zakladniData(14, 16);
+
+        self::assertSame([], self::zavolejEditorChyby($data));
+
+        // posun začátku na jiný čas mimo čtvrthodiny už chyba je
+        $data[Sql::ZACATEK] = $zacatek->modify('+10 minutes')->format('G:i');
+        $this->assertStringContainsString('po čtvrthodinách', implode('; ', self::zavolejEditorChyby($data)));
     }
 
     public function testPopisKratkyValidniDelkaNeniChyba(): void
