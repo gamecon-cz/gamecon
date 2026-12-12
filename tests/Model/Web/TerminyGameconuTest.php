@@ -110,6 +110,28 @@ class TerminyGameconuTest extends TestCase
     /**
      * @test
      */
+    public function uzaverkaDoPulnociATerminVNulaHodinDalsihoDneJsouNejblizsiOba(): void
+    {
+        // výchozí hodnoty nastavení: uzávěrka merche je den před druhou vlnou odhlašování, ta je v 0:00
+        $terminy = new TerminyGameconu(
+            terminy: [
+                new TerminGameconu('Uzavření objednávek merche', new DateTimeImmutableStrict('2027-07-09'), doKonceDne: true),
+                new TerminGameconu('Druhá vlna odhlašování', new DateTimeImmutableStrict('2027-07-10 00:00:00')),
+                new TerminGameconu('Pozdější', new DateTimeImmutableStrict('2027-07-10 00:00:02')),
+            ],
+            rocnik: 2027,
+            ted: new DateTimeImmutableStrict('2027-07-09 15:00:00'),
+        );
+
+        self::assertSame(
+            [true, true, false],
+            array_map(static fn (TerminGameconu $termin) => $terminy->isNejblizsi($termin), $terminy->getTerminy()),
+        );
+    }
+
+    /**
+     * @test
+     */
     public function behemGameconuHlasiZeBezi(): void
     {
         $html = $this->terminy(new DateTimeImmutableStrict('2027-07-23 15:00:00'))->getHtml();
