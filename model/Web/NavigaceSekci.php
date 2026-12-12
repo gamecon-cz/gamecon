@@ -80,7 +80,7 @@ final class NavigaceSekci
 
         return '<div class="stranka_uvod">' . $this->uvod . '</div>'
             . '<div class="stranka_sekce-obal">'
-            . '<nav class="stranka_navigace" aria-label="Obsah stránky"><ol>' . $polozky . '</ol></nav>'
+            . '<nav class="stranka_navigace" aria-label="' . htmlspecialchars(t('stranka.navigace_sekci')) . '"><ol>' . $polozky . '</ol></nav>'
             . '<div class="stranka_sekce-obsah">' . $sekce . '</div>'
             . '</div>';
     }

@@ -63,13 +63,17 @@ class Stranka extends DbObject
         $jazykObsahu = $this->getJazykObsahu($jazykStranky);
         if (!array_key_exists($jazykObsahu->value, $this->html)) {
             $html       = markdown($this->getObsah($jazykObsahu), $jazykObsahu);
-            $html       = preg_replace_callback('@(<p>)?\(widget:([a-z\-]+)\)(</p>)?@', function ($m) {
-                $w = Widget::zNazvu($m[2]);
-                if ($w) {
-                    return $w->html();
-                }
-                return 'widget neexistuje';
-            }, $html);
+            // widget mluví jazykem textu, do kterého je vložený: v českém obsahu na anglické stránce česky
+            $html       = AktualniJazyk::provedVJazyce(
+                $jazykObsahu,
+                static fn() => preg_replace_callback('@(<p>)?\(widget:([a-z\-]+)\)(</p>)?@', function ($m) {
+                    $w = Widget::zNazvu($m[2]);
+                    if ($w) {
+                        return $w->html();
+                    }
+                    return 'widget neexistuje';
+                }, $html),
+            );
             // naříklad %PRVNI_VLNA_KDY|datum:FORMAT_ZACATEK_UDALOSTI%
             $html       = nahradPlaceholderyZaNastaveni($html, $jazykObsahu);
             $html       = NavigaceSekci::odstranZnacku($html);

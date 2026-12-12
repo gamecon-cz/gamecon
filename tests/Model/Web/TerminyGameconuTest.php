@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Gamecon\Tests\Model\Web;
 
 use Gamecon\Cas\DateTimeImmutableStrict;
+use Gamecon\Jazyk\AktualniJazyk;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Web\TerminGameconu;
 use Gamecon\Web\TerminyGameconu;
 use PHPUnit\Framework\TestCase;
@@ -171,6 +173,58 @@ class TerminyGameconuTest extends TestCase
 
         self::assertFalse($terminy->isTerminyZMinulehoRocniku());
         self::assertStringNotContainsString('doplníme', $terminy->getHtml());
+    }
+
+    /**
+     * @test
+     */
+    public function vAnglictineMluviAnglicky(): void
+    {
+        $html = AktualniJazyk::provedVJazyce(
+            Jazyk::ANGLICTINA,
+            fn() => $this->terminy(new DateTimeImmutableStrict('2027-06-15 12:00:00'))->getHtml(),
+        );
+
+        self::assertStringContainsString('GameCon 2027 takes place on', $html);
+        self::assertStringContainsString('22–25 July 2027', $html);
+        self::assertMatchesRegularExpression('~12 May 2027.*?Wednesday, 20:00.*?passed~s', $html);
+        self::assertMatchesRegularExpression('~Next</span> in 8 days~', $html);
+        self::assertStringContainsString('Sunday, by midnight', $html);
+        self::assertDoesNotMatchRegularExpression('~proběh|Nejbližší|července|půlnoci~u', $html);
+    }
+
+    /**
+     * @test
+     * @dataProvider provideZaJakDlouho
+     */
+    public function nejblizsiTerminRekneZaJakDlouho(string $ted, Jazyk $jazyk, string $ocekavane): void
+    {
+        $html = AktualniJazyk::provedVJazyce(
+            $jazyk,
+            fn() => $this->terminy(new DateTimeImmutableStrict($ted))->getHtml(),
+        );
+
+        self::assertStringContainsString('</span> ' . $ocekavane . '</span>', $html);
+    }
+
+    /**
+     * Nejbližší je druhá vlna 23. 6. 2027 ve 20:00, po ní uzávěrka jídla 18. 7. 2027 do půlnoci.
+     *
+     * @return array<string, array{string, Jazyk, string}>
+     */
+    public static function provideZaJakDlouho(): array
+    {
+        return [
+            'za dva dny'              => ['2027-06-21 12:00:00', Jazyk::CESTINA, 'za 2 dny'],
+            'zítra'                   => ['2027-06-22 23:00:00', Jazyk::CESTINA, 'zítra'],
+            'dnes v čase'             => ['2027-06-23 08:00:00', Jazyk::CESTINA, 'dnes ve 20:00'],
+            'za minuty'               => ['2027-06-23 19:57:00', Jazyk::CESTINA, 'za 3 minuty'],
+            'uzávěrka dnes'           => ['2027-07-18 23:00:00', Jazyk::CESTINA, 'dnes'],
+            'anglicky zítra'          => ['2027-06-22 23:00:00', Jazyk::ANGLICTINA, 'tomorrow'],
+            'anglicky dnes v čase'    => ['2027-06-23 08:00:00', Jazyk::ANGLICTINA, 'today at 20:00'],
+            'anglicky za minutu'      => ['2027-06-23 19:59:00', Jazyk::ANGLICTINA, 'in a minute'],
+            'anglicky uzávěrka dnes'  => ['2027-07-18 23:00:00', Jazyk::ANGLICTINA, 'today'],
+        ];
     }
 
     private function terminy(DateTimeImmutableStrict $ted): TerminyGameconu

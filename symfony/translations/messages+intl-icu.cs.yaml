@@ -104,6 +104,41 @@ program:
 
 stranka:
     jen_cesky: Tato stránka je zatím jen česky.
+    navigace_sekci: Obsah stránky
+
+# Harmonogram ročníku na stránce Praktické informace (widget terminy)
+terminy:
+    nazev:
+        spusteni_prihlasek: Spuštění přihlášek
+        prvni_vlna: První vlna programu
+        druha_vlna: Druhá vlna programu
+        treti_vlna: Třetí vlna programu
+        prvni_odhlasovani: První vlna odhlašování
+        druhe_odhlasovani: Druhá vlna odhlašování
+        uzaverka_merche: Uzavření objednávek merche
+        uzaverka_ubytovani: Uzavření objednávek ubytování
+        uzaverka_jidla: Uzavření objednávek jídla
+    poznamka:
+        penize_na_uctu: Do té doby musí být peníze na účtu GameConu.
+        pak_na_miste: Potom už jen na místě.
+    datum: "{datum, date,d. M. y}"
+    do_pulnoci: do půlnoci
+    probehlo: proběhlo
+    nejblizsi: Nejbližší
+    doplnime: Termíny ročníku {rocnik} doplníme, jakmile je budeme znát.
+    za:
+        okamzik: za okamžik
+        minut: "{pocet, plural, one {za minutu} few {za # minuty} other {za # minut}}"
+        dnes: dnes
+        dnes_v: "{predlozka, select, ve {dnes ve {cas}} other {dnes v {cas}}}"
+        zitra: zítra
+        dni: "{pocet, plural, few {za # dny} other {za # dní}}"
+    gamecon:
+        pred: GameCon {rok} proběhne
+        bezi: GameCon {rok} právě běží
+        probehl: GameCon {rok} proběhl
+        datum_v_mesici: "{od, date,d.}–{do, date,d. MMMM y}"
+        datum_pres_mesic: "{od, date,d. M. y} – {do, date,d. M. y}"
 
 titulka:
     info:

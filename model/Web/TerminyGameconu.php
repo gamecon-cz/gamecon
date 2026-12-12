@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Web;
 
 use Gamecon\Cas\DateTimeImmutableStrict;
+use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Cas\Exceptions\InvalidDateTimeFormat;
 use Gamecon\SystemoveNastaveni\Exceptions\NeznamyKlicSystemovehoNastaveni;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
@@ -16,59 +17,17 @@ use Gamecon\XTemplate\XTemplate;
  * vlny programu, odhlašování neplatičů a uzávěrky objednávek. Termíny řadí podle data, proběhlé
  * přeškrtne a nejbližší zvýrazní. Hodnoty čte stejně jako zástupné symboly v textu stránky
  * (`%PRVNI_VLNA_KDY|datum:…%`), tedy přes {@see SystemoveNastaveni::dejVerejnouHodnotu()}.
+ *
+ * Texty i data jsou v aktuálním jazyce ({@see \Gamecon\Jazyk\AktualniJazyk}); {@see \Stranka::html()} widgety
+ * vykresluje v jazyce obsahu stránky.
  */
 final class TerminyGameconu
 {
-    /** @var array<string, array{nazev: string, doKonceDne?: bool, poznamka?: string}> */
-    private const TERMINY = [
-        Klic::REG_GC_OD                                       => ['nazev' => 'Spuštění přihlášek'],
-        Klic::PRVNI_VLNA_KDY                                  => ['nazev' => 'První vlna programu'],
-        Klic::DRUHA_VLNA_KDY                                  => ['nazev' => 'Druhá vlna programu'],
-        Klic::TRETI_VLNA_KDY                                  => ['nazev' => 'Třetí vlna programu'],
-        Klic::HROMADNE_ODHLASOVANI_1                          => [
-            'nazev'    => 'První vlna odhlašování',
-            'poznamka' => 'Do té doby musí být peníze na účtu GameConu.',
-        ],
-        Klic::HROMADNE_ODHLASOVANI_2                          => [
-            'nazev'    => 'Druhá vlna odhlašování',
-            'poznamka' => 'Do té doby musí být peníze na účtu GameConu.',
-        ],
-        Klic::PREDMETY_BEZ_TRICEK_LZE_OBJEDNAT_A_MENIT_DO_DNE => [
-            'nazev'      => 'Uzavření objednávek merche',
-            'doKonceDne' => true,
-        ],
-        Klic::UBYTOVANI_LZE_OBJEDNAT_A_MENIT_DO_DNE           => [
-            'nazev'      => 'Uzavření objednávek ubytování',
-            'doKonceDne' => true,
-            'poznamka'   => 'Potom už jen na místě.',
-        ],
-        Klic::JIDLO_LZE_OBJEDNAT_A_MENIT_DO_DNE               => [
-            'nazev'      => 'Uzavření objednávek jídla',
-            'doKonceDne' => true,
-            'poznamka'   => 'Potom už jen na místě.',
-        ],
-    ];
-
     /**
      * Uzávěrka „do dne“ končí v 23:59:59 a termín v 0:00 dalšího dne (výchozí druhá vlna odhlašování je o den
      * později než uzávěrka merche) je pro čtenáře týž okamžik, půlnoc.
      */
     private const TOLERANCE_STEJNEHO_OKAMZIKU_V_SEKUNDACH = 1;
-
-    private const MESICE_V_GENITIVU = [
-        1  => 'ledna',
-        2  => 'února',
-        3  => 'března',
-        4  => 'dubna',
-        5  => 'května',
-        6  => 'června',
-        7  => 'července',
-        8  => 'srpna',
-        9  => 'září',
-        10 => 'října',
-        11 => 'listopadu',
-        12 => 'prosince',
-    ];
 
     /** @var list<TerminGameconu> */
     private readonly array $terminy;
@@ -91,7 +50,7 @@ final class TerminyGameconu
     public static function zNastaveni(SystemoveNastaveni $systemoveNastaveni): self
     {
         $terminy = [];
-        foreach (self::TERMINY as $klic => $definice) {
+        foreach (self::getDefiniceTerminu() as $klic => $definice) {
             $kdy = self::nactiDatum($systemoveNastaveni, $klic);
             if ($kdy === null) {
                 continue;
@@ -111,6 +70,43 @@ final class TerminyGameconu
             gcOd: self::nactiDatum($systemoveNastaveni, Klic::GC_BEZI_OD),
             gcDo: self::nactiDatum($systemoveNastaveni, Klic::GC_BEZI_DO),
         );
+    }
+
+    /**
+     * Názvy a poznámky v aktuálním jazyce. Klíče překladů jsou vypsané doslova, ať je najde PrekladyKatalogTest.
+     *
+     * @return array<string, array{nazev: string, doKonceDne?: bool, poznamka?: string}>
+     */
+    private static function getDefiniceTerminu(): array
+    {
+        return [
+            Klic::REG_GC_OD                                       => ['nazev' => t('terminy.nazev.spusteni_prihlasek')],
+            Klic::PRVNI_VLNA_KDY                                  => ['nazev' => t('terminy.nazev.prvni_vlna')],
+            Klic::DRUHA_VLNA_KDY                                  => ['nazev' => t('terminy.nazev.druha_vlna')],
+            Klic::TRETI_VLNA_KDY                                  => ['nazev' => t('terminy.nazev.treti_vlna')],
+            Klic::HROMADNE_ODHLASOVANI_1                          => [
+                'nazev'    => t('terminy.nazev.prvni_odhlasovani'),
+                'poznamka' => t('terminy.poznamka.penize_na_uctu'),
+            ],
+            Klic::HROMADNE_ODHLASOVANI_2                          => [
+                'nazev'    => t('terminy.nazev.druhe_odhlasovani'),
+                'poznamka' => t('terminy.poznamka.penize_na_uctu'),
+            ],
+            Klic::PREDMETY_BEZ_TRICEK_LZE_OBJEDNAT_A_MENIT_DO_DNE => [
+                'nazev'      => t('terminy.nazev.uzaverka_merche'),
+                'doKonceDne' => true,
+            ],
+            Klic::UBYTOVANI_LZE_OBJEDNAT_A_MENIT_DO_DNE           => [
+                'nazev'      => t('terminy.nazev.uzaverka_ubytovani'),
+                'doKonceDne' => true,
+                'poznamka'   => t('terminy.poznamka.pak_na_miste'),
+            ],
+            Klic::JIDLO_LZE_OBJEDNAT_A_MENIT_DO_DNE               => [
+                'nazev'      => t('terminy.nazev.uzaverka_jidla'),
+                'doKonceDne' => true,
+                'poznamka'   => t('terminy.poznamka.pak_na_miste'),
+            ],
+        ];
     }
 
     private static function nactiDatum(
@@ -179,7 +175,7 @@ final class TerminyGameconu
                 'gcDatetime'  => $this->gcOd->format('Y-m-d'),
             ]);
             if ($this->isTerminyZMinulehoRocniku()) {
-                $t->assign('rocnik', $this->rocnik);
+                $t->assign('terminyDoplnime', htmlspecialchars(t('terminy.doplnime', ['rocnik' => (string)$this->rocnik])));
                 $t->parse('terminyGameconu.gameconu.terminyZMinulehoRocniku');
             }
             $t->parse('terminyGameconu.gameconu');
@@ -196,9 +192,9 @@ final class TerminyGameconu
                     ? $termin->kdy->format('Y-m-d')
                     : $termin->kdy->format('Y-m-d\TH:i'),
                 'datum'     => htmlspecialchars($this->getDatumTerminu($termin)),
-                'den'       => htmlspecialchars($termin->kdy->format('l')),
+                'den'       => htmlspecialchars(DatumVJazyce::denVTydnu($termin->kdy)),
                 'cas'       => htmlspecialchars($termin->doKonceDne
-                    ? 'do půlnoci'
+                    ? t('terminy.do_pulnoci')
                     : $termin->kdy->format('G:i')),
                 'nazev'     => htmlspecialchars($termin->nazev),
             ]);
@@ -223,20 +219,39 @@ final class TerminyGameconu
     /** Vždy i s rokem („12. 5. 2027“), i když je to letošní termín: čtenář nemusí vědět, který ročník stránka popisuje */
     private function getDatumTerminu(TerminGameconu $termin): string
     {
-        return $termin->kdy->formatDatumStandard();
+        return t('terminy.datum', ['datum' => $termin->kdy]);
     }
 
+    /**
+     * „za 8 dní“, „zítra“, „dnes v 10:00“. U uzávěrky do konce dne jen podle dnů, „dnes“ platí do půlnoci.
+     */
     private function getZaJakDlouho(TerminGameconu $termin): string
     {
+        $zaDni = (int)$this->ted->setTime(0, 0)->diff($termin->kdy->setTime(0, 0))->format('%r%a');
+        if ($zaDni === 1) {
+            return t('terminy.za.zitra');
+        }
+        if ($zaDni > 1) {
+            return t('terminy.za.dni', ['pocet' => $zaDni]);
+        }
         if ($termin->doKonceDne) {
-            $zaDni = $termin->kdy->rozdilDni($this->ted);
-
-            return $zaDni === ''
-                ? 'dnes'
-                : $zaDni;
+            return t('terminy.za.dnes');
+        }
+        $zaMinut = (int)round(($termin->kdy->getTimestamp() - $this->ted->getTimestamp()) / 60);
+        if ($zaMinut < 1) {
+            return t('terminy.za.okamzik');
+        }
+        if ($zaMinut < 60) {
+            return t('terminy.za.minut', ['pocet' => $zaMinut]);
         }
 
-        return $termin->kdy->relativniVBudoucnu($this->ted, dnesUHodin: true);
+        return t('terminy.za.dnes_v', [
+            // „ve 2:00“, „ve 20:00“, jinak „v 10:00“, stejně jako DateTimeCzTrait::relativniVBudoucnu()
+            'predlozka' => in_array($termin->kdy->format('G')[0], ['2', '3', '4', '5'], true)
+                ? 've'
+                : 'v',
+            'cas'       => $termin->kdy->format('G:i'),
+        ]);
     }
 
     /** Hodnota pro CSS třídu `terminy_gc-…` */
@@ -263,25 +278,24 @@ final class TerminyGameconu
 
     private function getPopisekGameconu(): string
     {
+        // rok jako text, číslo by ICU česky vypsalo „2 027“
         $rok = $this->gcOd->format('Y');
 
         return match ($this->getStavGameconu()) {
-            'pred'  => "GameCon {$rok} proběhne",
-            'bezi'  => "GameCon {$rok} právě běží",
-            default => "GameCon {$rok} proběhl",
+            'pred'  => t('terminy.gamecon.pred', ['rok' => $rok]),
+            'bezi'  => t('terminy.gamecon.bezi', ['rok' => $rok]),
+            default => t('terminy.gamecon.probehl', ['rok' => $rok]),
         };
     }
 
-    /** „23.–26. července 2026“, přes konec měsíce nebo roku „30. 7. 2026 – 2. 8. 2026“ */
+    /** „23.–26. července 2026“ / „23–26 July 2026“, přes konec měsíce nebo roku „30. 7. 2026 – 2. 8. 2026“ */
     private function getDatumGameconu(): string
     {
         $od = $this->gcOd;
         $do = $this->gcDo;
-        if ($od->format('Y-m') === $do->format('Y-m')) {
-            return $od->format('j.') . '–' . $do->format('j.') . ' '
-                . self::MESICE_V_GENITIVU[(int)$do->format('n')] . ' ' . $do->format('Y');
-        }
 
-        return $od->formatDatumStandard() . ' – ' . $do->formatDatumStandard();
+        return $od->format('Y-m') === $do->format('Y-m')
+            ? t('terminy.gamecon.datum_v_mesici', ['od' => $od, 'do' => $do])
+            : t('terminy.gamecon.datum_pres_mesic', ['od' => $od, 'do' => $do]);
     }
 }

@@ -104,6 +104,41 @@ program:
 
 stranka:
     jen_cesky: This page is only available in Czech for now.
+    navigace_sekci: On this page
+
+# The year's timeline on the Practical information page (widget terminy)
+terminy:
+    nazev:
+        spusteni_prihlasek: Registration opens
+        prvni_vlna: First programme wave
+        druha_vlna: Second programme wave
+        treti_vlna: Third programme wave
+        prvni_odhlasovani: First wave of cancelling unpaid orders
+        druhe_odhlasovani: Second wave of cancelling unpaid orders
+        uzaverka_merche: Merch orders close
+        uzaverka_ubytovani: Accommodation orders close
+        uzaverka_jidla: Meal orders close
+    poznamka:
+        penize_na_uctu: The money must be in the GameCon account by then.
+        pak_na_miste: After that only on site.
+    datum: "{datum, date,d MMMM y}"
+    do_pulnoci: by midnight
+    probehlo: passed
+    nejblizsi: Next
+    doplnime: We’ll add the dates for {rocnik} as soon as we know them.
+    za:
+        okamzik: in a moment
+        minut: "{pocet, plural, one {in a minute} other {in # minutes}}"
+        dnes: today
+        dnes_v: "{predlozka, select, other {today at {cas}}}"
+        zitra: tomorrow
+        dni: "{pocet, plural, other {in # days}}"
+    gamecon:
+        pred: GameCon {rok} takes place on
+        bezi: GameCon {rok} is on right now
+        probehl: GameCon {rok} took place on
+        datum_v_mesici: "{od, date,d}–{do, date,d MMMM y}"
+        datum_pres_mesic: "{od, date,d MMMM y} – {do, date,d MMMM y}"
 
 titulka:
     info:

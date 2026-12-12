@@ -5,7 +5,7 @@
     <div class="terminy_gc-popisek">{gcPopisek}</div>
     <time class="terminy_gc-datum" datetime="{gcDatetime}">{gcDatum}</time>
     <!-- begin:terminyZMinulehoRocniku -->
-    <div class="terminy_gc-poznamka">Termíny ročníku {rocnik} doplníme, jakmile je budeme znát.</div>
+    <div class="terminy_gc-poznamka">{terminyDoplnime}</div>
     <!-- end:terminyZMinulehoRocniku -->
   </div>
   <!-- end:gameconu -->
@@ -23,10 +23,10 @@
         <!-- end:poznamka -->
       </div>
       <!-- begin:probehl -->
-      <span class="termin_stav">proběhlo</span>
+      <span class="termin_stav">{t:terminy.probehlo}</span>
       <!-- end:probehl -->
       <!-- begin:nejblizsi -->
-      <span class="termin_stav"><span class="termin_stav-nejblizsi">Nejbližší</span> {zaJakDlouho}</span>
+      <span class="termin_stav"><span class="termin_stav-nejblizsi">{t:terminy.nejblizsi}</span> {zaJakDlouho}</span>
       <!-- end:nejblizsi -->
     </li>
     <!-- end:termin -->
