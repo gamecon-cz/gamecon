@@ -9,6 +9,8 @@ declare(strict_types=1);
 // ve web/soubory/blackarrow/brozura/, vzhled dává brozura.less. Stránku, kterou už někdo založil, nepřepíše.
 // U dalekohledu je `src` před `class` schválně: Stranka::obrazek() bere za obrázek stránky (og:image) první
 // `<img src=`, u ostatních ilustrací by jím jinak byla mapa areálu.
+// Odkazy na PDF jsou absolutní jako ve starém textu Praktických informací: `web/soubory/obsah/` je v .gitignore,
+// PDF tam leží jen na ostré, a relativní odkaz by na preview, betě a archivu vedl na 404.
 
 $existuje = $this->q(<<<'SQL'
 SELECT 1 FROM stranky WHERE url_stranky = 'brozura'
@@ -25,7 +27,7 @@ $obsah = <<<'MD'
 
 <img src="soubory/blackarrow/brozura/dalekohled.avif" class="brozura_obrazek brozura_obrazek-uvod" alt="" width="355" height="226">
 
-Všechno důležité na jednom místě: kde co najdeš, kdy se jí, na koho se obrátit a jak to na GameConu chodí. Stránku si ulož do telefonu, ať ji máš po ruce. Pro tisk je tu i [brožura v PDF](soubory/obsah/download/brozura_2026.pdf).
+Všechno důležité na jednom místě: kde co najdeš, kdy se jí, na koho se obrátit a jak to na GameConu chodí. Stránku si ulož do telefonu, ať ji máš po ruce. Pro tisk je tu i [brožura v PDF](https://gamecon.cz/soubory/obsah/download/brozura_2026.pdf).
 
 <nav class="brozura_obsah" id="obsah" markdown="1">
 
@@ -337,9 +339,9 @@ Pokud o něco žádáme nebo něco říkáme, máme pro to důvod, ale ne vždyc
 
 ## Mapa areálu {#mapa-arealu}
 
-<a class="brozura_mapa" href="soubory/blackarrow/brozura/mapa-arealu-velka.avif" target="_blank"><img src="soubory/blackarrow/brozura/mapa-arealu.avif" alt="Mapa areálu kolejí v Ostravě-Porubě: budovy kolejí A až E, Infopult, Sraziště, deskoherny, wargaming, menza, foodtruck, čajovna, klub Vrtule a zastávky MHD" width="1200" height="1692" loading="lazy"></a>
+<a class="brozura_mapa" href="soubory/blackarrow/brozura/mapa-arealu-velka.avif" target="_blank" rel="noopener"><img src="soubory/blackarrow/brozura/mapa-arealu.avif" alt="Mapa areálu kolejí v Ostravě-Porubě: budovy kolejí A až E, Infopult, Sraziště, deskoherny, wargaming, menza, foodtruck, čajovna, klub Vrtule a zastávky MHD" width="1200" height="1692" loading="lazy"></a>
 
-Klepnutím mapu zvětšíš. Můžeš si ji i [stáhnout jako PDF](soubory/obsah/materialy/obecne/ostrava_mapa_arealu.pdf).
+Klepnutím mapu zvětšíš (otevře se v nové záložce). Můžeš si ji i [stáhnout jako PDF](https://gamecon.cz/soubory/obsah/materialy/obecne/ostrava_mapa_arealu.pdf).
 
 [zpět na obsah](brozura#obsah){.brozura_zpet}
 
@@ -349,9 +351,9 @@ Klepnutím mapu zvětšíš. Můžeš si ji i [stáhnout jako PDF](soubory/obsah
 
 ## Mapa vnitřních prostor {#mapa-vnitrnich-prostor}
 
-<a class="brozura_mapa" href="soubory/blackarrow/brozura/mapa-vnitrnich-prostor-velka.avif" target="_blank"><img src="soubory/blackarrow/brozura/mapa-vnitrnich-prostor.avif" alt="Mapa vnitřních prostor kolejí s vyznačenými místy GameConu, popsanými v legendě pod mapou" width="1600" height="568" loading="lazy"></a>
+<a class="brozura_mapa" href="soubory/blackarrow/brozura/mapa-vnitrnich-prostor-velka.avif" target="_blank" rel="noopener"><img src="soubory/blackarrow/brozura/mapa-vnitrnich-prostor.avif" alt="Mapa vnitřních prostor kolejí s vyznačenými místy GameConu, popsanými v legendě pod mapou" width="1600" height="568" loading="lazy"></a>
 
-Klepnutím mapu zvětšíš. Můžeš si ji i [stáhnout jako PDF](soubory/obsah/materialy/obecne/ostrava_mapa_vnitrnich_prostor.pdf).
+Klepnutím mapu zvětšíš (otevře se v nové záložce). Můžeš si ji i [stáhnout jako PDF](https://gamecon.cz/soubory/obsah/materialy/obecne/ostrava_mapa_vnitrnich_prostor.pdf).
 
 <ul class="brozura_legenda">
 <li><img src="soubory/blackarrow/brozura/ikony/infopult.avif" alt="" width="96" height="96">Infopult</li>
