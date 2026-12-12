@@ -3,6 +3,8 @@
 use Gamecon\Admin\PosledniZmenaHtml;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Jazyk\Jazyk;
+use Gamecon\Jazyk\StavPrekladu;
+use Gamecon\Kanaly\EmailovaSablona\StavPrekladuEmailu;
 use Gamecon\Kanaly\EmailovaSablona\EditorSablonyHtml;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaKontrola;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaRepository;
@@ -183,6 +185,11 @@ if ($kodZUrl !== null) {
             $prepinacJazyku .= '<p>Anglické znění dostane ten, kdo má na webu (u svého účtu) zvolenou angličtinu.'
                 . ' Bez anglického znění mu e-mail přijde česky. Smazat ho jde tlačítkem pod editorem.</p>';
             $ceske = $repository->dej($kod);
+            if (StavPrekladuEmailu::getStav($ceske, $repository->dej($kod, $jazykZneni)) === StavPrekladu::ZASTARALY) {
+                $prepinacJazyku .= '<div class="warning no-image"><strong>Anglické znění nejspíš neodpovídá českému.</strong>'
+                    . ' České se změnilo ' . $ceske->zmenenoKdy->format('j. n. Y H:i') . ', tedy později než anglické.'
+                    . ' Porovnej je a anglické znění ulož, i když v něm nic měnit nebudeš: uložením se varování zruší.</div>';
+            }
             if ($ceske !== null) {
                 $prepinacJazyku .= '<details class="emailoveSablony_ceskeZneni"><summary>České znění pro srovnání</summary>'
                     . '<p>Předmět: <strong>' . htmlspecialchars($ceske->predmet, ENT_QUOTES) . '</strong></p>'
@@ -274,11 +281,13 @@ foreach ($definicePodleSkupin as $skupina => $definiceSkupiny) {
         $odeslano = $odeslanoPodleSablon[$definice->kod->value] ?? ['odeslano' => 0, 'prijemcu' => 0, 'selhalo' => 0];
         $anglicky = '';
         if ($definice->maAnglickouVerzi) {
-            $maAnglicke = isset($ulozeneAnglicky[$definice->kod->value]);
-            $anglicky   = '<a href="' . htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($definice->kod, Jazyk::ANGLICTINA), ENT_QUOTES) . '"'
-                . ($maAnglicke
-                    ? ' title="Má anglické znění">ano'
-                    : ' title="Anglické znění zatím není, anglicky mluvícím chodí česky">chybí')
+            $stavAnglickeho = StavPrekladuEmailu::getStav($sablona, $ulozeneAnglicky[$definice->kod->value] ?? null);
+            $anglicky       = '<a href="' . htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($definice->kod, Jazyk::ANGLICTINA), ENT_QUOTES) . '"'
+                . match ($stavAnglickeho) {
+                    StavPrekladu::AKTUALNI  => ' title="Má anglické znění">ano',
+                    StavPrekladu::ZASTARALY => ' title="České znění se změnilo později než anglické, anglické nejspíš neodpovídá"><strong>zkontrolovat</strong>',
+                    StavPrekladu::CHYBI     => ' title="Anglické znění zatím není, anglicky mluvícím chodí česky">chybí',
+                }
                 . '</a>';
         }
         $sablonaStranky->assign([

@@ -104,12 +104,13 @@ Velikost: malé = hodiny až den, střední = dny, velké = týden a víc `(neji
 
 - [ ] **12. Zbylé stránky z CMS** (střední · obsah): pravidla turnajů (`drd/*`, `dnd/*`, `legendy/*`), `organizatori/jak-se-stat-organizatorem`, `manual-vypravece`, `o-workshopech-na-gc`, `soutez`, `wargaming/malovaci-vyzva`; blog a novinky jsou data. Nadpis `/en/sponzori` je česky natvrdo (`web/sablony/blackarrow/sponzori.xtpl:3`, malé · vývoj).
 - [ ] **13. Anglický obsah v adminu** (střední · vývoj): editor anglických názvů a popisů linií (`akce_typy.*_en`) a kategorií tagů (`kategorie_sjednocenych_tagu.nazev_en`), dnes jen migrací; přehled nepřeloženého a zastaralého anglického obsahu. Dnes jde anglicky upravit stránku z CMS („Obsah anglicky“), vedoucí linií (Web → Hlavičky linií) a název tagu (Štítky).
+  - [x] přehled nepřeloženého a zastaralého obsahu (12. 12. 2026): Web → Překlady, sloupec „Anglicky“ v seznamu stránek, varování v editoru stránky a anglického znění e-mailu, viz [jazyk-webu](jazyk-webu.md#zastaralé-překlady-co-hlídá-admin). Zbývají editory linií a kategorií štítků.
 - [ ] **14. `/en/program` jako přeložená stránka** (malé · vývoj + obsah).
   - dnes má českou kanonickou adresu, žádný `hreflang`, `og:locale` `cs_CZ` a obsah v `<div lang="cs">`, i když je rozhraní anglicky (`web/moduly/program.php` nevolá `setObsahPrelozeny()`);
   - text „Program se načítá ...“ (`model/Aktivita/Program.php:36`);
   - anglické praktické informace uvádějí česká tlačítka se závorkou („*Založit nový tým* (Create a new team)“), rozhraní už je anglicky;
   - sitemapa nemá žádnou `/en/` adresu (`model/Web/CestyKSitemape.php`).
-- [ ] **15. Fotogalerie linií** (malé · vývoj): upozornit v editoru, že anglická kopie zastará, nebo anglickou verzi skládat za běhu z české (nahradit tři texty).
+- [ ] **15. Fotogalerie linií** (malé · vývoj): upozornit v editoru, že anglická kopie zastará, nebo anglickou verzi skládat za běhu z české (nahradit tři texty). Od 12. 12. 2026 zastaralou anglickou galerii ukáže varování v editoru a přehled Překlady jako každou jinou stránku.
 - [x] **16. Anglické uvozovky v anglických textech** ([Trello 1137](https://trello.com/c/Jxi4xST1), 26. 11.). `Smartyp` v `main` měnil každé `"` na `„“` a i správné `“…”` přepsal na české. Hotovo: `stranky.obsah_en` (jazyk obsahu v `Stranka::html()`), náhled v adminu i živý náhled editoru textů (`data-editor-textu-jazyk`, POST `jazyk` v `EditorTextuPozadavek`) a popisy aktivit s `jazyk = 'en'` (`JazykAktivity::getJazykTextu()`, `cs-en` je smíšený text a zůstává česky). Projeví se až s daty jazyka (TODO 2). Po sloučení PR jde kartu 1137 zavřít s odkazem na PR.
   - medailonky mají vlastní anglický text (`medailonky.o_sobe_en`, 30. 11.), uvozovky podle jazyka zobrazeného textu, viz [medailonky-vypravecu](medailonky-vypravecu.md);
   - zbývá: okrajově novinky a anotace v archivu přednášek.

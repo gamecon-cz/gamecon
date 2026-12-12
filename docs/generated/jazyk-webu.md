@@ -71,6 +71,21 @@ Pod `/en/` je zrcadlo celého webu, ale přeložené je jen rozhraní (menu, pat
 - **Widgety v textu stránky** (`(widget:terminy)`, `(widget:sponzori)`) vykresluje `Stranka::html()` v jazyce obsahu, ne stránky (`AktualniJazyk::provedVJazyce()`): nepřeložená stránka pod `/en/` má český text i český widget. Widget proto píše texty přes `t()` a data přes `DatumVJazyce` nebo vzor ICU, jako harmonogram `TerminyGameconu` (`terminy.*`; „za 8 dní“ / „in 8 days“ skládá sám z katalogu, `relativniVBudoucnu()` umí jen česky).
 - **Jak stránku označit za přeloženou:** až je hlavní obsah stránky v obou jazycích (texty přes `t()` / `{t:…}`, obsah z DB v `_en` sloupcích, datum přes `DatumVJazyce`), zavolej v modulu `$this->setObsahPrelozeny(true)`. Kanonickou cestu a `hreflang` pak `Info` složí samo. Stránka, která má přeloženou jen část (např. jen nadpisy), přeložená není.
 
+## Zastaralé překlady: co hlídá admin
+
+Požadavek z diskuze týmu (Trello 563, sirien, 30. 11. 2026) `(záměr)`: když někdo upraví český text, má anglická verze „svítit“, a má existovat hromadný přehled toho, co svítí. Stavy jsou tři, `Gamecon\Jazyk\StavPrekladu`: `chybi`, `zastaraly` (v adminu „zkontrolovat“), `aktualni`.
+
+- **Stránky z CMS** (`Gamecon\Web\StavPrekladuStranek`, tabulka `stranky_stav_prekladu`): u stránky je otisk (SHA-256) českého obsahu z chvíle, kdy někdo anglický obsah změnil nebo potvrdil. Jiný otisk než dnešního českého textu = zastaralé, ať češtinu změnil editor, nebo migrace. Otisk je z textu se sjednocenými konci řádků a bez okrajových mezer (formulář ukládá `\r\n`), uložení beze změny tedy nic nezastará.
+  - Zapisuje se po uložení stránky v adminu (`editace-stranek.php`, `poUlozeni()`): změněný anglický text se bere jako srovnaný s tím, co je česky; změna jen českého otisk nechá. Formulář ukládá AJAXem a `DbForm::processPost()` by skript ukončil, proto se volá s `redirect: false` a odpověď posílá modul sám.
+  - Varování nad editorem má tlačítko „Anglický obsah odpovídá“ (`potvrd()`) pro opravu překlepu v češtině.
+  - Anglický obsah bez řádku v tabulce je „zkontrolovat“. **Migrace, která zapisuje `obsah_en`, proto musí zapsat i otisk** (nebo běžet před `…_stranky-stav-prekladu.php`, která založila výchozí stav „vše sedí“), jinak stránka po nasazení svítí.
+  - Stav je ve zvláštní tabulce, ne ve sloupcích `stranky`: `DbFormGc` by je ukázal jako pole formuláře.
+- **E-maily** (`StavPrekladuEmailu`): zastaralé je anglické znění, když má české pozdější `zmeneno_kdy`. `EmailovaSablonaRepository::uloz()` u anglického znění čas změny posune i při uložení beze změny textu, uložení je tedy potvrzení.
+- **Krátké texty** (štítky, kategorie štítků, linie z menu, hlavičky linií): jen „chybí“, zastarání se nehlídá.
+- **Kde je to vidět:** Web → Překlady (`admin/scripts/modules/web/preklady.php`, `Gamecon\Web\PrehledPrekladu`) vypisuje jen to, co je k řešení; seznam stránek má sloupec „Anglicky“ s filtrem (`?anglicky=zastaraly`), seznam e-mailů sloupec EN.
+- **Nehlídá se:** medailonky (oba texty píše vypravěč sám), novinky a texty aktivit (anglickou verzi nemají), rozhraní webu (katalogy hlídá `PrekladyKatalogTest`).
+- V modulu adminu nepojmenuj proměnnou `$stranka`: `admin/index.php` v ní drží název stránky adminu pro submenu a modul běží v jeho scope.
+
 ## Katalogy
 
 - PHP: `symfony/translations/messages+intl-icu.{cs,en}.yaml`, formát zpráv ICU (`{pocet, plural, one {…} few {…} other {…}}`, `{pohlavi, select, f {…} other {…}}`). Legacy si skládá vlastní `Translator`, aby nebootoval Symfony kernel (veřejný web ho jinak bootuje jen pro pár cest). Čte tytéž soubory jako Symfony `framework.translator` (`symfony/config/packages/translation.yaml`); výchozí jazyk i záloha musí být na obou místech čeština.

@@ -114,6 +114,16 @@ SQL,
             ],
         );
 
+        if ($jazyk !== Jazyk::CESTINA) {
+            // Uložení překladu beze změny textu řádek nezmění a čas změny by zůstal starý. Kdo ale překlad po změně
+            // českého znění zkontroloval a uložil, tím říká, že sedí (@see StavPrekladuEmailu).
+            dbQuery(<<<'SQL'
+UPDATE emailova_sablona SET zmeneno_kdy = CURRENT_TIMESTAMP WHERE kod = $0 AND jazyk = $1
+SQL,
+                [0 => $kod->value, 1 => $jazyk->value],
+            );
+        }
+
         $this->podleJazykaAKodu = null;
     }
 
