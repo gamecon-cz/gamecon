@@ -190,12 +190,47 @@ class ProgramStaticFileGenerator implements ResetInterface
                     $b,
                 ) => filemtime($b) - filemtime($a));
                 $manifest[$type->value] = basename($files[0]);
+                continue;
             }
+
+            // Typ ještě nikdy nevznikl: worker generuje jen to, co má dirty flag, takže na
+            // čerstvé cache (nový ročník, nové nasazení) by po první úpravě aktivity vznikl
+            // manifest bez štítků. Program na webu pak žádá soubor „undefined“ a neukáže nic,
+            // a regenerateAll() to nespraví, protože manifest už existuje.
+            $manifest[$type->value] = $this->generate($type, $rok);
         }
 
         $tmpPath = "{$outputDir}/.tmp-manifest-{$rok}.json";
         file_put_contents($tmpPath, json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         rename($tmpPath, $manifestPath);
+    }
+
+    /**
+     * Manifest je úplný, když má soubor pro každý typ a ten soubor existuje.
+     */
+    public function isManifestComplete(int $rok): bool
+    {
+        $manifest = $this->readManifest($rok);
+        if ($manifest === null) {
+            return false;
+        }
+        foreach (ProgramStaticFileType::cases() as $type) {
+            if (empty($manifest[$type->value]) || ! file_exists($this->outputDir . '/' . $manifest[$type->value])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function generate(ProgramStaticFileType $type, int $rok): string
+    {
+        return match ($type) {
+            ProgramStaticFileType::AKTIVITY    => $this->generateActivities($rok),
+            ProgramStaticFileType::POPISY      => $this->generatePopisy($rok),
+            ProgramStaticFileType::OBSAZENOSTI => $this->generateObsazenosti($rok),
+            ProgramStaticFileType::TAGY        => $this->generateStitky($rok),
+        };
     }
 
     public function regenerateAll(int $rok): void
@@ -204,7 +239,7 @@ class ProgramStaticFileGenerator implements ResetInterface
         $fileLock->lock("program-static-{$rok}");
         try {
             // Double-check: another process may have generated while we waited
-            if ($this->readManifest($rok) !== null) {
+            if ($this->isManifestComplete($rok)) {
                 return;
             }
             $freshFiles = [
