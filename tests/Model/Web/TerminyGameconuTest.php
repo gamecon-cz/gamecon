@@ -49,6 +49,26 @@ class TerminyGameconuTest extends TestCase
         self::assertStringContainsString('datetime="2027-06-23T20:00"', $html);
         self::assertStringContainsString('GameCon 2027 proběhne', $html);
         self::assertStringContainsString('22.–25. července 2027', $html);
+        // rok je u každého data, i u letošního
+        self::assertStringContainsString('<span class="termin_datum">23. 6. 2027</span>', $html);
+        self::assertStringContainsString('<span class="termin_datum">18. 7. 2027</span>', $html);
+        self::assertStringNotContainsString('<span class="termin_datum">23. 6.</span>', $html);
+    }
+
+    /**
+     * @test
+     */
+    public function gameconPresDvaMesiceMaRokUObouDat(): void
+    {
+        $html = (new TerminyGameconu(
+            terminy: [],
+            rocnik: 2027,
+            ted: new DateTimeImmutableStrict('2027-06-15 12:00:00'),
+            gcOd: new DateTimeImmutableStrict('2027-07-30 12:00:00'),
+            gcDo: new DateTimeImmutableStrict('2027-08-02 23:59:59'),
+        ))->getHtml();
+
+        self::assertStringContainsString('30. 7. 2027 – 2. 8. 2027', $html);
     }
 
     /**

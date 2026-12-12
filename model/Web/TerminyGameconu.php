@@ -214,11 +214,10 @@ final class TerminyGameconu
         return $t->text('terminyGameconu');
     }
 
+    /** Vždy i s rokem („12. 5. 2027“), i když je to letošní termín: čtenář nemusí vědět, který ročník stránka popisuje */
     private function getDatumTerminu(TerminGameconu $termin): string
     {
-        return (int)$termin->kdy->format('Y') === $this->rocnik
-            ? $termin->kdy->formatDatumLetos()
-            : $termin->kdy->formatDatumStandard();
+        return $termin->kdy->formatDatumStandard();
     }
 
     private function getZaJakDlouho(TerminGameconu $termin): string
@@ -267,7 +266,7 @@ final class TerminyGameconu
         };
     }
 
-    /** „23.–26. července 2026“, přes konec měsíce „30. 7. – 2. 8. 2026“ */
+    /** „23.–26. července 2026“, přes konec měsíce nebo roku „30. 7. 2026 – 2. 8. 2026“ */
     private function getDatumGameconu(): string
     {
         $od = $this->gcOd;
@@ -277,6 +276,6 @@ final class TerminyGameconu
                 . self::MESICE_V_GENITIVU[(int)$do->format('n')] . ' ' . $do->format('Y');
         }
 
-        return $od->formatDatumLetos() . ' – ' . $do->formatDatumStandard();
+        return $od->formatDatumStandard() . ' – ' . $do->formatDatumStandard();
     }
 }
