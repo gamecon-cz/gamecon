@@ -53,6 +53,20 @@ describe("filtrujAktivity – interní aktivity, filtr Interní vypnutý", () =>
   });
 });
 
+describe("filtrujAktivity – ročník", () => {
+  // Ročník je už překlopený na 2027, ale termín GameConu v nastavení je ještě loňský, takže editor
+  // nabízí dny z roku 2026. Aktivity ročníku vybírá volající, filtr je podle roku začátku schovat nesmí.
+  it("nechá aktivitu ročníku, i když začíná v jiném kalendářním roce", () => {
+    const loni = aktivita(1, {
+      interni: false, stavPrihlaseni: null, vedu: false,
+      cas: { od: Date.UTC(2026, 6, 22, 8), do: Date.UTC(2026, 6, 22, 9, 15) },
+    });
+    expect(idčka([loni], { ročník: 2027 })).toEqual([1]);
+    expect(idčka([loni], { ročník: 2027, výběr: { typ: "den", datum: new Date(Date.UTC(2026, 6, 22, 10)) } }))
+      .toEqual([1]);
+  });
+});
+
 describe("filtrujAktivity – muj program nekoliduje s filtrem interních", () => {
   const aktivity: Aktivita[] = [
     aktivita(2, { interni: true, stavPrihlaseni: "prihlasen", vedu: false }),
