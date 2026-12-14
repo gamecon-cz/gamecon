@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Web;
 
+use Gamecon\Cas\DateTimeCz;
 use Gamecon\Cas\DateTimeImmutableStrict;
 use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Cas\Exceptions\InvalidDateTimeFormat;
@@ -246,10 +247,8 @@ final class TerminyGameconu
         }
 
         return t('terminy.za.dnes_v', [
-            // „ve 2:00“, „ve 20:00“, jinak „v 10:00“, stejně jako DateTimeCzTrait::relativniVBudoucnu()
-            'predlozka' => in_array($termin->kdy->format('G')[0], ['2', '3', '4', '5'], true)
-                ? 've'
-                : 'v',
+            // „ve 2:00“, „ve 12:00“, „ve 20:00“, jinak „v 5:00“, „v 10:00“
+            'predlozka' => DateTimeCz::predlozkaVPredHodinou((int)$termin->kdy->format('G')),
             'cas'       => $termin->kdy->format('G:i'),
         ]);
     }

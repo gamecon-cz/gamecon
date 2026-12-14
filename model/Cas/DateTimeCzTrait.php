@@ -463,11 +463,18 @@ trait DateTimeCzTrait
 
     private function vPodleHodin(): string
     {
-        $hodiny = $this->format('G');
-        return match (substr($hodiny, 0, 1)) {
-            '2', '3', '4', '5' => 've',
-            default => 'v',
-        };
+        return self::predlozkaVPredHodinou((int)$this->format('G'));
+    }
+
+    /**
+     * „ve“ před hodinou, která se čte se souhláskovou skupinou na začátku (dvě, tři, čtyři, dvanáct až čtrnáct,
+     * dvacet až dvacet tři), jinak „v“: „ve 12:00“, ale „v 5:00“.
+     */
+    public static function predlozkaVPredHodinou(int $hodina): string
+    {
+        return in_array($hodina, [2, 3, 4, 12, 13, 14, 20, 21, 22, 23], true)
+            ? 've'
+            : 'v';
     }
 
     /**

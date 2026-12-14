@@ -94,6 +94,31 @@ SQL,
     }
 
     /**
+     * Český obsah přepsal stroj, ne editor (převod obrázků na AVIF mění přípony odkazů, stejně i v anglickém obsahu):
+     * anglický obsah, který k původnímu textu patřil, patří i k novému. Zastaralý zůstane zastaralý.
+     */
+    public function poStrojovemPrepisu(int $idStranky, string $puvodniCeskyObsah, string $novyCeskyObsah): void
+    {
+        dbQuery(<<<'SQL'
+UPDATE stranky_stav_prekladu
+SET otisk_ceskeho_obsahu = $0, potvrzeno_kdy = potvrzeno_kdy
+WHERE id_stranky = $1 AND otisk_ceskeho_obsahu = $2
+SQL,
+            [0 => self::otisk($novyCeskyObsah), 1 => $idStranky, 2 => self::otisk($puvodniCeskyObsah)],
+        );
+        $this->zaznamy = null;
+    }
+
+    /**
+     * Stránka, u které má anglická verze smysl: ne přesměrování (místo textu nese adresu) a ne stará anglická
+     * titulka `en`, kterou web už neukazuje.
+     */
+    public static function isKPrekladu(\Stranka $stranka): bool
+    {
+        return !$stranka->isRedirect() && $stranka->url() !== \Stranka::URL_ANGLICKE_TITULKY;
+    }
+
+    /**
      * @return array<int, array{otisk: string, potvrzenoKdy: string, potvrdil: ?int}>
      */
     private function getZaznamy(): array

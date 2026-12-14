@@ -100,6 +100,13 @@ SQL,
             throw new \InvalidArgumentException("E-mail '{$kod->value}' nemá verzi v jazyce '{$jazyk->value}'.");
         }
 
+        $ulozena = $this->dej($kod, $jazyk);
+        if ($jazyk === Jazyk::CESTINA && $ulozena?->predmet === $predmet && $ulozena->text === $text) {
+            // Uložení beze změny textu není změna: jinak by se přepsalo, kdo znění změnil, s ním čas změny,
+            // a překlady by vypadaly starší než české znění (@see StavPrekladuEmailu).
+            return;
+        }
+
         dbQuery(<<<'SQL'
 INSERT INTO emailova_sablona(kod, jazyk, predmet, text, zmenil)
 VALUES ($0, $1, $2, $3, $4)

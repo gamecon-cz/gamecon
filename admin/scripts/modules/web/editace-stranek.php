@@ -70,6 +70,8 @@ if (get('id') || get('akce') === 'nova') {
         if ($potvrzenoKdy !== null) {
             $sablonaStavu->assign('potvrzenoKdy', $potvrzenoKdy->format('j. n. Y H:i'));
             $sablonaStavu->parse('zastaralyPreklad.potvrzenoKdy');
+        } else {
+            $sablonaStavu->parse('zastaralyPreklad.neovereno');
         }
         $sablonaStavu->parse('zastaralyPreklad');
         $sablonaStavu->out('zastaralyPreklad');
@@ -90,8 +92,8 @@ $jenStav = StavPrekladu::tryFrom((string)get('anglicky'));
 $pocty = [];
 // ne $stranka: v té si admin/index.php drží název stránky adminu pro submenu
 foreach (Stranka::zVsech() as $jednaStranka) {
-    // přesměrování má místo textu adresu, překládat není co
-    $stav = $jednaStranka->isRedirect() ? null : $stavPrekladuStranek->getStav($jednaStranka);
+    // přesměrování má místo textu adresu a starou anglickou titulku web neukazuje, překládat není co
+    $stav = StavPrekladuStranek::isKPrekladu($jednaStranka) ? $stavPrekladuStranek->getStav($jednaStranka) : null;
     if ($stav !== null) {
         $pocty[$stav->value] = ($pocty[$stav->value] ?? 0) + 1;
     }
@@ -100,9 +102,9 @@ foreach (Stranka::zVsech() as $jednaStranka) {
     }
     $t->assign([
         'stranka'       => $jednaStranka,
-        'anglicky'      => $stav?->getPopisek() ?? 'přesměrování',
+        'anglicky'      => $stav?->getPopisek() ?? 'nepřekládá se',
         'anglickyTrida' => $stav?->value ?? 'presmerovani',
-        'anglickyTitle' => htmlspecialchars($stav?->getNapoveda() ?? 'Stránka jen přesměrovává, nepřekládá se.'),
+        'anglickyTitle' => htmlspecialchars($stav?->getNapoveda() ?? 'Přesměrování nebo stará anglická titulka, nepřekládá se.'),
     ]);
     $t->parse('editaceStranek.radek');
 }

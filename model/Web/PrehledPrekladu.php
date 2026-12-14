@@ -24,7 +24,7 @@ final class PrehledPrekladu
     }
 
     /**
-     * Stránky s anglickou verzí k řešení, bez přesměrování (ta místo textu nesou adresu).
+     * Stránky s anglickou verzí k řešení, bez těch, které se nepřekládají (@see StavPrekladuStranek::isKPrekladu()).
      *
      * @return list<\Stranka> seřazené podle adresy
      */
@@ -32,7 +32,8 @@ final class PrehledPrekladu
     {
         return array_values(array_filter(
             \Stranka::zVsech(),
-            fn(\Stranka $stranka) => !$stranka->isRedirect() && $this->stavPrekladuStranek->getStav($stranka) === $stav,
+            fn(\Stranka $stranka) => StavPrekladuStranek::isKPrekladu($stranka)
+                && $this->stavPrekladuStranek->getStav($stranka) === $stav,
         ));
     }
 

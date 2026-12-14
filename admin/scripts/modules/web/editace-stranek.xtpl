@@ -41,11 +41,14 @@
 
 <!-- begin:zastaralyPreklad -->
 <div class="warning no-image">
-  <strong>Anglický obsah nejspíš neodpovídá českému.</strong>
-  Český text se změnil
   <!-- begin:potvrzenoKdy -->
-  po {potvrzenoKdy}, kdy byl anglický naposledy upraven nebo potvrzen.
+  <strong>Anglický obsah nejspíš neodpovídá českému.</strong>
+  Český text se změnil po {potvrzenoKdy}, kdy byl anglický naposledy upraven nebo potvrzen.
   <!-- end:potvrzenoKdy -->
+  <!-- begin:neovereno -->
+  <strong>U anglického obsahu není ověřené, že odpovídá českému.</strong>
+  Vznikl z jiné verze českého textu, než jaká je tu teď, nebo se k němu nikdo ještě nevyjádřil.
+  <!-- end:neovereno -->
   Uprav pole „Obsah anglicky“ a ulož, tím se varování zruší. Když anglický text pořád sedí (v češtině se opravil jen překlep), potvrď to:
   <form method="post" style="display: inline">
     <button type="submit" name="potvrditPreklad" value="1">Anglický obsah odpovídá</button>

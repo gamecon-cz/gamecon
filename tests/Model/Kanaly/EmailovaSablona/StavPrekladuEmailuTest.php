@@ -61,6 +61,34 @@ SQL,
         );
     }
 
+    /**
+     * @test
+     */
+    public function ulozeniCeskehoZneniBezeZmenyAnglickeNezastara(): void
+    {
+        $kod = KodEmailoveSablonyEnum::OBNOVA_HESLA;
+        $repository = new EmailovaSablonaRepository();
+        $repository->uloz($kod, 'Subject', 'Text %odkaz%', \Uzivatel::SYSTEM, Jazyk::ANGLICTINA);
+        $ceske = $repository->dej($kod);
+        dbQuery(<<<'SQL'
+UPDATE emailova_sablona SET zmeneno_kdy = '2020-01-01 00:00:00', zmenil = NULL WHERE kod = $0 AND jazyk = 'cs'
+SQL,
+            [
+                0 => $kod->value,
+            ],
+        );
+
+        // jiný správce uloží české znění, aniž v něm cokoli změnil
+        (new EmailovaSablonaRepository())->uloz($kod, $ceske->predmet, $ceske->text, \Uzivatel::SYSTEM);
+
+        $repository = new EmailovaSablonaRepository();
+        self::assertNull($repository->dej($kod)->zmenil);
+        self::assertSame(
+            StavPrekladu::AKTUALNI,
+            StavPrekladuEmailu::getStav($repository->dej($kod), $repository->dej($kod, Jazyk::ANGLICTINA)),
+        );
+    }
+
     private function sablona(Jazyk $jazyk, string $zmenenoKdy): UlozenaEmailovaSablona
     {
         return new UlozenaEmailovaSablona(

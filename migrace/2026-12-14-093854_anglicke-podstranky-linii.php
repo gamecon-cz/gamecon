@@ -15,12 +15,13 @@ declare(strict_types=1);
 // still that text, the English one is recorded as up to date (stranky_stav_prekladu, see
 // Gamecon\Web\StavPrekladuStranek); when organisers have changed the Czech text meanwhile, no record is written
 // and the admin shows the page as "zkontrolovat". The fingerprint ignores e-mail addresses, because development and
-// preview databases have them anonymised.
+// preview databases have them anonymised. The address is matched as greedily as the anonymisation does it
+// (AnonymizovanaDatabaze), which also swallows a full stop right after an address.
 
 $normalizuj = static fn(string $text): string => trim(str_replace(["\r\n", "\r"], "\n", $text));
 $otiskBezEmailu = static fn(string $text): string => hash(
     'sha256',
-    (string)preg_replace('~[\w.+-]+@[\w-]+(?:\.[\w-]+)+~u', '@', $normalizuj($text)),
+    (string)preg_replace('~[\w.+-]+@[\w.-]+~u', '@', $normalizuj($text)),
 );
 
 /** @var array<string, array{otiskCeskeho: string, obsahEn: string}> $preklady */

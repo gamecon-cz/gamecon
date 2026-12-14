@@ -138,6 +138,60 @@ SQL,
         self::assertSame(['stitky', 'kategorieStitku', 'linie', 'hlavickyLinii'], array_keys($prehled->getChybejiciKratkeTexty()));
     }
 
+    /**
+     * @test
+     */
+    public function strojovyPrepisCeskehoObsahuAktualniPrekladNezastara(): void
+    {
+        $stavPrekladu = new StavPrekladuStranek();
+        $stavPrekladu->potvrd($this->stranka(), \Uzivatel::SYSTEM);
+        $puvodniCesky = $this->stranka()->getObsah(Jazyk::CESTINA);
+
+        // převod obrázků na AVIF přepíše přípony odkazů v textu
+        $novyCesky = $puvodniCesky . "\n\n![](soubory/obsah/obrazek.avif)";
+        $this->uloz(obsah: $novyCesky, obsahEn: $this->stranka()->getObsah(Jazyk::ANGLICTINA));
+        $stavPrekladu->poStrojovemPrepisu((int) $this->stranka()->id(), $puvodniCesky, $novyCesky);
+
+        self::assertSame(StavPrekladu::AKTUALNI, $stavPrekladu->getStav($this->stranka()));
+    }
+
+    /**
+     * @test
+     */
+    public function strojovyPrepisZastaralyPrekladNepotvrdi(): void
+    {
+        $stavPrekladu = new StavPrekladuStranek();
+        $stavPrekladu->potvrd($this->stranka(), \Uzivatel::SYSTEM);
+        $anglicky = $this->stranka()->getObsah(Jazyk::ANGLICTINA);
+        $this->uloz(obsah: "# Česky\n\nText po úpravě editorem.", obsahEn: $anglicky);
+        $upravenyCesky = $this->stranka()->getObsah(Jazyk::CESTINA);
+
+        $novyCesky = $upravenyCesky . "\n\n![](soubory/obsah/obrazek.avif)";
+        $this->uloz(obsah: $novyCesky, obsahEn: $anglicky);
+        $stavPrekladu->poStrojovemPrepisu((int) $this->stranka()->id(), $upravenyCesky, $novyCesky);
+
+        self::assertSame(StavPrekladu::ZASTARALY, $stavPrekladu->getStav($this->stranka()));
+    }
+
+    /**
+     * @test
+     */
+    public function prehledVynechaStarouAnglickouTitulku(): void
+    {
+        dbQuery(<<<'SQL'
+INSERT IGNORE INTO stranky(url_stranky, obsah, obsah_en, poradi) VALUES ($0, '# Welcome', NULL, 0)
+SQL,
+            [
+                0 => \Stranka::URL_ANGLICKE_TITULKY,
+            ],
+        );
+        $prehled = new PrehledPrekladu(new StavPrekladuStranek(), new EmailovaSablonaRepository());
+
+        $chybi = array_map(static fn (\Stranka $stranka) => $stranka->url(), $prehled->getStranky(StavPrekladu::CHYBI));
+
+        self::assertNotContains(\Stranka::URL_ANGLICKE_TITULKY, $chybi);
+    }
+
     private function stranka(): \Stranka
     {
         return \Stranka::zUrl(self::URL);
