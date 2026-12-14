@@ -117,8 +117,11 @@ class Registrace
         string $inputCss = '',
         string $predrazeneHtml = '',
         string $placeholder = ' ', // schválně mezera
+        string $atributyInputu = '',
+        string $pripojeneHtml = '',
     ): string {
-        $predvyplneno = $this->formData()[$klic] ?? '';
+        // z databáze nebo z odeslaného formuláře tak, jak je, uvozovka by jinak ukončila atribut value
+        $predvyplneno = htmlspecialchars((string) ($this->formData()[$klic] ?? ''));
 
         $required ??= array_key_exists($klic, Uzivatel::povinneUdajeProRegistraci());
         $requiredHtml = $required || $typ === 'date'
@@ -135,7 +138,8 @@ class Registrace
         $chybaHtml = '';
         $chybaTrida = '';
         if ($chyba = $this->chyby()->klic($klic)) {
-            $chybaHtml = '<div class="formular_chyba">' . $chyba . '</div>';
+            // hlášky jsou prostý text a po přesměrování se čtou z cookie, kterou si klient může podstrčit
+            $chybaHtml = '<div class="formular_chyba">' . htmlspecialchars((string) $chyba) . '</div>';
             $chybaTrida = 'formular_polozka-chyba';
         }
 
@@ -155,10 +159,47 @@ class Registrace
                     {$requiredHtml}
                     {$disabledHtml}
                     {$additionalHtml}
+                    {$atributyInputu}
                 >
                 {$chybaHtml}
+                {$pripojeneHtml}
             </label>
         HTML;
+    }
+
+    /**
+     * Přezdívka s nápovědou, jestli je volná, už během psaní (web/soubory/kontrola-prezdivky.js).
+     * Nápověda nic neblokuje, rozhoduje kontrola po odeslání formuláře.
+     */
+    private function inputPrezdivky(): string
+    {
+        $klic = Sql::LOGIN_UZIVATELE;
+        $idNapovedy = "napoveda_{$klic}";
+        $atributy = [
+            'data-kontrola-prezdivky' => URL_WEBU . '/api/prezdivkaVolna',
+            // vlastní přezdívku se skript neptá, je volná
+            'data-puvodni-prezdivka' => $this->u?->login() ?? '',
+            // přihlášený se už přihlásit nemůže, zabraná přezdívka je pro něj cizí
+            'data-prihlaseni-url' => $this->u
+                ? ''
+                : URL_WEBU . '/prihlaseni',
+            // Nápověda je uvnitř <label>, čtečka ji tak přečte s názvem pole. aria-describedby by ji přečetl podruhé.
+            'data-napoveda' => $idNapovedy,
+            'maxlength'     => (string) PravidlaPrezdivky::MAX_DELKA,
+        ];
+        $atributyHtml = implode(' ', array_map(
+            static fn (string $nazev, string $hodnota): string => $nazev . '="' . htmlspecialchars($hodnota) . '"',
+            array_keys($atributy),
+            $atributy,
+        ));
+
+        return $this->input(
+            nazev: 'Přezdívka',
+            typ: 'text',
+            klic: $klic,
+            atributyInputu: $atributyHtml,
+            pripojeneHtml: "<span id=\"{$idNapovedy}\" class=\"formular_napovedaPrezdivky\" aria-live=\"polite\"></span>",
+        );
     }
 
     private function labelRequired(string $requiredHtml): string
@@ -273,7 +314,7 @@ HTML;
         <h2 class="formular_sekceNadpis">Ostatní</h2>
 
         <div class="formular_sloupce">
-            <?php echo $this->input('Přezdívka', 'text', Sql::LOGIN_UZIVATELE); ?>
+            <?php echo $this->inputPrezdivky(); ?>
             <?php echo $this->select(
                 nazev: 'Zobrazení na webu',
                 klic: Sql::ZPUSOB_ZOBRAZENI_NA_WEBU,
@@ -453,7 +494,8 @@ HTML
         $chybaHtml = '';
         $chybaTrida = '';
         if ($chyba = $this->chyby()->klic($klic)) {
-            $chybaHtml = '<div class="formular_chyba">' . $chyba . '</div>';
+            // hlášky jsou prostý text a po přesměrování se čtou z cookie, kterou si klient může podstrčit
+            $chybaHtml = '<div class="formular_chyba">' . htmlspecialchars((string) $chyba) . '</div>';
             $chybaTrida = 'formular_polozka-chyba';
         }
 
