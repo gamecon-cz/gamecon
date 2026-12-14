@@ -28,10 +28,12 @@ $vypisStranky = static function (StavPrekladu $stav, string $blok) use ($prehled
             'nazev' => htmlspecialchars($stranka->nadpis(Jazyk::CESTINA)),
             'id'    => (int)$stranka->id(),
         ]);
-        $t->parse("preklady.{$blok}.radek");
+        $t->parse("preklady.{$blok}.tabulka.radek");
     }
     if ($stranky === []) {
         $t->parse("preklady.{$blok}.nic");
+    } else {
+        $t->parse("preklady.{$blok}.tabulka");
     }
     $t->assign('pocet', count($stranky));
     $t->parse("preklady.{$blok}");
@@ -46,10 +48,12 @@ $vypisEmaily = static function (StavPrekladu $stav, string $blok) use ($prehledP
             'nazev' => htmlspecialchars($definice->nazev),
             'odkaz' => htmlspecialchars(EmailovaSablonaKontrola::odkazNaEditaci($definice->kod, Jazyk::ANGLICTINA)),
         ]);
-        $t->parse("preklady.{$blok}.radek");
+        $t->parse("preklady.{$blok}.tabulka.radek");
     }
     if ($emaily === []) {
         $t->parse("preklady.{$blok}.nic");
+    } else {
+        $t->parse("preklady.{$blok}.tabulka");
     }
     $t->assign('pocet', count($emaily));
     $t->parse("preklady.{$blok}");

@@ -12,6 +12,7 @@
 <h2>Stránky ke kontrole ({pocet})</h2>
 <p>Český text se změnil později než anglický.</p>
 <!-- begin:nic --><p><em>Žádná, všechny anglické stránky odpovídají českým.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
 <table class="vypis">
   <!-- begin:radek -->
   <tr>
@@ -21,12 +22,14 @@
   </tr>
   <!-- end:radek -->
 </table>
+<!-- end:tabulka -->
 <!-- end:strankyZastarale -->
 
 <!-- begin:emailyZastarale -->
 <h2>E-maily ke kontrole ({pocet})</h2>
 <p>České znění se změnilo později než anglické.</p>
 <!-- begin:nic --><p><em>Žádný.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
 <table class="vypis">
   <!-- begin:radek -->
   <tr>
@@ -35,12 +38,14 @@
   </tr>
   <!-- end:radek -->
 </table>
+<!-- end:tabulka -->
 <!-- end:emailyZastarale -->
 
 <!-- begin:strankyChybi -->
 <h2>Stránky jen česky ({pocet})</h2>
 <p>Na anglickém webu se ukážou česky s poznámkou, že překlad zatím není.</p>
 <!-- begin:nic --><p><em>Žádná.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
 <table class="vypis">
   <!-- begin:radek -->
   <tr>
@@ -50,12 +55,14 @@
   </tr>
   <!-- end:radek -->
 </table>
+<!-- end:tabulka -->
 <!-- end:strankyChybi -->
 
 <!-- begin:emailyChybi -->
 <h2>E-maily jen česky ({pocet})</h2>
 <p>Účastníkovi s anglickým účtem přijdou česky.</p>
 <!-- begin:nic --><p><em>Žádný.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
 <table class="vypis">
   <!-- begin:radek -->
   <tr>
@@ -64,6 +71,7 @@
   </tr>
   <!-- end:radek -->
 </table>
+<!-- end:tabulka -->
 <!-- end:emailyChybi -->
 
 <!-- begin:kratke -->

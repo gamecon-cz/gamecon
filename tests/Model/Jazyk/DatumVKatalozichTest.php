@@ -67,9 +67,9 @@ class DatumVKatalozichTest extends TestCase
         ];
 
         self::assertSame(
-            $zacatek->format('l G') . '–' . $konec->format('G'),
+            $zacatek->format('l G:i') . '–' . $konec->format('G:i'),
             Preklad::t('aktivity.termin', $parametry, Jazyk::CESTINA),
-            'Česky jako Aktivita::denCasSkutecny()',
+            'Česky vždy s minutami; stránky a e-maily berou český termín z Aktivita::denCasSkutecny()',
         );
         self::assertSame('Friday 09:30–13:00', Preklad::t('aktivity.termin', $parametry, Jazyk::ANGLICTINA));
     }

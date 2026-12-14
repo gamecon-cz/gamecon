@@ -50,7 +50,8 @@
   Vznikl z jiné verze českého textu, než jaká je tu teď, nebo se k němu nikdo ještě nevyjádřil.
   <!-- end:neovereno -->
   Uprav pole „Obsah anglicky“ a ulož, tím se varování zruší. Když anglický text pořád sedí (v češtině se opravil jen překlep), potvrď to:
-  <form method="post" style="display: inline">
+  <form method="post" style="display: inline"
+        onsubmit="return confirm('Potvrzení znovu načte stránku. Úpravy rozepsané ve formuláři níž, které ještě nejsou uložené, se ztratí. Pokračovat?')">
     <button type="submit" name="potvrditPreklad" value="1">Anglický obsah odpovídá</button>
   </form>
 </div>

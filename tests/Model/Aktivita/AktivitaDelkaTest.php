@@ -26,6 +26,14 @@ class AktivitaDelkaTest extends TestCase
         self::assertSame($delka, $aktivita->delka());
         self::assertSame($delkaTextem, $aktivita->delkaTextem());
         self::assertSame($denCas, $aktivita->denCasSkutecny());
+        self::assertSame($denCas, $aktivita->getDenCasSkutecnyVJazyce(\Gamecon\Jazyk\Jazyk::CESTINA), 'česky i s minutami, jako dřív');
+    }
+
+    public function testDenACasAnglicky(): void
+    {
+        $aktivita = $this->aktivitaVCase('2026-07-17 14:15:00', '2026-07-17 15:30:00');
+
+        self::assertSame('Friday 14:15–15:30', $aktivita->getDenCasSkutecnyVJazyce(\Gamecon\Jazyk\Jazyk::ANGLICTINA));
     }
 
     public static function provideCasy(): array

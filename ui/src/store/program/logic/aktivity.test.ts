@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { aktivitaStatusZAktivity, filtrujAktivity, FiltrAktivit, MapováníTagů } from "./aktivity";
+import { aktivitaStatusZAktivity, filtrujAktivity, FiltrAktivit, filtrZUrlStavu, MapováníTagů } from "./aktivity";
+import { ProgramURLStav, URL_STATE_VÝCHOZÍ_STAV } from "./url";
 import { Aktivita } from "../slices/programDataSlice";
 import { ApiObsazenost } from "../../../api/program";
 import { Pohlavi } from "../../../api/přihlášenýUživatel";
@@ -111,6 +112,28 @@ describe("filtrujAktivity – jazyk aktivity", () => {
   it("víc vybraných jazyků se sčítá", () => {
     expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["en", "nezavisla"] })).toEqual([2, 3, 4]);
     expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["cs", "en"] })).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("filtrZUrlStavu", () => {
+  it("přenese do filtru každý filtr z URL stavu", () => {
+    const urlStav: ProgramURLStav = {
+      ...URL_STATE_VÝCHOZÍ_STAV,
+      filtrPřihlašovatelné: true,
+      filtrVolné: true,
+      filtrLinie: ["RPG"],
+      filtrTagy: [1],
+      filtrJazyk: ["en"],
+      filtrStavAktivit: ["volno"],
+      filtrText: "drak",
+    };
+    const filtr = filtrZUrlStavu(urlStav) as Record<string, unknown>;
+
+    const filtryZUrl = Object.keys(urlStav).filter((klíč) => klíč.startsWith("filtr"));
+    expect(filtryZUrl).toContain("filtrJazyk");
+    for (const klíč of filtryZUrl) {
+      expect(filtr[klíč], klíč).toEqual((urlStav as Record<string, unknown>)[klíč]);
+    }
   });
 });
 

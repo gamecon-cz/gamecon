@@ -8,7 +8,6 @@ use Gamecon\Aktivita\Aktivita;
 use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Jazyk\Jazyk;
-use Gamecon\Jazyk\Preklad;
 
 /**
  * Values of template variables that more e-mails share, written in the language of the e-mail.
@@ -21,16 +20,7 @@ final class HodnotyEmailuVJazyce
      */
     public static function terminAktivity(Aktivita $aktivita, Jazyk $jazyk): string
     {
-        if ($jazyk === Jazyk::CESTINA) {
-            return $aktivita->denCasSkutecny();
-        }
-        $zacatek = $aktivita->denSkutecny();
-        $konec   = $aktivita->konec();
-        if ($zacatek === null || $konec === null) {
-            return '';
-        }
-
-        return Preklad::t('aktivity.termin', ['zacatek' => $zacatek, 'konec' => $konec], $jazyk);
+        return $aktivita->getDenCasSkutecnyVJazyce($jazyk);
     }
 
     /**

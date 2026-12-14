@@ -24,7 +24,7 @@ $jazykStranky = AktualniJazyk::jazyk();
 $html = $stranka->html();
 $tridy = 'stranka';
 if ($stranka->isSNavigaciSekci()) {
-    $navigaceSekci = new NavigaceSekci($html, $stranka->url());
+    $navigaceSekci = new NavigaceSekci($html, $stranka->url(), $stranka->getJazykObsahu());
     // bez nadpisů ## není co navigovat, stránka zůstane v obvyklé šířce
     if ($navigaceSekci->getPolozky() !== []) {
         $html  = $navigaceSekci->getHtml();

@@ -8,7 +8,8 @@ aktivity:
     informace: "Informace:"
     terminy: "Termíny:"
     neomezene: neomezeně
-    termin: "{zacatek, date,EEEE H}–{konec, time,H}"
+    # česky termín skládá Aktivita::denCasSkutecny() (minuty jen když nejsou nulové), tohle je záloha pro jiný jazyk
+    termin: "{zacatek, date,EEEE H:mm}–{konec, time,H:mm}"
     nastaveni_tymu: Nastavení týmu
     prihlasit_tym: Přihlásit tým
     vypraveci: Vypravěči

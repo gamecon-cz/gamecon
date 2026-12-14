@@ -19,6 +19,7 @@ use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Exceptions\ChybaKolizeAktivit;
 use Gamecon\Cas\DatumVJazyce;
 use Gamecon\Jazyk\Jazyk;
+use Gamecon\Jazyk\Preklad;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\Kanaly\EmailovaSablona\HodnotyEmailuVJazyce;
 use Gamecon\Kostymy\PujcovnaKostymu;
@@ -406,6 +407,24 @@ SQL
         }
 
         return '';
+    }
+
+    /**
+     * Den a čas aktivity pro čtenáře v daném jazyce: česky jako {@see denCasSkutecny()} („pátek 19:30–21“),
+     * anglicky „Friday 19:30–21:00“. Prázdné, když aktivita nemá čas.
+     */
+    public function getDenCasSkutecnyVJazyce(Jazyk $jazyk): string
+    {
+        if ($jazyk === Jazyk::CESTINA) {
+            return $this->denCasSkutecny();
+        }
+        $zacatek = $this->denSkutecny();
+        $konec   = $this->konec();
+        if ($zacatek === null || $konec === null) {
+            return '';
+        }
+
+        return Preklad::t('aktivity.termin', ['zacatek' => $zacatek, 'konec' => $konec], $jazyk);
     }
 
     /**

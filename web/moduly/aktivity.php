@@ -177,10 +177,8 @@ foreach ($skupiny as $skupina) {
 
         $t->assign([
             'aktivita'   => $aktivita,
-            // „pátek 19–23“ jako Aktivita::denCasSkutecny(), ten je ale česky vždy (e-mail sledujícím)
-            'denCas'     => $aktivita->zacatek() && $aktivita->konec()
-                ? htmlspecialchars(t('aktivity.termin', ['zacatek' => $aktivita->zacatek(), 'konec' => $aktivita->konec()]))
-                : '',
+            // česky „pátek 19:30–23“ jako dřív Aktivita::denCasSkutecny(), anglicky „Friday 19:30–23:00“
+            'denCas'     => htmlspecialchars($aktivita->getDenCasSkutecnyVJazyce(AktualniJazyk::jazyk())),
             'obsazenost' => $aktivita->obsazenost() ?: '',
             'prihlasit'  => $prihlasit,
         ]);

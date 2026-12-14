@@ -6,6 +6,7 @@ import { pražskéHodiny, pražskéMinuty, pražskýDenVTýdnu } from "../../../
 import { Jazyk } from "../../../i18n";
 import { zkratkaDne } from "../../../i18n/program";
 import { JazykFiltru, jazykAktivity, jazykyFiltruAktivity } from "../../../utils/jazykAktivity";
+import type { ProgramURLStav } from "./url";
 // Pozor musí být defaultní import!
 import FlexSearch from "flexsearch";
 import { Aktivita } from "../slices/programDataSlice";
@@ -49,6 +50,28 @@ export type FiltrAktivit = Partial<{
   filtrText: string,
   filtrInterni: boolean,
 }>;
+
+/**
+ * Z URL stavu programu jen pole, podle kterých se filtruje. Každý filtr z URL (`filtr…`) sem patří, jinak ho program
+ * ukáže ve výběru i v adrese, ale nefiltruje podle něj (hlídá test).
+ */
+export const filtrZUrlStavu = (urlStav: ProgramURLStav): FiltrAktivit => ({
+  ročník: urlStav.ročník,
+  výběr: urlStav.výběr,
+  filtrPřihlašovatelné: urlStav.filtrPřihlašovatelné,
+  filtrVolné: urlStav.filtrVolné,
+  filtrLinie: urlStav.filtrLinie,
+  filtrTagy: urlStav.filtrTagy,
+  filtrJazyk: urlStav.filtrJazyk,
+  filtrStavAktivit: urlStav.filtrStavAktivit,
+  filtrText: urlStav.filtrText,
+  // URL stav používá klíč `zobrazInterni` (přepínač „Interní"), ale filtr
+  // (filtrujAktivity) čte `filtrInterni`. Bez tohoto přemostění by
+  // `filtrInterni` bylo vždy undefined → interní (nepublikované technické/
+  // brigádnické) aktivity by se skrývaly pro všechny a tlačítko „Interní"
+  // by nedělalo nic.
+  filtrInterni: urlStav.zobrazInterni,
+});
 
 export const aktivitaStatusZAktivity = (
   aktivita: Aktivita,

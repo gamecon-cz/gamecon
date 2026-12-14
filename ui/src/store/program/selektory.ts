@@ -1,7 +1,7 @@
 import { useProgramStore } from ".";
 import { Pohlavi, ApiUživatel } from "../../api/přihlášenýUživatel";
 import { ProgramTabulkaVýběr, ProgramURLStav } from "./logic/url";
-import { FiltrAktivit, filtrujAktivity, MapováníTagů, spočítejAktivityProŠtítky, vytvořMapováníTagů } from "./logic/aktivity";
+import { FiltrAktivit, filtrujAktivity, MapováníTagů, spočítejAktivityProŠtítky, vytvořMapováníTagů, filtrZUrlStavu } from "./logic/aktivity";
 import { PRÁZDNÉ_POLE } from "../../utils";
 import { názvyLinií, štítkyPodleKategorie } from "../../i18n/nazvy";
 import { useMemo } from "preact/hooks";
@@ -14,22 +14,7 @@ const useFiltrAktivitNeboZeStavu = (aktivitaFiltr?: FiltrAktivit): FiltrAktivit 
   // Jen pole, podle kterých se filtruje: otevření náhledu aktivity (aktivitaNáhledId) ani jiná změna URL stavu
   // nesmí vrátit nový filtr, jinak by se program znovu filtroval a počítal při každém kliknutí. useShallow vrací
   // pořád tentýž objekt, dokud se žádné pole nezmění.
-  const filtrZeStavu = useProgramStore(useShallow((s): FiltrAktivit => ({
-    ročník: s.urlStav.ročník,
-    výběr: s.urlStav.výběr,
-    filtrPřihlašovatelné: s.urlStav.filtrPřihlašovatelné,
-    filtrVolné: s.urlStav.filtrVolné,
-    filtrLinie: s.urlStav.filtrLinie,
-    filtrTagy: s.urlStav.filtrTagy,
-    filtrStavAktivit: s.urlStav.filtrStavAktivit,
-    filtrText: s.urlStav.filtrText,
-    // URL stav používá klíč `zobrazInterni` (přepínač „Interní"), ale filtr
-    // (filtrujAktivity) čte `filtrInterni`. Bez tohoto přemostění by
-    // `filtrInterni` bylo vždy undefined → interní (nepublikované technické/
-    // brigádnické) aktivity by se skrývaly pro všechny a tlačítko „Interní"
-    // by nedělalo nic.
-    filtrInterni: s.urlStav.zobrazInterni,
-  })));
+  const filtrZeStavu = useProgramStore(useShallow((s): FiltrAktivit => filtrZUrlStavu(s.urlStav)));
 
   return aktivitaFiltr ?? filtrZeStavu;
 };
