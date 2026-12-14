@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Kanaly;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Kanaly\Exceptions\ChybiEmailoveNastaveni;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
@@ -45,6 +46,7 @@ class GcMail
      */
     private array $obrazkyInline = [];
     private ?string $sablona = null;
+    private ?Jazyk $jazykSablony = null;
     /**
      * @var string[]
      */
@@ -90,11 +92,13 @@ class GcMail
     }
 
     /**
-     * The code of the e-mail template the message comes from, kept in the log of sent mails so they can be counted per template.
+     * The code of the e-mail template the message comes from and the language of its wording, kept in the log of sent
+     * mails so they can be counted per template.
      */
-    public function sablona(KodEmailoveSablonyEnum $kod): self
+    public function sablona(KodEmailoveSablonyEnum $kod, Jazyk $jazyk = Jazyk::CESTINA): self
     {
-        $this->sablona = $kod->value;
+        $this->sablona      = $kod->value;
+        $this->jazykSablony = $jazyk;
 
         return $this;
     }
@@ -208,6 +212,7 @@ class GcMail
             chyba: $chyba,
             sablona: $this->sablona,
             rocnik: $this->systemoveNastaveni->rocnik(),
+            jazyk: $this->jazykSablony?->value,
         );
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Kanaly\EmailovaSablona;
 
+use Gamecon\Jazyk\Jazyk;
+
 readonly class UlozenaEmailovaSablona
 {
     public function __construct(
@@ -12,6 +14,7 @@ readonly class UlozenaEmailovaSablona
         public string $text,
         public ?int $zmenil = null,
         public ?\DateTimeInterface $zmenenoKdy = null,
+        public Jazyk $jazyk = Jazyk::CESTINA,
     ) {
     }
 

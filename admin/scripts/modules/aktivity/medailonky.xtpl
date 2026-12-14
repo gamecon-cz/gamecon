@@ -6,13 +6,14 @@
   Vytvořit nový medailonek pro uživatele ID <input type="text" name="noveId"> <input type="submit" value="vytvořit">
 </form>
 
-<p>Horní část medailonku je obecná. Dolní část medailonku je pro DrD.</p>
+<p>Text o sobě je česky a anglicky. Na českém webu se ukáže český, na anglickém anglický; když jeden chybí, ukáže se ten druhý. Profil pro DrD je jen česky.</p>
 
 <table class="vypis">
   <tr>
     <th>ID uživatele</th>
     <th>Uživatel</th>
     <th>Popis</th>
+    <th>Anglicky</th>
     <th>DrD</th>
     <th>Fotka</th>
     <th>Ke schválení</th>
@@ -25,6 +26,11 @@
     <td style="text-align: center">
       <div class="hinted">{maPopisOSobe}
         <div class="hint">{oSobe}</div>
+      </div>
+    </td>
+    <td style="text-align: center">
+      <div class="hinted">{maPopisOSobeEn}
+        <div class="hint" lang="en">{oSobeEn}</div>
       </div>
     </td>
     <td style="text-align: center">

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Aktivita\Korektura;
 
+use Gamecon\Aktivita\JazykAktivity;
+
 /**
  * Texts of one activity (a family of instances) sent out for proofreading, with the AI's proposal.
  * A proposed text is null where the AI changed nothing.
@@ -22,6 +24,8 @@ readonly class KorekturaTextu
         public ?string $zmeny,
         // the batch of the AI API the texts wait in, null when they are not sent through the API
         public ?string $idDavkyAi = null,
+        // the language the activity is run in now, null for a deleted activity
+        public ?JazykAktivity $jazyk = null,
     ) {
     }
 

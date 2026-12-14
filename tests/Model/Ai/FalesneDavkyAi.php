@@ -88,7 +88,7 @@ class FalesneDavkyAi implements DavkyAi
     {
         $this->odpovedi[$idDavky] = [];
         foreach ($this->odeslane[$idDavky]['zpravy'] as $idPozadavku => $zprava) {
-            preg_match('~<gc-aktivita id="(\d+)">~', $zprava, $shoda);
+            preg_match('~<gc-aktivita id="(\d+)"~', $zprava, $shoda);
             $this->odpovedi[$idDavky][$idPozadavku] = $odpovedNaAktivitu((int) $shoda[1]);
         }
     }
@@ -118,7 +118,7 @@ class FalesneDavkyAi implements DavkyAi
     {
         $zpravy = [];
         foreach ($this->odeslane[$idDavky]['zpravy'] as $zprava) {
-            preg_match('~<gc-aktivita id="(\d+)">~', $zprava, $shoda);
+            preg_match('~<gc-aktivita id="(\d+)"~', $zprava, $shoda);
             $zpravy[(int) $shoda[1]] = $zprava;
         }
 

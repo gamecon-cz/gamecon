@@ -7,6 +7,7 @@ namespace Gamecon\Tests\Model\Aktivita\Korektura;
 use Gamecon\Ai\Exceptions\ChybaApiAi;
 use Gamecon\Ai\OdpovedAiNaPozadavek;
 use Gamecon\Ai\PoskytovatelAi;
+use Gamecon\Aktivita\JazykAktivity;
 use Gamecon\Aktivita\Korektura\Exceptions\KorekturuNelzeVyridit;
 use Gamecon\Aktivita\Korektura\KorekturyTextu;
 use Gamecon\Aktivita\Korektura\KorekturyTextuRepository;
@@ -66,7 +67,7 @@ class KorekturyTextuTest extends AbstractTestDb
             'Exportovaná aktivita se znovu nevyexportuje',
         );
         self::assertStringContainsString(
-            '<gc-aktivita id="' . $neopravena . '">',
+            '<gc-aktivita id="' . $neopravena . '"',
             $this->korektury->soubor($baliky[0]),
         );
     }
@@ -105,9 +106,9 @@ class KorekturyTextuTest extends AbstractTestDb
         );
         $obsahy = array_values($soubory);
         self::assertSame($this->korektury->soubor($baliky[0]), $obsahy[0], 'Stejný soubor jako stažení jednoho balíku');
-        self::assertStringContainsString('<gc-aktivita id="' . $prvni . '">', $obsahy[0]);
-        self::assertStringNotContainsString('<gc-aktivita id="' . $druha . '">', $obsahy[0]);
-        self::assertStringContainsString('<gc-aktivita id="' . $druha . '">', $obsahy[1]);
+        self::assertStringContainsString('<gc-aktivita id="' . $prvni . '"', $obsahy[0]);
+        self::assertStringNotContainsString('<gc-aktivita id="' . $druha . '"', $obsahy[0]);
+        self::assertStringContainsString('<gc-aktivita id="' . $druha . '"', $obsahy[1]);
         self::assertStringEndsWith('.zip', $this->korektury->nazevZipu());
     }
 
@@ -341,11 +342,34 @@ TEXT,
         $baliky = $this->korektury->exportuj(1000, \Uzivatel::SYSTEM);
         $soubor = $this->korektury->soubor($baliky[0]);
 
-        $blokAktivity = substr($soubor, strpos($soubor, '<gc-aktivita id="' . $letosni . '">'));
+        $blokAktivity = substr($soubor, strpos($soubor, '<gc-aktivita id="' . $letosni . '"'));
         $blokAktivity = substr($blokAktivity, 0, strpos($blokAktivity, '</gc-aktivita>'));
         self::assertStringContainsString('<gc-drivejsi rok="' . ($rocnik - 1) . '">', $blokAktivity);
         self::assertStringContainsString('Loňský opravený popis.', $blokAktivity);
         self::assertStringNotContainsString('neopravený', $blokAktivity);
+    }
+
+    /**
+     * The AI gets the language the activity is run in as a hint, as the activity has it when the file is made.
+     *
+     * @test
+     */
+    public function souborIPozadavekNaAiNesouJazykAktivity(): void
+    {
+        $ceska = $this->vytvorAktivitu('Česká');
+        $anglicka = $this->vytvorAktivitu('English one');
+        $balik = $this->korektury->exportuj(1000, \Uzivatel::SYSTEM)[0];
+        dbQuery('UPDATE akce_seznam SET jazyk = $0 WHERE id_akce = $1', [JazykAktivity::ANGLICKY->value, $anglicka]);
+
+        $soubor = $this->korektury->soubor($balik);
+        self::assertStringContainsString('<gc-aktivita id="' . $ceska . '" jazyk="cs">', $soubor);
+        self::assertStringContainsString('<gc-aktivita id="' . $anglicka . '" jazyk="en">', $soubor, 'Jazyk nastavený po exportu');
+
+        $this->korektury->posliAi($balik);
+        self::assertStringStartsWith(
+            '<gc-aktivita id="' . $anglicka . '" jazyk="en">',
+            $this->davkyAi->zpravyPodleAktivit($this->davkyAi->posledniDavka())[$anglicka],
+        );
     }
 
     /**
@@ -376,7 +400,7 @@ TEXT,
         self::assertSame(0, $this->korektury->posliAi(null), 'Co už u AI je, znovu nejde');
         self::assertCount(1, $this->davkyAi->odeslane);
         self::assertStringContainsString(
-            '<gc-aktivita id="' . $prvni . '">',
+            '<gc-aktivita id="' . $prvni . '"',
             $this->korektury->soubor($balik),
             'Odeslané texty jdou dál stáhnout do chatu',
         );

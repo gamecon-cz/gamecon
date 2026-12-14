@@ -97,6 +97,12 @@ SQL, [
                     0 => self::$idVypraveceBezAktivit,
                     1 => Role::LETOSNI_VYPRAVEC(ROCNIK),
                 ]);
+                // zahraniční vypravěč napsal medailonek jen anglicky
+                dbQuery(<<<'SQL'
+INSERT INTO medailonky(id_uzivatele, o_sobe, o_sobe_en, drd) VALUES ($0, '', 'I run "spooky" games.', '')
+SQL, [
+                    0 => self::$idVypraveceBezAktivit,
+                ]);
             },
         ];
     }
@@ -290,6 +296,29 @@ SQL, [
     {
         self::assertSame(200, $this->stahniVerejnouStranku('web/' . self::$idUzivateleSMedailonkem)['status']);
         self::assertSame(200, $this->stahniVerejnouStranku('web/' . self::$idVypraveceBezAktivit)['status']);
+    }
+
+    /**
+     * Přehled vypravěčů je přeložený; medailonek jen anglicky ukáže i český přehled, s `lang` a anglickými uvozovkami.
+     *
+     * @test
+     */
+    public function prehledVypravecuJeAnglickyAMedailonekVJinemJazyceMaLang(): void
+    {
+        $anglicky = $this->stahniVerejnouStranku('web/en/vypraveci');
+        self::assertSame(200, $anglicky['status']);
+        self::assertStringContainsString('<h1>GameCon ' . ROCNIK . ' Game Masters', $anglicky['telo']);
+        self::assertStringContainsString('<summary>In their own words</summary>', $anglicky['telo']);
+        self::assertStringNotContainsString('Vypravěči GameConu', $anglicky['telo']);
+        self::assertStringContainsString('<link rel="alternate" hreflang="cs"', $anglicky['telo']);
+        self::assertStringContainsString(
+            '<div class="medailonek_text" lang="en"><p>I run “spooky” games.</p>',
+            $anglicky['telo'],
+        );
+
+        $cesky = $this->stahniVerejnouStranku('web/vypraveci')['telo'];
+        self::assertStringContainsString('<summary>O sobě píše</summary>', $cesky);
+        self::assertStringContainsString('<div class="medailonek_text" lang="en"><p>I run “spooky” games.</p>', $cesky);
     }
 
     /**

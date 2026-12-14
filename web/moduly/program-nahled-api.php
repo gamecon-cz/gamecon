@@ -30,7 +30,7 @@ echo json_encode([
         },
         $a->organizatori(),
     ),
-    'stitky'      => array_map('mb_ucfirst', $a->tagy()),
+    'stitky'      => array_map('mb_ucfirst', $a->getNazvyTaguVJazyce()),
     'cena'        => $a->cenaTextem(),
     'cas'         => $a->zacatek()->format('G:i') . '&ndash;' . $a->konec()->format('G:i'),
     'obsazenost'  => $a->obsazenost(),

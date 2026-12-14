@@ -6,17 +6,53 @@
   <a href="web/editace-stranek?akce=nova" class="tlacitko" style="font-size: larger">Přidat stránku</a>
 </div>
 
+<p class="strankyAnglicky_filtr">
+  Anglická verze:
+  <a href="web/editace-stranek" class="strankyAnglicky_volba{filtrVseVybrany}">všechny</a>
+  <!-- begin:filtr -->
+  <a href="web/editace-stranek?anglicky={filtrStav}" class="strankyAnglicky_volba{filtrVybrany}">{filtrPopisek} ({filtrPocet})</a>
+  <!-- end:filtr -->
+  · <a href="web/preklady">přehled všech překladů</a>
+</p>
+
+<style>
+  .strankyAnglicky_volba { margin-left: 0.6em; }
+  .strankyAnglicky_volba.vybrany { font-weight: bold; text-decoration: none; }
+  .strankyAnglicky-zastaraly { color: #b45309; font-weight: bold; }
+  .strankyAnglicky-chybi, .strankyAnglicky-presmerovani { opacity: 0.6; }
+</style>
+
 <table class="vypis">
   <tr>
     <th>URL</th>
+    <th title="Anglický obsah stránky pro anglický web (/en/…)">Anglicky</th>
     <th>Akce</th>
   </tr>
   <!-- begin:radek -->
   <tr>
     <td>{stranka.url}</td>
+    <td><span class="strankyAnglicky-{anglickyTrida}" title="{anglickyTitle}">{anglicky}</span></td>
     <td><a href="web/editace-stranek?id={stranka.id}" class="tlacitko">upravit</a></td>
   </tr>
   <!-- end:radek -->
 </table>
 
 <!-- end:editaceStranek -->
+
+<!-- begin:zastaralyPreklad -->
+<div class="warning no-image">
+  <!-- begin:potvrzenoKdy -->
+  <strong>Anglický obsah nejspíš neodpovídá českému.</strong>
+  Český text se změnil po {potvrzenoKdy}, kdy byl anglický naposledy upraven nebo potvrzen.
+  <!-- end:potvrzenoKdy -->
+  <!-- begin:neovereno -->
+  <strong>U anglického obsahu není ověřené, že odpovídá českému.</strong>
+  Vznikl z jiné verze českého textu, než jaká je tu teď, nebo se k němu nikdo ještě nevyjádřil.
+  <!-- end:neovereno -->
+  Uprav pole „Obsah anglicky“ a ulož, tím se varování zruší. Když anglický text pořád sedí (v češtině se opravil jen překlep), potvrď to:
+  <form method="post" style="display: inline"
+        onsubmit="return confirm('Potvrzení znovu načte stránku. Úpravy rozepsané ve formuláři níž, které ještě nejsou uložené, se ztratí. Pokračovat?')">
+    <button type="submit" name="potvrditPreklad" value="1">Anglický obsah odpovídá</button>
+  </form>
+</div>
+<!-- end:zastaralyPreklad -->

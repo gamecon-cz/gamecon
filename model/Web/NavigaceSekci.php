@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Web;
 
+use Gamecon\Jazyk\Jazyk;
+
 /**
  * Rozdělí vykreslenou stránku z adminu na sekce podle nadpisů `<h2>` a sestaví k nim navigaci, která
  * na širokém monitoru stojí vedle textu a na telefonu nad ním (zvýraznění aktuální sekce dělá
@@ -30,10 +32,13 @@ final class NavigaceSekci
     /**
      * @param string $urlStranky cesta stránky na webu (`prakticke-informace`): web má `<base href>` na kořen,
      *                           holý odkaz `#sekce` by tedy vedl na titulní stránku
+     * @param Jazyk|null $jazykObsahu jazyk textu stránky, v něm je popisek navigace (položky jsou nadpisy z textu);
+     *                                null je jazyk požadavku
      */
     public function __construct(
         string                  $html,
         private readonly string $urlStranky,
+        private readonly ?Jazyk $jazykObsahu = null,
     ) {
         $this->rozdel($html);
     }
@@ -80,7 +85,7 @@ final class NavigaceSekci
 
         return '<div class="stranka_uvod">' . $this->uvod . '</div>'
             . '<div class="stranka_sekce-obal">'
-            . '<nav class="stranka_navigace" aria-label="Obsah stránky"><ol>' . $polozky . '</ol></nav>'
+            . '<nav class="stranka_navigace" aria-label="' . htmlspecialchars(t('stranka.navigace_sekci', [], $this->jazykObsahu)) . '"><ol>' . $polozky . '</ol></nav>'
             . '<div class="stranka_sekce-obsah">' . $sekce . '</div>'
             . '</div>';
     }

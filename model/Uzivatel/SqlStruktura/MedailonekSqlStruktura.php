@@ -10,5 +10,6 @@ class MedailonekSqlStruktura
 
     public const ID_UZIVATELE = 'id_uzivatele';
     public const O_SOBE       = 'o_sobe';
+    public const O_SOBE_EN    = 'o_sobe_en';
     public const DRD          = 'drd';
 }

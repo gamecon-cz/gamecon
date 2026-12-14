@@ -438,6 +438,14 @@ final class PrevodObrazkuNaAvif
                     ++$soubezne;
                     continue;
                 }
+                if ($naostro && $zdroj['tabulka'] === 'stranky' && isset($zmeny['obsah'])) {
+                    // změna přípon v českém obsahu není změna textu, anglický obsah kvůli ní nezastará
+                    (new StavPrekladuStranek())->poStrojovemPrepisu(
+                        (int)$radek['klic'],
+                        $zmeny['obsah']['puvodni'],
+                        $zmeny['obsah']['novy'],
+                    );
+                }
                 $prepsano[$zdroj['tabulka']] = ($prepsano[$zdroj['tabulka']] ?? 0) + 1;
             }
         }

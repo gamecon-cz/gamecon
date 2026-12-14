@@ -8,6 +8,7 @@
  * submenu_order: 2
  */
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Uzivatel\Medailonek;
 use Gamecon\Uzivatel\MedailonekKeSchvaleni;
 use Gamecon\Uzivatel\SchvaleniMedailonku;
@@ -86,11 +87,17 @@ foreach (Medailonek::zVsech() as $medailonek) {
     $template->assign('uzivatelId', $uzivatelMedailonku->id());
     // jméno i přezdívku si uživatel píše sám a XTemplate neescapuje
     $template->assign('jmenoNick', htmlspecialchars((string)$uzivatelMedailonku->jmenoNick()));
-    $template->assign('maPopisOSobe', trim($medailonek->oSobe()) !== ''
+    $textOSobe = $medailonek->getTextOSobe();
+    $template->assign('maPopisOSobe', $textOSobe->maText(Jazyk::CESTINA)
         ? '✅'
         : '❌'
     );
-    $template->assign('oSobe', $medailonek->oSobe());
+    $template->assign('oSobe', $textOSobe->getHtml(Jazyk::CESTINA));
+    $template->assign('maPopisOSobeEn', $textOSobe->maText(Jazyk::ANGLICTINA)
+        ? '✅'
+        : '❌'
+    );
+    $template->assign('oSobeEn', $textOSobe->getHtml(Jazyk::ANGLICTINA));
     $template->assign('maDrdPopis', trim($medailonek->drd()) !== ''
         ? '✅'
         : '❌'

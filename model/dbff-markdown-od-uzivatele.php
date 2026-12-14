@@ -12,7 +12,7 @@ class DbffMarkdownOdUzivatele extends DbffMarkdownDirect
 {
     protected function nahledHtml(): string
     {
-        return BezpecneHtml::zMarkdownu($this->value());
+        return BezpecneHtml::zMarkdownu($this->value(), $this->getJazykTextu());
     }
 
     protected function isTextOdUzivatele(): bool

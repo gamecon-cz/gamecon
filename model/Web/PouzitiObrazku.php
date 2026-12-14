@@ -26,8 +26,8 @@ class PouzitiObrazku
      */
     public const ODKAZY_Z_KODU = [
         'obsah/download/tiskova_kronika.pdf'                   => 'QR kódy (web/moduly/qrka.php)',
-        'obsah/materialy/{rocnik}/souhlas_rodicu_{rocnik}.pdf' => 'přihláška (web/sablony/blackarrow/prihlaska.xtpl)',
-        'obsah/materialy/2026/velikosti_mikin.pdf'             => 'přihláška (web/sablony/blackarrow/prihlaska.xtpl)',
+        'obsah/materialy/{rocnik}/souhlas_rodicu_{rocnik}.pdf' => 'přihláška (web/moduly/prihlaska/prihlaska.php)',
+        'obsah/materialy/2026/velikosti_mikin.pdf'             => 'přihláška (web/moduly/prihlaska/prihlaska.php)',
     ];
 
     /**
@@ -219,7 +219,8 @@ class PouzitiObrazku
                 'zdroj'        => 'stranky',
                 'tabulka'      => 'stranky',
                 'klic'         => 'id_stranky',
-                'sloupceTextu' => ['obsah'],
+                // anglický obsah odkazuje na tytéž obrázky, smazat ani převést se bez něj nesmí
+                'sloupceTextu' => ['obsah', 'obsah_en'],
                 'razeni'       => 'url_stranky',
                 'popisMista'   => static fn (array $stranka): array => [
                     'popis' => 'stránka ' . $stranka['url_stranky'],
@@ -270,6 +271,7 @@ class PouzitiObrazku
                 'klic'         => MedailonekSql::ID_UZIVATELE,
                 'sloupceTextu' => [
                     MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::O_SOBE,
+                    MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::O_SOBE_EN,
                     MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::DRD,
                 ],
                 'razeni'       => MedailonekSql::MEDAILONKY_TABULKA . '.' . MedailonekSql::ID_UZIVATELE,
@@ -300,6 +302,7 @@ class PouzitiObrazku
                 'klic'         => MedailonekSql::ID_UZIVATELE,
                 'sloupceTextu' => [
                     MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::O_SOBE,
+                    MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::O_SOBE_EN,
                 ],
                 'razeni'       => MedailonekKeSchvaleni::TABULKA . '.' . MedailonekSql::ID_UZIVATELE,
                 'popisMista'   => static fn (array $medailonek): array => [

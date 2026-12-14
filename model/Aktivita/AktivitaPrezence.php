@@ -4,6 +4,7 @@ namespace Gamecon\Aktivita;
 
 use Gamecon\Aktivita\SqlStruktura\AkcePrihlaseniLogSqlStruktura as LogSql;
 use Gamecon\Exceptions\ChybaKolizeAktivit;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailoveSablony;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Symfony\Component\Filesystem\Filesystem;
@@ -259,12 +260,14 @@ class AktivitaPrezence
             return;
         }
 
-        (new EmailoveSablony($this->systemoveNastaveni))
+        $sablony = new EmailoveSablony($this->systemoveNastaveni);
+        $jazyk   = $sablony->jazykProUcet(KodEmailoveSablonyEnum::NEDOSTAVENI_SE_NA_AKTIVITU, $u);
+        $sablony
             ->vytvorMail(KodEmailoveSablonyEnum::NEDOSTAVENI_SE_NA_AKTIVITU, [
                 'aktivita'         => $this->aktivita->nazev(),
-                'lhuta_bez_pokuty' => $this->doKdyJeAktivitaBezPokuty(),
+                'lhuta_bez_pokuty' => $this->doKdyJeAktivitaBezPokuty($jazyk),
                 'pokuta_procenta'  => $this->procentaZaPozdniOdhlaseni(),
-            ])
+            ], $jazyk)
             ->adresat($u->mail())
             ->odeslat();
     }
@@ -274,18 +277,23 @@ class AktivitaPrezence
         return AkcePrihlaseniStavy::zId(AkcePrihlaseniStavy::POZDE_ZRUSIL_ID)->platbaProcent();
     }
 
-    private function doKdyJeAktivitaBezPokuty(): string
+    private function doKdyJeAktivitaBezPokuty(Jazyk $jazyk): string
     {
-        if (!$this->systemoveNastaveni->kontrolovatPokutuZaOdhlaseni()) {
-            return 'hodinu'; // tohle není pravda, nebudeme počítat storno vůbec o:-)
-        }
-        $hodin = $this->systemoveNastaveni->kolikHodinPredAktivitouUzJePokutaZaOdhlaseni();
+        $hodin = $this->systemoveNastaveni->kontrolovatPokutuZaOdhlaseni()
+            ? $this->systemoveNastaveni->kolikHodinPredAktivitouUzJePokutaZaOdhlaseni()
+            : 1; // tohle není pravda, nebudeme počítat storno vůbec o:-)
 
-        return $this->hodinSlovne($hodin);
+        return $this->hodinSlovne($hodin, $jazyk);
     }
 
-    private function hodinSlovne(int $hodin): string
+    private function hodinSlovne(int $hodin, Jazyk $jazyk): string
     {
+        if ($jazyk === Jazyk::ANGLICTINA) {
+            return $hodin === 1
+                ? 'an hour'
+                : $hodin . ' hours';
+        }
+
         if ($hodin === 1) {
             return 'hodinu';
         }

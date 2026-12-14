@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Tests\Model\Kanaly\EmailovaSablona;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaRepository;
 use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 use Gamecon\Tests\Db\AbstractTestDb;
@@ -127,5 +128,57 @@ SQL,
 
         self::assertArrayNotHasKey('kod_z_novejsi_verze', $sablony);
         self::assertArrayHasKey(KodEmailoveSablonyEnum::OBNOVA_HESLA->value, $sablony);
+    }
+
+    /**
+     * @test
+     */
+    public function anglickeZneniSeUkladaVedleCeskehoASmazeSeZvlast(): void
+    {
+        $repository = new EmailovaSablonaRepository();
+        $ceskyText = $repository->dej(KodEmailoveSablonyEnum::OBNOVA_HESLA)->text;
+
+        $repository->uloz(KodEmailoveSablonyEnum::OBNOVA_HESLA, 'Password reset', 'Reset %odkaz%', \Uzivatel::SYSTEM, Jazyk::ANGLICTINA);
+        $anglicke = (new EmailovaSablonaRepository())->dej(KodEmailoveSablonyEnum::OBNOVA_HESLA, Jazyk::ANGLICTINA);
+        self::assertNotNull($anglicke);
+        self::assertSame('Password reset', $anglicke->predmet);
+        self::assertSame(Jazyk::ANGLICTINA, $anglicke->jazyk);
+        self::assertSame($ceskyText, (new EmailovaSablonaRepository())->dej(KodEmailoveSablonyEnum::OBNOVA_HESLA)->text);
+
+        $repository->smaz(KodEmailoveSablonyEnum::OBNOVA_HESLA, Jazyk::ANGLICTINA);
+        self::assertNull((new EmailovaSablonaRepository())->dej(KodEmailoveSablonyEnum::OBNOVA_HESLA, Jazyk::ANGLICTINA));
+        self::assertSame($ceskyText, (new EmailovaSablonaRepository())->dej(KodEmailoveSablonyEnum::OBNOVA_HESLA)->text);
+    }
+
+    /**
+     * @test
+     */
+    public function emailTymuAnglickeZneniMitNesmi(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        (new EmailovaSablonaRepository())->uloz(KodEmailoveSablonyEnum::CFO_PROMLCENI_NIKDO, 'Subject', 'Text %gc_skoncil%', \Uzivatel::SYSTEM, Jazyk::ANGLICTINA);
+    }
+
+    /**
+     * @test
+     */
+    public function ceskeZneniSmazatNejde(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        (new EmailovaSablonaRepository())->smaz(KodEmailoveSablonyEnum::OBNOVA_HESLA, Jazyk::CESTINA);
+    }
+
+    /**
+     * @test
+     */
+    public function databazeOdmitneNeznamyJazyk(): void
+    {
+        $this->expectException(\DbException::class);
+
+        dbQuery(<<<'SQL'
+INSERT INTO emailova_sablona(kod, jazyk, predmet, text) VALUES ('cfo_promlceni_nikdo', 'EN', 'Předmět', 'Text')
+SQL);
     }
 }

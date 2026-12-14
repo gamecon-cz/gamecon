@@ -13,7 +13,7 @@ class MailLogger
 {
     private const SOUBOR_SQLITE = 'maily.sqlite';
 
-    private const DODAVANE_SLOUPCE = ['telo_html' => 'TEXT', 'sablona' => 'TEXT', 'rocnik' => 'INTEGER'];
+    private const DODAVANE_SLOUPCE = ['telo_html' => 'TEXT', 'sablona' => 'TEXT', 'rocnik' => 'INTEGER', 'jazyk' => 'TEXT'];
 
     private ?EPDO $sqlite = null;
 
@@ -41,10 +41,13 @@ class MailLogger
         ?string $chyba = null,
         ?string $sablona = null,
         ?int    $rocnik = null,
+        ?string $jazyk = null,
     ): void {
         $dotaz = $this->databaze()->prepare(
-            'INSERT INTO maily (kdy, predmet, predmet_lower, format, adresati, prilohy_count, telo, telo_html, chyba, sablona, rocnik)
-             VALUES (:kdy, :predmet, :predmet_lower, :format, :adresati, :prilohy_count, :telo, :telo_html, :chyba, :sablona, :rocnik)'
+            <<<'SQL'
+            INSERT INTO maily (kdy, predmet, predmet_lower, format, adresati, prilohy_count, telo, telo_html, chyba, sablona, rocnik, jazyk)
+            VALUES (:kdy, :predmet, :predmet_lower, :format, :adresati, :prilohy_count, :telo, :telo_html, :chyba, :sablona, :rocnik, :jazyk)
+            SQL,
         );
         $dotaz->execute([
             ':kdy'           => date('c'),
@@ -58,6 +61,7 @@ class MailLogger
             ':chyba'         => $chyba,
             ':sablona'       => $sablona,
             ':rocnik'        => $rocnik,
+            ':jazyk'         => $jazyk,
         ]);
     }
 
@@ -110,11 +114,13 @@ class MailLogger
         $orderBy           = $this->bezpecnyOrderBy($razeniSloupec, $razeniSmer);
 
         $dotaz = $this->databaze()->prepare(
-            "SELECT id, kdy, predmet, format, adresati, prilohy_count, chyba, sablona, rocnik
-             FROM maily
-             $kde
-             ORDER BY $orderBy
-             LIMIT :limit OFFSET :offset"
+            <<<SQL
+            SELECT id, kdy, predmet, format, adresati, prilohy_count, chyba, sablona, rocnik, jazyk
+            FROM maily
+            $kde
+            ORDER BY $orderBy
+            LIMIT :limit OFFSET :offset
+            SQL,
         );
         foreach ($parametry as $klic => $hodnota) {
             $dotaz->bindValue($klic, $hodnota);
@@ -132,9 +138,11 @@ class MailLogger
     public function detail(int $id): ?array
     {
         $dotaz = $this->databaze()->prepare(
-            'SELECT id, kdy, predmet, format, adresati, prilohy_count, telo, telo_html, chyba, sablona, rocnik
-             FROM maily
-             WHERE id = :id'
+            <<<'SQL'
+            SELECT id, kdy, predmet, format, adresati, prilohy_count, telo, telo_html, chyba, sablona, rocnik, jazyk
+            FROM maily
+            WHERE id = :id
+            SQL,
         );
         $dotaz->bindValue(':id', $id, PDO::PARAM_INT);
         $dotaz->execute();
@@ -200,7 +208,8 @@ class MailLogger
                 telo_html       TEXT,
                 chyba           TEXT,
                 sablona         TEXT,
-                rocnik          INTEGER
+                rocnik          INTEGER,
+                jazyk           TEXT
             )
             SQLITE3);
 

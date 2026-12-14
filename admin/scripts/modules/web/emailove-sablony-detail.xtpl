@@ -29,6 +29,10 @@
     </tbody>
 </table>
 
+{jazyky}
+
 {editor}
+
+{smazani}
 
 <!-- end: detail -->

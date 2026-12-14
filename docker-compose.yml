@@ -62,6 +62,10 @@ services:
 
   sql.gamecon.tests:
     <<: *mariadb-common
+    # Web tests go through Apache, and each of its workers keeps a connection to every test database it has served.
+    # One run of the whole suite makes dozens of test databases, so the default limit of 151 connections runs out
+    # near the end of the run ("Too many connections" in whichever web test comes last).
+    command: ["--max-connections=1000"]
     tmpfs:
       - /var/lib/mysql
     ports: []

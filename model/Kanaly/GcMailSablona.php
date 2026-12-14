@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gamecon\Kanaly;
 
+use Gamecon\Jazyk\Jazyk;
+
 /**
  * Obalí obsah mailu do brandované HTML šablony ve stylu gamecon.cz
  * (červené záhlaví s logem, světlé tělo, patička).
@@ -39,9 +41,11 @@ class GcMailSablona
 
     /**
      * @param string $obsahHtml inner content of the mail (already HTML, e.g. from {@see \Gamecon\Kanaly\EmailovaSablona\EmailoveSablony::vykresli()})
+     * @param Jazyk $jazyk language of the content, for the `lang` of the document
      */
-    public static function obal(string $obsahHtml, string $nadpis = ''): string
+    public static function obal(string $obsahHtml, string $nadpis = '', Jazyk $jazyk = Jazyk::CESTINA): string
     {
+        $kodJazyka = $jazyk->value;
         $cervena = self::CERVENA;
         $tmava = self::TMAVA;
         $kremova = self::KREMOVA;
@@ -56,7 +60,7 @@ class GcMailSablona
 
         return <<<HTML
             <!DOCTYPE html>
-            <html lang="cs">
+            <html lang="{$kodJazyka}">
             <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">

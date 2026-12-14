@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Tests\Model\Kanaly\EmailovaSablona;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaRepository;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaValidator;
 use Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaVykreslovac;
@@ -61,15 +62,16 @@ class EmailoveSablonyKatalogTest extends AbstractTestDb
      */
     public function vychoziZneniProjdeStejnouValidaciJakoUlozeniVAdminu(): void
     {
-        $ulozene = (new EmailovaSablonaRepository())->vsechny();
         $validator = new EmailovaSablonaValidator(new SystemoveHodnotyProSablony(SystemoveNastaveni::zGlobals()));
 
-        foreach (EmailoveSablonyKatalog::vsechny() as $kod => $definice) {
-            self::assertSame(
-                [],
-                $validator->validuj($definice, $ulozene[$kod]->predmet, $ulozene[$kod]->text),
-                "Výchozí znění šablony '{$kod}' by se v adminu nedalo uložit",
-            );
+        foreach (Jazyk::cases() as $jazyk) {
+            foreach ($this->ulozenaZneni($jazyk) as $kod => [$definice, $ulozena]) {
+                self::assertSame(
+                    [],
+                    $validator->validuj($definice, $ulozena->predmet, $ulozena->text),
+                    "Výchozí znění šablony '{$kod}' ({$jazyk->value}) by se v adminu nedalo uložit",
+                );
+            }
         }
     }
 
@@ -78,22 +80,18 @@ class EmailoveSablonyKatalogTest extends AbstractTestDb
      */
     public function vychoziZneniSeUmiVykreslitSUkazkovymiHodnotamiBezZbytkuSymbolu(): void
     {
-        $ulozene = (new EmailovaSablonaRepository())->vsechny();
         $vykreslovac = new EmailovaSablonaVykreslovac(new SystemoveHodnotyProSablony(SystemoveNastaveni::zGlobals()));
 
-        foreach (EmailoveSablonyKatalog::vsechny() as $kod => $definice) {
-            $ukazky = [];
-            foreach ($definice->promenne as $promenna) {
-                $ukazky[$promenna->nazev] = $promenna->ukazka;
+        foreach (Jazyk::cases() as $jazyk) {
+            foreach ($this->ulozenaZneni($jazyk) as $kod => [$definice, $ulozena]) {
+                $vykresleno = $vykreslovac->vykresli($definice, $ulozena->predmet, $ulozena->text, $definice->ukazky());
+
+                self::assertDoesNotMatchRegularExpression(
+                    '~%[A-Za-z_]+%~',
+                    $vykresleno->predmet . $vykresleno->text,
+                    "Po vykreslení šablony '{$kod}' ({$jazyk->value}) zbyl nedosazený symbol",
+                );
             }
-
-            $vykresleno = $vykreslovac->vykresli($definice, $ulozene[$kod]->predmet, $ulozene[$kod]->text, $ukazky);
-
-            self::assertDoesNotMatchRegularExpression(
-                '~%[A-Za-z_]+%~',
-                $vykresleno->predmet . $vykresleno->text,
-                "Po vykreslení šablony '{$kod}' zbyl nedosazený symbol",
-            );
         }
     }
 
@@ -102,19 +100,80 @@ class EmailoveSablonyKatalogTest extends AbstractTestDb
      */
     public function kazdaDeklarovanaPromennaSeVSablonePouzije(): void
     {
-        $ulozene = (new EmailovaSablonaRepository())->vsechny();
-
-        foreach (EmailoveSablonyKatalog::vsechny() as $kod => $definice) {
-            foreach ($definice->promenne as $promenna) {
-                if ($promenna->volitelna) {
-                    continue;
+        foreach (Jazyk::cases() as $jazyk) {
+            foreach ($this->ulozenaZneni($jazyk) as $kod => [$definice, $ulozena]) {
+                foreach ($definice->promenne as $promenna) {
+                    // Czech grammar (the ending by gender) has no place in another language
+                    if ($promenna->volitelna || ($promenna->jenCeskaGramatika && $jazyk !== Jazyk::CESTINA)) {
+                        continue;
+                    }
+                    self::assertStringContainsString(
+                        $promenna->symbol(),
+                        $ulozena->predmet . "\n" . $ulozena->text,
+                        "Proměnná {$promenna->symbol()} šablony '{$kod}' se ve výchozím znění ({$jazyk->value}) nikde nepoužije - buď ji z katalogu odeber, nebo ji použij",
+                    );
                 }
-                self::assertStringContainsString(
-                    $promenna->symbol(),
-                    $ulozene[$kod]->predmet . "\n" . $ulozene[$kod]->text,
-                    "Proměnná {$promenna->symbol()} šablony '{$kod}' se ve výchozím znění nikde nepoužije - buď ji z katalogu odeber, nebo ji použij",
-                );
             }
         }
+    }
+
+    /**
+     * @test
+     */
+    public function anglickeZneniMajiPraveSablonyProUcastniky(): void
+    {
+        // Straight from the table, the repository would skip a row with an unknown code
+        $anglicke = array_column(
+            dbFetchAll(<<<'SQL'
+SELECT kod FROM emailova_sablona WHERE jazyk = 'en' ORDER BY kod
+SQL),
+            'kod',
+        );
+        $sAnglickouVerzi = array_keys(array_filter(
+            EmailoveSablonyKatalog::vsechny(),
+            static fn ($definice) => $definice->maAnglickouVerzi,
+        ));
+        sort($sAnglickouVerzi);
+
+        self::assertSame(
+            [],
+            array_values(array_diff($anglicke, $sAnglickouVerzi)),
+            'Anglické znění má jen e-mail pro účastníky (maAnglickouVerzi v katalogu), e-maily týmu jsou jen česky',
+        );
+        self::assertSame(
+            [],
+            array_values(array_diff($sAnglickouVerzi, $anglicke)),
+            'E-mail s maAnglickouVerzi nemá výchozí anglické znění z migrace',
+        );
+    }
+
+    /**
+     * @test
+     */
+    public function gramatickaPromennaJeJenKoncovka(): void
+    {
+        foreach (EmailoveSablonyKatalog::vsechny() as $kod => $definice) {
+            foreach ($definice->promenne as $promenna) {
+                if ($promenna->jenCeskaGramatika) {
+                    self::assertSame('a', $promenna->nazev, "Šablona '{$kod}': jen česká gramatika smí být jen koncovka, obsah musí být i v angličtině");
+                }
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{0: \Gamecon\Kanaly\EmailovaSablona\EmailovaSablonaDefinice, 1: \Gamecon\Kanaly\EmailovaSablona\UlozenaEmailovaSablona}>
+     */
+    private function ulozenaZneni(Jazyk $jazyk): array
+    {
+        $ulozene = (new EmailovaSablonaRepository())->vsechny($jazyk);
+        $zneni = [];
+        foreach (EmailoveSablonyKatalog::vsechny() as $kod => $definice) {
+            if (isset($ulozene[$kod])) {
+                $zneni[$kod] = [$definice, $ulozene[$kod]];
+            }
+        }
+
+        return $zneni;
     }
 }

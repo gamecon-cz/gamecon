@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { aktivitaStatusZAktivity, filtrujAktivity, FiltrAktivit, MapováníTagů } from "./aktivity";
+import { aktivitaStatusZAktivity, filtrujAktivity, FiltrAktivit, filtrZUrlStavu, MapováníTagů } from "./aktivity";
+import { ProgramURLStav, URL_STATE_VÝCHOZÍ_STAV } from "./url";
 import { Aktivita } from "../slices/programDataSlice";
 import { ApiObsazenost } from "../../../api/program";
 import { Pohlavi } from "../../../api/přihlášenýUživatel";
@@ -79,6 +80,60 @@ describe("filtrujAktivity – muj program nekoliduje s filtrem interních", () =
     expect(výsledek).toContain(2);
     expect(výsledek).toContain(3);
     expect(výsledek).not.toContain(4);
+  });
+});
+
+describe("filtrujAktivity – jazyk aktivity", () => {
+  const aktivity: Aktivita[] = [
+    aktivita(1, { jazyk: "cs" }),
+    aktivita(2, { jazyk: "en" }),
+    aktivita(3, { jazyk: "cs-en" }),
+    aktivita(4, { jazyk: "nezavisla" }),
+    aktivita(5, {}), // data z doby před jazykem aktivity
+  ];
+
+  it("bez filtru jazyka nechá všechny aktivity", () => {
+    expect(idčka(aktivity, { filtrInterni: true })).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("angličtině vyhoví i aktivita vedená česky i anglicky a jazykově nezávislá", () => {
+    // cizinec, který chce hrát anglicky, nesmí přijít o deskovky bez textu
+    expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["en"] })).toEqual([2, 3, 4]);
+  });
+
+  it("češtině vyhoví i aktivita bez uvedeného jazyka a jazykově nezávislá", () => {
+    expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["cs"] })).toEqual([1, 3, 4, 5]);
+  });
+
+  it("volba jazykově nezávislé ukáže jen jazykově nezávislé", () => {
+    expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["nezavisla"] })).toEqual([4]);
+  });
+
+  it("víc vybraných jazyků se sčítá", () => {
+    expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["en", "nezavisla"] })).toEqual([2, 3, 4]);
+    expect(idčka(aktivity, { filtrInterni: true, filtrJazyk: ["cs", "en"] })).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("filtrZUrlStavu", () => {
+  it("přenese do filtru každý filtr z URL stavu", () => {
+    const urlStav: ProgramURLStav = {
+      ...URL_STATE_VÝCHOZÍ_STAV,
+      filtrPřihlašovatelné: true,
+      filtrVolné: true,
+      filtrLinie: ["RPG"],
+      filtrTagy: [1],
+      filtrJazyk: ["en"],
+      filtrStavAktivit: ["volno"],
+      filtrText: "drak",
+    };
+    const filtr = filtrZUrlStavu(urlStav) as Record<string, unknown>;
+
+    const filtryZUrl = Object.keys(urlStav).filter((klíč) => klíč.startsWith("filtr"));
+    expect(filtryZUrl).toContain("filtrJazyk");
+    for (const klíč of filtryZUrl) {
+      expect(filtr[klíč], klíč).toEqual((urlStav as Record<string, unknown>)[klíč]);
+    }
   });
 });
 

@@ -443,6 +443,14 @@ final class NahravaniObrazku
     }
 
     /**
+     * @return list<string> názvy povolených formátů („JPG“, „PNG“…), pro popis v jiném jazyce než češtině
+     */
+    public function getNazvyFormatu(): array
+    {
+        return array_map(static fn (string $mime): string => self::NAZVY_FORMATU[$mime], $this->formaty);
+    }
+
+    /**
      * @return list<string> povolené MIME typy
      */
     public function formaty(): array

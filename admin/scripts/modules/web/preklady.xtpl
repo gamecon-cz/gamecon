@@ -1,0 +1,102 @@
+<!-- begin:preklady -->
+
+<h1>Překlady do angličtiny</h1>
+
+<p>
+  Co na anglickém webu (<code>/en/…</code>) chybí nebo nejspíš neodpovídá češtině. Co je v pořádku, tu není.
+  Anglická verze <strong>zastará</strong>, když někdo změní český text a anglický nechá být; stačí ji upravit,
+  nebo u ní potvrdit, že pořád sedí.
+</p>
+
+<!-- begin:strankyZastarale -->
+<h2>Stránky ke kontrole ({pocet})</h2>
+<p>Český text se změnil později než anglický.</p>
+<!-- begin:nic --><p><em>Žádná, všechny anglické stránky odpovídají českým.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
+<table class="vypis">
+  <!-- begin:radek -->
+  <tr>
+    <td>{url}</td>
+    <td>{nazev}</td>
+    <td><a href="web/editace-stranek?id={id}" class="tlacitko">zkontrolovat</a></td>
+  </tr>
+  <!-- end:radek -->
+</table>
+<!-- end:tabulka -->
+<!-- end:strankyZastarale -->
+
+<!-- begin:emailyZastarale -->
+<h2>E-maily ke kontrole ({pocet})</h2>
+<p>České znění se změnilo později než anglické.</p>
+<!-- begin:nic --><p><em>Žádný.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
+<table class="vypis">
+  <!-- begin:radek -->
+  <tr>
+    <td>{nazev}</td>
+    <td><a href="{odkaz}" class="tlacitko">zkontrolovat</a></td>
+  </tr>
+  <!-- end:radek -->
+</table>
+<!-- end:tabulka -->
+<!-- end:emailyZastarale -->
+
+<!-- begin:strankyChybi -->
+<h2>Stránky jen česky ({pocet})</h2>
+<p>Na anglickém webu se ukážou česky s poznámkou, že překlad zatím není.</p>
+<!-- begin:nic --><p><em>Žádná.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
+<table class="vypis">
+  <!-- begin:radek -->
+  <tr>
+    <td>{url}</td>
+    <td>{nazev}</td>
+    <td><a href="web/editace-stranek?id={id}" class="tlacitko">přeložit</a></td>
+  </tr>
+  <!-- end:radek -->
+</table>
+<!-- end:tabulka -->
+<!-- end:strankyChybi -->
+
+<!-- begin:emailyChybi -->
+<h2>E-maily jen česky ({pocet})</h2>
+<p>Účastníkovi s anglickým účtem přijdou česky.</p>
+<!-- begin:nic --><p><em>Žádný.</em></p><!-- end:nic -->
+<!-- begin:tabulka -->
+<table class="vypis">
+  <!-- begin:radek -->
+  <tr>
+    <td>{nazev}</td>
+    <td><a href="{odkaz}" class="tlacitko">přeložit</a></td>
+  </tr>
+  <!-- end:radek -->
+</table>
+<!-- end:tabulka -->
+<!-- end:emailyChybi -->
+
+<!-- begin:kratke -->
+<h2>Krátké texty bez angličtiny</h2>
+<table class="vypis">
+  <tr>
+    <th>Co</th>
+    <th>Chybí</th>
+    <th>Které</th>
+    <th>Kde se doplní</th>
+  </tr>
+  <!-- begin:radek -->
+  <tr>
+    <td>{druh}</td>
+    <td>{pocet}</td>
+    <td>{nazvy}</td>
+    <td>{kde} <!-- begin:odkaz --><a href="{odkaz}">otevřít</a><!-- end:odkaz --></td>
+  </tr>
+  <!-- end:radek -->
+</table>
+<!-- end:kratke -->
+
+<p>
+  Sem nepatří: texty aktivit (aktivita má jeden text v jazyce, ve kterém se hraje), novinky a blog (jen česky),
+  medailonky (anglický text si píše vypravěč sám) a rozhraní webu, které hlídají testy.
+</p>
+
+<!-- end:preklady -->

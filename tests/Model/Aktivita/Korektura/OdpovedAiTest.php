@@ -70,6 +70,32 @@ TEXT,
     }
 
     /**
+     * The input block carries the activity's language; a model may echo it, or any other attribute, around the ID.
+     *
+     * @test
+     */
+    public function dalsiAtributyBlokuNevadi(): void
+    {
+        $odpoved = OdpovedAi::rozparsuj(<<<'TEXT'
+<gc-aktivita id="1" jazyk="en">
+<gc-popis>“Fixed” colour</gc-popis>
+<gc-zmeny>anglické uvozovky</gc-zmeny>
+</gc-aktivita>
+<gc-aktivita jazyk="cs-en" id="2"></gc-aktivita>
+<gc-aktivita id='3' jazyk='nezavisla'/>
+<gc-aktivita data-id="9" id="4"><gc-nazev>Čtyřka</gc-nazev></gc-aktivita>
+TEXT,
+        );
+
+        self::assertSame([], $odpoved->varovani);
+        self::assertSame([1, 2, 3, 4], array_keys($odpoved->navrhy));
+        self::assertSame('“Fixed” colour', $odpoved->navrhy[1]->popis);
+        self::assertNull($odpoved->navrhy[2]->popis);
+        self::assertNull($odpoved->navrhy[3]->nazev);
+        self::assertSame('Čtyřka', $odpoved->navrhy[4]->nazev);
+    }
+
+    /**
      * @test
      */
     public function useknutyBlokPreskociAOstatniNacte(): void

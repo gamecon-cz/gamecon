@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gamecon\Uzivatel;
 
 use Gamecon\Aktivita\TypAktivity;
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Role\Role;
 use Gamecon\Web\BezpecneHtml;
 use Gamecon\Web\FotkaUzivatele;
@@ -13,13 +14,15 @@ use Gamecon\XTemplate\XTemplate;
 
 /**
  * Medailonek v Nastavení na webu: vypravěč, organizátor nebo vedoucí netechnické aktivity si v něm sám upraví text
- * o sobě a fotku, které web ukazuje na jeho stránce /<id>. Organizátor totéž dělá za kohokoli v adminu (Aktivity → Medailonky).
- * Uživatel je vždy ten přihlášený, formuláře žádné ID neposílají.
+ * o sobě (česky i anglicky, @see TextOSobe) a fotku, které web ukazuje na jeho stránce /<id>. Organizátor totéž dělá
+ * za kohokoli v adminu (Aktivity → Medailonky). Uživatel je vždy ten přihlášený, formuláře žádné ID neposílají.
+ * Texty sekce jsou z katalogu překladů, pod /en/ je celá anglicky.
  */
 final class MedailonekVNastaveni
 {
     public const string POST_ULOZIT = 'ulozitMedailonek';
     public const string POST_O_SOBE = 'medailonekOSobe';
+    public const string POST_O_SOBE_EN = 'medailonekOSobeEn';
     /**
      * Medailonek je krátké představení; delší text by na stránce vypravěče a v přehledu nikdo nečetl a limit brání
      * i zneužití jako úložiště (sloupce jsou LONGTEXT, samy nic neomezí)
@@ -67,8 +70,8 @@ final class MedailonekVNastaveni
         }
         if (! $this->isDostupny()) {
             // sekci neviděl, formulář mohl zůstat otevřený z doby, kdy byl vypravěčem
-            \Chyba::nastav('Medailonek si může upravit jen vypravěč nebo organizátor.', \Chyba::CHYBA);
-            back(URL_WEBU . '/registrace');
+            \Chyba::nastav(htmlspecialchars(\t('medailonek.chyba.jen_vypravec')), \Chyba::CHYBA);
+            back(urlWebu('registrace'));
         }
         if ($fotka) {
             // stránka /<id> se ukáže jen s medailonkem nebo aktivitou, fotka bez ní by nebyla vidět
@@ -88,25 +91,54 @@ final class MedailonekVNastaveni
             ? $keSchvaleni
             : null;
         $fotka = $this->getFotka();
+        // co čeká na schválení, jinak co je na webu
+        $text = $cekajici->text ?? $medailonek?->getTextOSobe() ?? new TextOSobe('', '');
+        $urlStranky = htmlspecialchars(urlWebu((string) $this->uzivatel->id()));
         $template = new XTemplate(__DIR__ . '/medailonek-v-nastaveni.xtpl');
         $template->assign([
-            'kotva'      => self::KOTVA,
-            'urlStranky' => htmlspecialchars(URL_WEBU . '/' . $this->uzivatel->id()),
-            'nahled'     => htmlspecialchars($fotka->getNahled()),
-            'postAkce'   => FotkaUzivatele::POST_AKCE,
-            'akceNahrat' => FotkaUzivatele::AKCE_NAHRAT,
-            'akceSmazat' => FotkaUzivatele::AKCE_SMAZAT,
-            'postSoubor' => FotkaUzivatele::POST_SOUBOR,
-            'accept'     => htmlspecialchars($fotka->getAccept()),
-            'limit'      => htmlspecialchars($fotka->getPopisFormatuAVelikosti()),
-            'altFotky'   => $fotka->maFotku()
-                ? 'Tvoje fotka'
-                : 'Výchozí obrázek místo fotky',
-            'postUlozit' => self::POST_ULOZIT,
-            'postOSobe'  => self::POST_O_SOBE,
-            'maxDelka'   => self::MAX_DELKA_TEXTU,
-            // co čeká na schválení, jinak co je na webu
-            'oSobe' => htmlspecialchars($cekajici?->oSobe ?? $medailonek?->getOSobeMarkdown() ?? ''),
+            'kotva'             => self::KOTVA,
+            'stranka'           => htmlSVlozkami(
+                \t('medailonek.stranka', ['adresa' => znackaVlozky('adresa')]),
+                ['adresa' => '<a class="medailonekVNastaveni_adresa" href="' . $urlStranky . '" target="_blank" rel="noopener">' . $urlStranky . '</a>'],
+            ),
+            'budouciStranka'    => htmlSVlozkami(
+                \t('medailonek.budouci_stranka', ['adresa' => znackaVlozky('adresa')]),
+                ['adresa' => '<span class="medailonekVNastaveni_adresa">' . $urlStranky . '</span>'],
+            ),
+            'nahled'            => htmlspecialchars($fotka->getNahled()),
+            'postAkce'          => FotkaUzivatele::POST_AKCE,
+            'akceNahrat'        => FotkaUzivatele::AKCE_NAHRAT,
+            'akceSmazat'        => FotkaUzivatele::AKCE_SMAZAT,
+            'postSoubor'        => FotkaUzivatele::POST_SOUBOR,
+            'accept'            => htmlspecialchars($fotka->getAccept()),
+            'napovedaFotky'     => htmlspecialchars(\t('medailonek.fotka.napoveda', ['limit' => $fotka->getPopisFormatuAVelikostiVJazyce()])),
+            'nemaFotku'         => htmlSVlozkami(
+                \t('medailonek.fotka.nema', ['nemas' => znackaVlozky('nemas')]),
+                ['nemas' => '<b>' . htmlspecialchars(\t('medailonek.fotka.nemas')) . '</b>'],
+            ),
+            // do JavaScriptu v atributu: JSON řetězec, escapovaný pro atribut
+            'potvrzeniSmazani'  => htmlspecialchars(json_encode(\t('medailonek.fotka.smazat_potvrzeni'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+            'altFotky'          => htmlspecialchars($fotka->maFotku()
+                ? \t('medailonek.fotka.alt_tvoje')
+                : \t('medailonek.fotka.alt_vychozi')),
+            'postUlozit'        => self::POST_ULOZIT,
+            'postOSobe'         => self::POST_O_SOBE,
+            'postOSobeEn'       => self::POST_O_SOBE_EN,
+            'maxDelka'          => self::MAX_DELKA_TEXTU,
+            'oSobe'             => htmlspecialchars($text->cesky),
+            'oSobeEn'           => htmlspecialchars($text->anglicky),
+            'napovedaMarkdownu' => htmlSVlozkami(
+                \t('medailonek.markdown.napoveda', [
+                    'tucne'   => znackaVlozky('tucne'),
+                    'kurziva' => znackaVlozky('kurziva'),
+                    'odkaz'   => znackaVlozky('odkaz'),
+                ]),
+                [
+                    'tucne'   => '<code>' . htmlspecialchars(\t('medailonek.markdown.tucne')) . '</code>',
+                    'kurziva' => '<code>' . htmlspecialchars(\t('medailonek.markdown.kurziva')) . '</code>',
+                    'odkaz'   => '<code>' . htmlspecialchars(\t('medailonek.markdown.odkaz')) . '</code>',
+                ],
+            ),
         ]);
         $this->parsujStav($template, $keSchvaleni, $medailonek);
         $this->parsujNahledTextu($template, $cekajici, $medailonek);
@@ -130,36 +162,50 @@ final class MedailonekVNastaveni
     private function parsujStav(XTemplate $template, ?MedailonekKeSchvaleni $keSchvaleni, ?Medailonek $medailonek): void
     {
         if ($keSchvaleni?->isCekajici()) {
-            $template->assign([
-                'odeslano' => $keSchvaleni->odeslano->format('j. n. Y'),
-                'a'        => $this->uzivatel->koncovkaDlePohlavi(),
-            ]);
+            $template->assign('cekaPopis', htmlspecialchars(\t('medailonek.ceka.popis', [
+                'pohlavi'  => $this->uzivatel->pohlavi(),
+                'odeslano' => $keSchvaleni->odeslano,
+            ])));
             $template->parse('medailonek.ceka');
 
             return;
         }
-        if ($keSchvaleni !== null || trim($medailonek?->getOSobeMarkdown() ?? '') !== '') {
-            $template->assign('schvaleno', $keSchvaleni?->schvaleno !== null
-                ? ' ' . $keSchvaleni->schvaleno->format('j. n. Y')
-                : '');
+        if ($keSchvaleni !== null || ! ($medailonek?->getTextOSobe()->isPrazdny() ?? true)) {
+            $template->assign('schvaleno', htmlspecialchars($keSchvaleni?->schvaleno !== null
+                ? \t('medailonek.schvaleno.kdy', ['schvaleno' => $keSchvaleni->schvaleno])
+                : \t('medailonek.schvaleno.nadpis')));
             $template->parse('medailonek.schvaleno');
         }
     }
 
     /**
-     * Text, jak ho ukáže stránka vypravěče: odeslaný, dokud čeká na schválení, jinak zveřejněný. Markdown vypravěč píše
-     * naslepo (jedno odřádkování odstavec nerozdělí), takhle po odeslání vidí výsledek a může ho opravit dřív, než ho
-     * organizátor schválí. Bez textu žádný.
+     * Texty, jak je ukáže stránka vypravěče, každý jazyk zvlášť: odeslané, dokud čekají na schválení, jinak zveřejněné.
+     * Markdown vypravěč píše naslepo (jedno odřádkování odstavec nerozdělí), takhle po odeslání vidí výsledek a může ho
+     * opravit dřív, než ho organizátor schválí. Bez textu žádný.
      */
     private function parsujNahledTextu(XTemplate $template, ?MedailonekKeSchvaleni $cekajici, ?Medailonek $medailonek): void
     {
-        $html = $cekajici !== null
-            ? BezpecneHtml::zMarkdownu($cekajici->oSobe)
-            : (string) $medailonek?->oSobe();
-        if (trim($html) === '') {
+        $text = $cekajici->text ?? $medailonek?->getTextOSobe();
+        $maNahled = false;
+        foreach (Jazyk::cases() as $jazyk) {
+            $html = $text?->getHtml($jazyk) ?? '';
+            if (trim($html) === '') {
+                continue;
+            }
+            $template->assign([
+                'jazykNahledu'       => $jazyk->value,
+                'nazevJazykaNahledu' => htmlspecialchars(match ($jazyk) {
+                    Jazyk::CESTINA    => \t('medailonek.nahled.cesky'),
+                    Jazyk::ANGLICTINA => \t('medailonek.nahled.anglicky'),
+                }),
+                'nahledTextu'        => $html,
+            ]);
+            $template->parse('medailonek.nahledTextu.jazyk');
+            $maNahled = true;
+        }
+        if (! $maNahled) {
             return;
         }
-        $template->assign('nahledTextu', $html);
         $template->parse($cekajici !== null
             ? 'medailonek.nahledTextu.ceka'
             : 'medailonek.nahledTextu.zverejneny');
@@ -178,37 +224,40 @@ final class MedailonekVNastaveni
     private function ulozText(): void
     {
         $oSobe = $this->textZFormulare(self::POST_O_SOBE);
-        if ($oSobe === null) {
+        $oSobeEn = $this->textZFormulare(self::POST_O_SOBE_EN);
+        if ($oSobe === null && $oSobeEn === null) {
             back($this->getNavrat());
         }
         $cekajici = $this->getKeSchvaleni()?->isCekajici()
             ? $this->getKeSchvaleni()
             : null;
-        // kontroly jen pro text, který vypravěč změnil: organizátor v adminu limity nemá a text, který formulář jen
-        // poslal zpátky, prohlížeč nehlídá (maxlength platí jen pro psaní)
-        $zmeneny = $this->zmenenyText($oSobe, $cekajici?->oSobe ?? $this->getMedailonek()?->getOSobeMarkdown());
-        if (mb_strlen($zmeneny ?? '') > self::MAX_DELKA_TEXTU) {
-            \Chyba::nastav(sprintf('Text medailonku může mít nejvýš %d znaků.', self::MAX_DELKA_TEXTU), \Chyba::CHYBA);
-            back($this->getNavrat());
-        }
-        if (BezpecneHtml::isPrilisVnoreny($zmeneny ?? '')) {
-            \Chyba::nastav(
-                sprintf('Text má citace nebo seznamy v sobě víc než %d úrovní, zjednoduš ho prosím.', BezpecneHtml::MAX_VNORENI),
-                \Chyba::CHYBA,
-            );
-            back($this->getNavrat());
+        $puvodni = $cekajici->text ?? $this->getMedailonek()?->getTextOSobe() ?? new TextOSobe('', '');
+        // pole, které formulář neposlal (stránka otevřená ze starší verze), zůstane, jak je
+        $text = new TextOSobe($oSobe ?? $puvodni->cesky, $oSobeEn ?? $puvodni->anglicky);
+        foreach (Jazyk::cases() as $jazyk) {
+            // kontroly jen pro text, který vypravěč změnil: organizátor v adminu limity nemá a text, který formulář jen
+            // poslal zpátky, prohlížeč nehlídá (maxlength platí jen pro psaní)
+            $zmeneny = $this->zmenenyText($text->getMarkdown($jazyk), $puvodni->getMarkdown($jazyk));
+            if (mb_strlen($zmeneny ?? '') > self::MAX_DELKA_TEXTU) {
+                \Chyba::nastav(htmlspecialchars(\t('medailonek.chyba.dlouhy', ['max' => self::MAX_DELKA_TEXTU])), \Chyba::CHYBA);
+                back($this->getNavrat());
+            }
+            if (BezpecneHtml::isPrilisVnoreny($zmeneny ?? '')) {
+                \Chyba::nastav(
+                    htmlspecialchars(\t('medailonek.chyba.prilis_vnoreny', ['max' => BezpecneHtml::MAX_VNORENI])),
+                    \Chyba::CHYBA,
+                );
+                back($this->getNavrat());
+            }
         }
         // na web text pustí až organizátor, @see MedailonekKeSchvaleni
-        if (MedailonekKeSchvaleni::odesli((int) $this->uzivatel->id(), $oSobe)) {
-            \Chyba::nastav(
-                'Text medailonku je odeslaný ke schválení. Na webu se ukáže, až ho schválí organizátor.',
-                \Chyba::OZNAMENI,
-            );
+        if (MedailonekKeSchvaleni::odesli((int) $this->uzivatel->id(), $text)) {
+            \Chyba::nastav(htmlspecialchars(\t('medailonek.odeslano')), \Chyba::OZNAMENI);
         } elseif ($this->getMedailonek() === null) {
-            // kdo medailonek ještě nemá, poslal prázdný text, a stránku mu založí až text nebo fotka
-            \Chyba::nastav('Text je prázdný, není co poslat ke schválení.', \Chyba::OZNAMENI);
+            // kdo medailonek ještě nemá, poslal prázdné texty, a stránku mu založí až text nebo fotka
+            \Chyba::nastav(htmlspecialchars(\t('medailonek.prazdny')), \Chyba::OZNAMENI);
         } else {
-            \Chyba::nastav('Text je stejný jako na webu, nic nečeká na schválení.', \Chyba::OZNAMENI);
+            \Chyba::nastav(htmlspecialchars(\t('medailonek.stejny')), \Chyba::OZNAMENI);
         }
         back($this->getNavrat());
     }
@@ -294,6 +343,6 @@ SQL,
 
     private function getNavrat(): string
     {
-        return URL_WEBU . '/registrace#' . self::KOTVA;
+        return urlWebu('registrace') . '#' . self::KOTVA;
     }
 }

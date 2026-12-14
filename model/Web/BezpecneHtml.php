@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Web;
 
+use Gamecon\Jazyk\Jazyk;
 use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -110,21 +111,24 @@ final class BezpecneHtml
      * Ne ve sdílené keši markdown(): tu klíčuje CRC32 textu, kterou jde dopsáním pár znaků podvrhnout, takže by text
      * psaný uživatelem mohl jinému textu se stejným součtem podstrčit své HTML (a ten se nečistí).
      */
-    public static function zMarkdownu(?string $markdown): string
+    public static function zMarkdownu(?string $markdown, ?Jazyk $jazyk = null): string
     {
-        return self::preved($markdown, true);
+        return self::preved($markdown, true, $jazyk ?? Jazyk::vychozi());
     }
 
     /**
      * Jako @see zMarkdownu(), jen bez keše: živý náhled v editoru adminu, ve kterém by jinak zůstala každá rozepsaná
      * verze textu
      */
-    public static function zMarkdownuBezKese(?string $markdown): string
+    public static function zMarkdownuBezKese(?string $markdown, ?Jazyk $jazyk = null): string
     {
-        return self::preved($markdown, false);
+        return self::preved($markdown, false, $jazyk ?? Jazyk::vychozi());
     }
 
-    private static function preved(?string $markdown, bool $sKesi): string
+    /**
+     * @param Jazyk $jazyk jazyk textu (ne stránky), podle něj má výstup typografii (anglický text anglické uvozovky)
+     */
+    private static function preved(?string $markdown, bool $sKesi, Jazyk $jazyk): string
     {
         if ($markdown === null || trim($markdown) === '') {
             return '';
@@ -134,15 +138,17 @@ final class BezpecneHtml
             return '<p>' . str_replace("\n", "<br>\n", self::escapuj(trim(str_replace("\r\n", "\n", $markdown)))) . "</p>\n";
         }
         if (! $sKesi) {
-            return self::vycisti(markdownNoCache($markdown));
+            return self::vycisti(markdownNoCache($markdown, $jazyk));
         }
         $adresarKese = SPEC . '/bezpecne-html/' . self::getOtiskPravidel();
-        $soubor = $adresarKese . '/' . hash('sha256', $markdown) . '.html';
+        // stejný text v jiném jazyce má jinou typografii; český má klíč jako dřív, keš zůstává platná
+        $soubor = $adresarKese . '/' . hash('sha256', $markdown)
+            . ($jazyk->jeVychozi() ? '' : '.' . $jazyk->value) . '.html';
         $html = is_file($soubor)
             ? file_get_contents($soubor)
             : false;
         if ($html === false) {
-            $html = self::vycisti(markdownNoCache($markdown));
+            $html = self::vycisti(markdownNoCache($markdown, $jazyk));
             self::ulozDoKese($adresarKese, $soubor, $html);
         }
 

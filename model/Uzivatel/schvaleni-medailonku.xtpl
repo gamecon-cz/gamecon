@@ -2,12 +2,14 @@
 <form method="post" action="{action}" class="schvaleni-medailonku">
   <input type="hidden" name="{postSchvalit}" value="{idUzivatele}">
   <input type="hidden" name="{postOdeslano}" value="{odeslano}">
-  <p class="schvaleni-medailonku--odeslano">Vypravěč poslal text {odeslanoCitelne}. Před schválením ho můžeš upravit.</p>
+  <p class="schvaleni-medailonku--odeslano">Vypravěč poslal text {odeslanoCitelne}. Před schválením ho můžeš upravit. Schvaluje se jen jazyk, který vypravěč změnil, druhý zůstane, jak je na webu. Na anglickém webu se ukáže anglická verze, když je vyplněná, jinak česká (a naopak).</p>
+  <!-- begin:jazyk -->
+  <h3 class="schvaleni-medailonku--jazyk">O sobě {nazevJazyka}</h3>
   <div class="schvaleni-medailonku--sloupce">
     <div>
       <div class="schvaleni-medailonku--popisek">Na webu teď</div>
       <!-- begin:zverejneny -->
-      <div class="schvaleni-medailonku--html">{zverejnenyHtml}</div>
+      <div class="schvaleni-medailonku--html" lang="{jazyk}">{zverejnenyHtml}</div>
       <!-- end:zverejneny -->
       <!-- begin:nezverejneny -->
       <p><em>zatím nic</em></p>
@@ -15,16 +17,25 @@
     </div>
     <div>
       <div class="schvaleni-medailonku--popisek">Ke schválení</div>
-      <textarea name="{postText}" rows="8" maxlength="{maxDelka}" style="width: 100%; box-sizing: border-box">{text}</textarea>
+      <!-- begin:zmeneny -->
+      <textarea name="{postText}" rows="8" maxlength="{maxDelka}" lang="{jazyk}" style="width: 100%; box-sizing: border-box">{text}</textarea>
+      <!-- end:zmeneny -->
+      <!-- begin:nezmeneny -->
+      <p><em>Vypravěč tenhle text neměnil, schválení ho nechá, jak je na webu.</em></p>
+      <!-- end:nezmeneny -->
       <!-- begin:nahled -->
       <div class="schvaleni-medailonku--popisek">Takhle se ukáže</div>
-      <div class="schvaleni-medailonku--html">{nahled}</div>
+      <div class="schvaleni-medailonku--html" lang="{jazyk}">{nahled}</div>
       <!-- end:nahled -->
       <!-- begin:prazdny -->
       <p><em>Vypravěč text smazal, po schválení na webu nebude.</em></p>
       <!-- end:prazdny -->
+      <!-- begin:bezTextu -->
+      <p><em>Vypravěč text v tomhle jazyce nenapsal.</em></p>
+      <!-- end:bezTextu -->
     </div>
   </div>
+  <!-- end:jazyk -->
   <button type="submit">Schválit a zveřejnit</button>
 </form>
 <!-- end:schvaleni -->
@@ -36,6 +47,10 @@
         grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
         gap: 1em;
         margin-bottom: 1em;
+    }
+
+    .schvaleni-medailonku--jazyk {
+        margin: 1em 0 0;
     }
 
     .schvaleni-medailonku--popisek {

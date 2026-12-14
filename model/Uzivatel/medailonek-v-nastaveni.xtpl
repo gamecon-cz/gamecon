@@ -1,46 +1,38 @@
 <!-- begin:medailonek -->
 <section class="medailonekVNastaveni" id="{kotva}">
-  <h2 class="formular_sekceNadpis">Medailonek</h2>
+  <h2 class="formular_sekceNadpis">{t:medailonek.nadpis}</h2>
   <p>
-    Fotka a pár slov o tobě, kterými se představuješ hráčům.
+    {t:medailonek.uvod}
     <!-- begin:stranka -->
-    Najdou je na tvé stránce <a class="medailonekVNastaveni_adresa" href="{urlStranky}" target="_blank" rel="noopener">{urlStranky}</a>.
+    {stranka}
     <!-- end:stranka -->
     <!-- begin:budouciStranka -->
-    Po prvním uložení je najdou na tvé stránce <span class="medailonekVNastaveni_adresa">{urlStranky}</span>.
+    {budouciStranka}
     <!-- end:budouciStranka -->
   </p>
-  <p>
-    Fotka se na webu ukáže hned, text až po schválení organizátorem. Medailonek se ukládá zvlášť tlačítky níž,
-    neuložené změny nastavení výš se přitom zahodí.
-  </p>
+  <p>{t:medailonek.ukladani}</p>
 
-  <h3 class="medailonekVNastaveni_nadpis">Fotka</h3>
+  <h3 class="medailonekVNastaveni_nadpis">{t:medailonek.fotka.nadpis}</h3>
   <div class="medailonekVNastaveni_fotka">
     <img class="medailonekVNastaveni_nahled" src="{nahled}" alt="{altFotky}" width="180" height="180">
     <div>
       <!-- begin:maFotku -->
-      <p>Takhle se fotka ukáže na tvé stránce, ořízne se do čtverce.</p>
+      <p>{t:medailonek.fotka.orez}</p>
       <!-- end:maFotku -->
       <!-- begin:nemaFotku -->
-      <p>
-        <b>Fotku zatím nemáš</b>, na webu se místo ní ukazuje výchozí obrázek. Vypravěč bez fotky se navíc nezobrazí
-        v přehledech vypravěčů DrD a DnD.
-      </p>
+      <p>{nemaFotku}</p>
       <!-- end:nemaFotku -->
       <form method="post" enctype="multipart/form-data" action="registrace#{kotva}">
         <input type="hidden" name="{postAkce}" value="{akceNahrat}">
         <input class="medailonekVNastaveni_soubor" type="file" name="{postSoubor}" accept="{accept}" required
-               aria-label="Soubor s fotkou">
-        <p class="medailonekVNastaveni_napoveda">
-          {limit}. Nová fotka nahradí tu dosavadní. Nejlépe vypadá čtvercová fotka obličeje.
-        </p>
-        <button type="submit" class="formular_sekundarni">Nahrát fotku</button>
+               aria-label="{t:medailonek.fotka.soubor}">
+        <p class="medailonekVNastaveni_napoveda">{napovedaFotky}</p>
+        <button type="submit" class="formular_sekundarni">{t:medailonek.fotka.nahrat}</button>
       </form>
       <!-- begin:smazatFotku -->
-      <form method="post" action="registrace#{kotva}" onsubmit="return confirm('Opravdu smazat fotku?')">
+      <form method="post" action="registrace#{kotva}" onsubmit="return confirm({potvrzeniSmazani})">
         <input type="hidden" name="{postAkce}" value="{akceSmazat}">
-        <button type="submit" class="formular_negativni medailonekVNastaveni_smazat">Smazat fotku</button>
+        <button type="submit" class="formular_negativni medailonekVNastaveni_smazat">{t:medailonek.fotka.smazat}</button>
       </form>
       <!-- end:smazatFotku -->
     </div>
@@ -49,35 +41,38 @@
   <form method="post" action="registrace#{kotva}">
     <!-- begin:ceka -->
     <p class="medailonekVNastaveni_stav medailonekVNastaveni_stav-ceka">
-      <b>⏳ Čeká na schválení.</b> Text jsi poslal{a} {odeslano}, na webu se ukáže, až ho schválí organizátor;
-      do té doby je tam původní. Organizátor ho může před schválením upravit.
+      <b>⏳ {t:medailonek.ceka.nadpis}</b> {cekaPopis}
     </p>
     <!-- end:ceka -->
     <!-- begin:schvaleno -->
     <p class="medailonekVNastaveni_stav medailonekVNastaveni_stav-schvaleno">
-      <b>✅ Schváleno{schvaleno}.</b> Text je na webu. Když ho změníš, půjde znovu ke schválení.
+      <b>✅ {schvaleno}</b> {t:medailonek.schvaleno.popis}
     </p>
     <!-- end:schvaleno -->
-    <label class="medailonekVNastaveni_nadpis" for="medailonekOSobe">O sobě</label>
+    <p class="medailonekVNastaveni_napoveda">{t:medailonek.jazyky}</p>
+    <label class="medailonekVNastaveni_nadpis" for="medailonekOSobe">{t:medailonek.o_sobe_cesky}</label>
     <textarea id="medailonekOSobe" class="formular_textarea medailonekVNastaveni_text" name="{postOSobe}" rows="10"
-              maxlength="{maxDelka}" placeholder="Co hraješ, co vedeš, čím tě hráči poznají…">{oSobe}</textarea>
-    <p class="medailonekVNastaveni_napoveda">
-      Text se píše v Markdownu: odstavce odděl prázdným řádkem, <code>**tučně**</code>, <code>*kurzívou*</code>,
-      odkaz jako <code>[text](https://…)</code>.
-    </p>
+              lang="cs" maxlength="{maxDelka}" placeholder="{t:medailonek.placeholder}">{oSobe}</textarea>
+    <label class="medailonekVNastaveni_nadpis" for="medailonekOSobeEn">{t:medailonek.o_sobe_anglicky}</label>
+    <textarea id="medailonekOSobeEn" class="formular_textarea medailonekVNastaveni_text" name="{postOSobeEn}" rows="10"
+              lang="en" maxlength="{maxDelka}" placeholder="{t:medailonek.placeholder}">{oSobeEn}</textarea>
+    <p class="medailonekVNastaveni_napoveda">{napovedaMarkdownu}</p>
     <input type="hidden" name="{postUlozit}" value="1">
-    <button type="submit" class="formular_primarni">Poslat ke schválení</button>
+    <button type="submit" class="formular_primarni">{t:medailonek.odeslat}</button>
   </form>
 
   <!-- begin:nahledTextu -->
-  <h3 class="medailonekVNastaveni_nadpis">Náhled</h3>
+  <h3 class="medailonekVNastaveni_nadpis">{t:medailonek.nahled.nadpis}</h3>
   <!-- begin:ceka -->
-  <p class="medailonekVNastaveni_napoveda">Takhle se odeslaný text ukáže na tvé stránce, až ho organizátor schválí.</p>
+  <p class="medailonekVNastaveni_napoveda">{t:medailonek.nahled.ceka}</p>
   <!-- end:ceka -->
   <!-- begin:zverejneny -->
-  <p class="medailonekVNastaveni_napoveda">Takhle je text teď na tvé stránce.</p>
+  <p class="medailonekVNastaveni_napoveda">{t:medailonek.nahled.zverejneny}</p>
   <!-- end:zverejneny -->
-  <div class="medailonekVNastaveni_nahledTextu stranka_format">{nahledTextu}</div>
+  <!-- begin:jazyk -->
+  <h4 class="medailonekVNastaveni_jazykNahledu">{nazevJazykaNahledu}</h4>
+  <div class="medailonekVNastaveni_nahledTextu stranka_format" lang="{jazykNahledu}">{nahledTextu}</div>
+  <!-- end:jazyk -->
   <!-- end:nahledTextu -->
 </section>
 <!-- end:medailonek -->

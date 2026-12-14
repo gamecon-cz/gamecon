@@ -20,6 +20,11 @@ class UserBadgeSqlStructure
     public const o_sobe = 'o_sobe';
 
     /**
+     * @see UserBadge::$oSobeEn
+     */
+    public const o_sobe_en = 'o_sobe_en';
+
+    /**
      * @see UserBadge::$drd
      */
     public const drd = 'drd';

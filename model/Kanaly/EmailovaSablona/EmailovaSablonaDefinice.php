@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gamecon\Kanaly\EmailovaSablona;
 
+use Gamecon\Jazyk\Jazyk;
 use Gamecon\Kanaly\GcMail;
 
 /**
@@ -18,6 +19,8 @@ readonly class EmailovaSablonaDefinice
     /**
      * @param string $format {@see GcMail::FORMAT_TEXT} or {@see GcMail::FORMAT_HTML}
      * @param list<EmailovaPromenna> $promenne
+     * @param bool $maAnglickouVerzi the e-mail goes to somebody with a public account (a participant, a storyteller)
+     *     who may be a foreigner, so it can also have an English wording; e-mails to the team stay Czech only
      */
     public function __construct(
         public KodEmailoveSablonyEnum $kod,
@@ -27,6 +30,7 @@ readonly class EmailovaSablonaDefinice
         public string $prijemce,
         public string $format,
         array $promenne = [],
+        public bool $maAnglickouVerzi = false,
     ) {
         $promennePodleNazvu = [];
         foreach ($promenne as $promenna) {
@@ -65,6 +69,23 @@ readonly class EmailovaSablonaDefinice
             static fn(EmailovaPromenna $promenna) => $promenna->ukazka,
             $this->promenne,
         );
+    }
+
+    /**
+     * Languages the e-mail can have a wording in. Czech always, it is the required one and the fallback.
+     *
+     * @return list<Jazyk>
+     */
+    public function jazyky(): array
+    {
+        return $this->maAnglickouVerzi
+            ? [Jazyk::CESTINA, Jazyk::ANGLICTINA]
+            : [Jazyk::CESTINA];
+    }
+
+    public function maVerziV(Jazyk $jazyk): bool
+    {
+        return in_array($jazyk, $this->jazyky(), true);
     }
 
     public function jeHtml(): bool

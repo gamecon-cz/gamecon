@@ -133,4 +133,14 @@ class DateTimeCzTraitTest extends TestCase
         self::assertSame('2026-07-15 00:00:00', $datumBezCasu->format('Y-m-d H:i:s'));
         self::assertSame('15. 7.', $dateTime::formatujProSablonu('2026-07-15', ['FORMAT_DATUM_LETOS']));
     }
+
+    /**
+     * @test
+     */
+    public function predlozkaPredHodinouJeVeJenPredSouhlaskovouSkupinou(): void
+    {
+        $ve = array_filter(range(0, 23), static fn (int $hodina) => \Gamecon\Cas\DateTimeCz::predlozkaVPredHodinou($hodina) === 've');
+
+        self::assertSame([2, 3, 4, 12, 13, 14, 20, 21, 22, 23], array_values($ve));
+    }
 }
