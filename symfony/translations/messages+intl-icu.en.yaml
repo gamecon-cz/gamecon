@@ -583,6 +583,9 @@ finance:
 # the photo messages (fotka.nahrana…) are shared with the admin (Gamecon\Web\FotkaUzivatele), which is Czech
 medailonek:
     nadpis: Game Master profile
+    # widgety drd-pj a dnd-pj v textu stránky
+    o_sobe_pise: In their own words
+    herni_profil: Gaming profile
     uvod: A photo and a few words about you to introduce yourself to players.
     stranka: Players will find them on your page {adresa}.
     budouci_stranka: Once you first save them, players will find them on your page {adresa}.

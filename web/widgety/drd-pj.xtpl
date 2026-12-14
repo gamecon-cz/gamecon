@@ -10,13 +10,13 @@
     </div>
     <!-- begin: oSobe -->
     <details class="medailonek_vice">
-      <summary>O sobě píše</summary>
+      <summary>{t:medailonek.o_sobe_pise}</summary>
       <div class="medailonek_text"{jazykOSobe}>{oSobe}</div>
     </details>
     <!-- end: oSobe -->
     <!-- begin: profil -->
     <details class="medailonek_vice">
-      <summary>Herní profil</summary>
+      <summary>{t:medailonek.herni_profil}</summary>
       <div class="medailonek_text">{profil}</div>
     </details>
     <!-- end: profil -->

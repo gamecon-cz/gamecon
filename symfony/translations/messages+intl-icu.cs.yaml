@@ -589,6 +589,9 @@ finance:
 # the photo messages (fotka.nahrana…) are shared with the admin (Gamecon\Web\FotkaUzivatele), which is Czech
 medailonek:
     nadpis: Medailonek
+    # widgety drd-pj a dnd-pj v textu stránky
+    o_sobe_pise: O sobě píše
+    herni_profil: Herní profil
     uvod: Fotka a pár slov o tobě, kterými se představuješ hráčům.
     stranka: Najdou je na tvé stránce {adresa}.
     budouci_stranka: Po prvním uložení je najdou na tvé stránce {adresa}.
