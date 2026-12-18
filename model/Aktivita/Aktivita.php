@@ -4256,10 +4256,16 @@ SQL,
     /**
      * Zbývá na aktivitě místo, ať se na ni zrovna dá přihlásit, nebo ne (mimo registraci, proběhlá). S uživatelem
      * se počítají jen místa pro jeho pohlaví, bez něj stačí místo pro kohokoli. Týmová aktivita se plní po týmech,
-     * stejně jako v obsazenostHtml().
+     * jediný tým po hráčích, stejně jako v obsazenostHtml().
      */
     public function isVolno(?Uzivatel $uzivatel = null): bool
     {
+        if ($this->maJedenTym()) {
+            $kapacitaHracu = $this->kapacitaHracuJedinehoTymu(AktivitaTym::vsechnyTymyAktivity($this->id()));
+
+            return $kapacitaHracu <= 0
+                || $this->pocetPrihlasenychMuzu() + $this->pocetPrihlasenychZen() < $kapacitaHracu;
+        }
         if ($this->tymova() && $this->tymovaKapacita() !== null) {
             return $this->pocetPrihlasenychTymu() < $this->tymovaKapacita();
         }

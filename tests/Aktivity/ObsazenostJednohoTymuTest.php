@@ -109,6 +109,29 @@ class ObsazenostJednohoTymuTest extends AbstractUzivatelTestDb
         $tym->nastavLimit(6);
     }
 
+    public function testNezaplnenyJedinyTymNechaFiltrVolnychMistAktivituUkazat(): void
+    {
+        $aktivita = $this->tymovaAktivita(teamKapacita: 1, teamMax: 5);
+        $this->zalozTym($aktivita, limit: null);
+        $this->prihlasHrace($aktivita);
+        $this->prihlasHrace($aktivita);
+
+        self::assertSame(' (2/5)', $aktivita->obsazenostHtml());
+        self::assertTrue($aktivita->isVolno());
+        self::assertTrue($aktivita->isVolno(self::prihlasenyUzivatel()));
+    }
+
+    public function testZaplnenyJedinyTymFiltrVolnychMistSkryje(): void
+    {
+        $aktivita = $this->tymovaAktivita(teamKapacita: 1, teamMax: 5);
+        $this->zalozTym($aktivita, limit: 2);
+        $this->prihlasHrace($aktivita);
+        $this->prihlasHrace($aktivita);
+
+        self::assertSame(' (2/2)', $aktivita->obsazenostHtml());
+        self::assertFalse($aktivita->isVolno());
+    }
+
     public function testAktivitaViceTymuDalePocitaTymy(): void
     {
         $aktivita = $this->tymovaAktivita(teamKapacita: 2, teamMax: 5);
