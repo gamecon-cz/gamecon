@@ -15,7 +15,7 @@ use Gamecon\Kanaly\EmailovaSablona\KodEmailoveSablonyEnum;
 require_once __DIR__ . '/../_cron_zavadec.php';
 
 $cronNaCas = require __DIR__ . '/../_cron_na_cas.php';
-if (!$cronNaCas) {
+if (! $cronNaCas) {
     return;
 }
 
@@ -25,9 +25,9 @@ global $systemoveNastaveni;
 
 // Zkontroluj, jestli je správný čas (1 den po skončení GameConu)
 $gcBeziDo = $systemoveNastaveni->gcBeziDo();
-$denPoGc  = $gcBeziDo->modify('+1 day');
-$ted      = $systemoveNastaveni->ted();
-$output   = new JobResultLogger();
+$denPoGc = $gcBeziDo->modify('+1 day');
+$ted = $systemoveNastaveni->ted();
+$output = new JobResultLogger();
 
 // Spustit pouze pokud jsme v rozmezí 1 den po GC (s tolerancí 23 hodin)
 if ($ted < $denPoGc) {
@@ -42,11 +42,11 @@ if ($ted < $denPoGc) {
     return;
 }
 
-$rocnik            = $systemoveNastaveni->rocnik();
+$rocnik = $systemoveNastaveni->rocnik();
 $promlceniZustatku = new PromlceniZustatku($systemoveNastaveni, new JobResultLogger());
 
 // Zkontroluj, jestli už nebylo promlčení provedeno
-if (!$znovu && ($promlcenoKdy = $promlceniZustatku->automatickaPromlceniProvedenaKdy($rocnik))) {
+if (! $znovu && ($promlcenoKdy = $promlceniZustatku->automatickaPromlceniProvedenaKdy($rocnik))) {
     $output->logs(
         sprintf(
             'Automatické promlčení zůstatků: Promlčení po ročníku %d už bylo provedeno v %s',
@@ -77,11 +77,11 @@ if (count($uzivateleKPromlceni) === 0) {
 
 // 2. Pošli CFO report před promlčením
 $reportPredPromlcenim = $promlceniZustatku->vytvorCfoReport($uzivateleKPromlceni);
-$pocetUzivatelu       = count($reportPredPromlcenim);
-$celkovaSuma          = array_sum(array_column($reportPredPromlcenim, 'promlcena_castka'));
+$pocetUzivatelu = count($reportPredPromlcenim);
+$celkovaSuma = array_sum(array_column($reportPredPromlcenim, 'promlcena_castka'));
 
 // Vytvoř dočasný XLSX soubor s reportem
-$tempFile           = tempnam($systemoveNastaveni->privateCacheDir(), 'promlceni_report_') . '.xlsx';
+$tempFile = tempnam($systemoveNastaveni->privateCacheDir(), 'promlceni_report_') . '.xlsx';
 $konfiguraceReportu = (new KonfiguraceReportu())
     ->setRowToFreeze(1)
     ->setColumnsToFreezeUpTo('E')
@@ -89,6 +89,18 @@ $konfiguraceReportu = (new KonfiguraceReportu())
     ->setDestinationFile($tempFile);
 
 Report::zPole($reportPredPromlcenim)->tFormat('xlsx', null, $konfiguraceReportu);
+
+// Snímek zůstatků všech uživatelů před promlčením, aby ho šlo porovnat s finálním reportem
+$reportVsechPredPromlcenim = $promlceniZustatku->vytvorCfoReportVsechZustatku();
+
+$tempFileVsechniPred = tempnam($systemoveNastaveni->privateCacheDir(), 'promlceni_report_vsichni_pred_') . '.xlsx';
+$konfiguraceReportuVsechniPred = (new KonfiguraceReportu())
+    ->setRowToFreeze(1)
+    ->setColumnsToFreezeUpTo('C')
+    ->setMaxGenericColumnWidth(50)
+    ->setDestinationFile($tempFileVsechniPred);
+
+Report::zPole($reportVsechPredPromlcenim)->tFormat('xlsx', null, $konfiguraceReportuVsechniPred);
 
 // Pošli CFO report o uživatelích, kteří budou promlčeni
 $cfosEmaily = Uzivatel::cfosEmaily();
@@ -102,37 +114,31 @@ $cfosEmaily = Uzivatel::cfosEmaily();
         ?: ['info@gamecon.cz'])
     ->prilohaSoubor($tempFile)
     ->prilohaNazev("promlceni-zustatku-gc-$rocnik-pred.xlsx")
+    ->prilohaSoubor($tempFileVsechniPred)
+    ->prilohaNazev("zustatky-vsech-uzivatelu-pred-promlcenim-gc-$rocnik.xlsx")
     ->odeslat();
 
-if (isset($tempFile) && file_exists($tempFile)) {
-    @unlink($tempFile);
+foreach ([$tempFile, $tempFileVsechniPred] as $docasnySoubor) {
+    if (file_exists($docasnySoubor)) {
+        @unlink($docasnySoubor);
+    }
 }
-unset($tempFile);
+unset($tempFile, $tempFileVsechniPred);
 
 // 3. Promlč zůstatky
-$idsUzivatelu = array_map(fn(
+$idsUzivatelu = array_map(fn (
     UzivatelKPromlceni $u,
 ) => $u->uzivatel->id(), $uzivateleKPromlceni);
-$vysledek     = $promlceniZustatku->promlcZustatky($idsUzivatelu, Uzivatel::SYSTEM);
+$vysledek = $promlceniZustatku->promlcZustatky($idsUzivatelu, Uzivatel::SYSTEM);
 
 // 4. Zaloguj automatické promlčení do databáze
 $promlceniZustatku->zalogujAutomatickePromlceni($rocnik, $vysledek['pocet'], $vysledek['suma']);
 
 // 5. Načti aktuální stav všech uživatelů v databázi pro finální report
-$reportPoPromlceni = dbFetchAll(<<<SQL
-SELECT
-    uzivatele_hodnoty.id_uzivatele,
-    uzivatele_hodnoty.login_uzivatele AS nick,
-    uzivatele_hodnoty.jmeno_uzivatele,
-    uzivatele_hodnoty.prijmeni_uzivatele,
-    uzivatele_hodnoty.email1_uzivatele AS email,
-    uzivatele_hodnoty.zustatek AS aktualni_zustatek
-FROM uzivatele_hodnoty
-SQL,
-);
+$reportPoPromlceni = $promlceniZustatku->vytvorCfoReportVsechZustatku();
 
 // Vytvoř XLSX s aktuálním stavem všech uživatelů
-$tempFileAktualni           = tempnam($systemoveNastaveni->privateCacheDir(), 'promlceni_report_aktualni_') . '.xlsx';
+$tempFileAktualni = tempnam($systemoveNastaveni->privateCacheDir(), 'promlceni_report_aktualni_') . '.xlsx';
 $konfiguraceReportuAktualni = (new KonfiguraceReportu())
     ->setRowToFreeze(1)
     ->setColumnsToFreezeUpTo('C')
