@@ -18,7 +18,7 @@ class KontaktSefaLinie
      * Hlavičky všech linií, načtené jedním dotazem při prvním dotazu v požadavku: upozornění na věk se v programu
      * počítá u každé aktivity. Hlavička se mění v jiném požadavku (admin Web → Hlavičky linií).
      *
-     * @var array<int, array{sekce: string|null, jmeno: string|null, email: string|null}>|null
+     * @var array<int, array{sekce: string|null, jmeno: string|null, prezdivka: string|null, prijmeni: string|null, email: string|null}>|null
      */
     private static ?array $hlavickyPodleTypu = null;
 
@@ -27,7 +27,7 @@ class KontaktSefaLinie
         if (self::$hlavickyPodleTypu === null) {
             self::$hlavickyPodleTypu = [];
             foreach (dbFetchAll(<<<'SQL'
-                SELECT id_typu, sekce, jmeno, email FROM akce_typy_hlavicky
+                SELECT id_typu, sekce, jmeno, prezdivka, prijmeni, email FROM akce_typy_hlavicky
                 SQL) as $hlavicka) {
                 self::$hlavickyPodleTypu[(int) $hlavicka['id_typu']] = $hlavicka;
             }
@@ -36,7 +36,11 @@ class KontaktSefaLinie
 
         return new self(
             sekce: $hlavicka['sekce'] ?? null,
-            jmeno: $hlavicka['jmeno'] ?? null,
+            jmeno: self::slozJmeno(
+                $hlavicka['jmeno'] ?? null,
+                $hlavicka['prezdivka'] ?? null,
+                $hlavicka['prijmeni'] ?? null,
+            ),
             email: $hlavicka['email'] ?? null,
         );
     }
@@ -64,6 +68,37 @@ class KontaktSefaLinie
         $this->email = self::neprazdne($email);
     }
 
+    /**
+     * Jméno, jak ho ukazuje hlavička stránky linie: Jméno „Přezdívka“ Příjmení, s českými uvozovkami. Chybějící část
+     * se vynechá, bez přezdívky tedy jen Jméno Příjmení; null, když chybí všechno.
+     */
+    public static function slozJmeno(?string $jmeno, ?string $prezdivka, ?string $prijmeni): ?string
+    {
+        $prezdivka = self::neprazdne(self::ocistiPrezdivku((string) $prezdivka));
+        $casti = array_filter(
+            [
+                self::neprazdne($jmeno),
+                $prezdivka !== null
+                    ? '„' . $prezdivka . '“'
+                    : null,
+                self::neprazdne($prijmeni),
+            ],
+            static fn (?string $cast): bool => $cast !== null,
+        );
+
+        return $casti !== []
+            ? implode(' ', $casti)
+            : null;
+    }
+
+    /**
+     * Přezdívka bez uvozovek, které do pole v adminu někdo napíše sám (uvozovky doplní slozJmeno()).
+     */
+    public static function ocistiPrezdivku(string $prezdivka): string
+    {
+        return (string) preg_replace('~^[\s"\'„“”‚‘’»«]+|[\s"\'„“”‚‘’»«]+$~u', '', $prezdivka);
+    }
+
     private static function neprazdne(?string $hodnota): ?string
     {
         $hodnota = trim((string) $hodnota);
@@ -82,7 +117,7 @@ class KontaktSefaLinie
     }
 
     /**
-     * Jméno šéfa sekce, jak je v hlavičce linie, null když ho hlavička nemá.
+     * Jméno šéfa sekce z hlavičky linie jako Jméno „Přezdívka“ Příjmení (slozJmeno()), null když ho hlavička nemá.
      */
     public function getJmeno(): ?string
     {

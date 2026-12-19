@@ -282,9 +282,9 @@ if (!empty($org)) {
     $t->assign([
         'popisLinie'      => $typ->oTypu(),
         'ikonaLinie'      => $picture_path,
-        'ikonaLinieSekce' => $sefSekce->getSekce() ?? 'Sekce',
-        'ikonaLinieJmeno' => $sefSekce->getJmeno() ?? 'Jmeno "Prezdivka" Prijmeni',
-        'ikonaLinieEmail' => $sefSekce->getEmail(),
+        'ikonaLinieSekce' => htmlspecialchars($sefSekce->getSekce() ?? 'Sekce'),
+        'ikonaLinieJmeno' => htmlspecialchars($sefSekce->getJmeno() ?? 'Jméno „Přezdívka“ Příjmení'),
+        'ikonaLinieEmail' => htmlspecialchars($sefSekce->getEmail()),
         'specTridy'       => $typ->id() == TypAktivity::DRD
             ? 'aktivity_aktivity-drd'
             : null,
