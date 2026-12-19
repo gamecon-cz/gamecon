@@ -1,5 +1,6 @@
 <?php
 
+use Gamecon\Aktivita\KontaktSefaLinie;
 use Gamecon\Web\NahravaniObrazku;
 use Gamecon\Web\ZapisObrazkuVTextu;
 use Gamecon\Web\ZpracovaneObrazky;
@@ -61,30 +62,37 @@ if (post('action') === 'save-line-header') {
 
     $sekce = trim((string)post('sekce'));
     $jmeno = trim((string)post('jmeno'));
+    // uvozovky kolem přezdívky doplní web sám
+    $prezdivka = trim(KontaktSefaLinie::ocistiPrezdivku((string)post('prezdivka')));
+    $prijmeni = trim((string)post('prijmeni'));
     $email = trim((string)post('email'));
 
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         chyba('E-mail není v platném formátu.');
     }
 
-    if ($sekce === '' && $jmeno === '' && $email === '') {
+    if ($sekce === '' && $jmeno === '' && $prezdivka === '' && $prijmeni === '' && $email === '') {
         dbQuery('DELETE FROM akce_typy_hlavicky WHERE id_typu = $1', [1 => $idTypu]);
         oznameni('Hlavička linie byla vymazána, použije se fallback.');
     } else {
         dbQuery(
             <<<'SQL'
-INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, email)
-VALUES ($1, $2, $3, $4)
+INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, prezdivka, prijmeni, email)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON DUPLICATE KEY UPDATE
     sekce = VALUES(sekce),
     jmeno = VALUES(jmeno),
+    prezdivka = VALUES(prezdivka),
+    prijmeni = VALUES(prijmeni),
     email = VALUES(email)
 SQL,
             [
                 1 => $idTypu,
                 2 => $sekce !== '' ? $sekce : null,
                 3 => $jmeno !== '' ? $jmeno : null,
-                4 => $email !== '' ? $email : null,
+                4 => $prezdivka !== '' ? $prezdivka : null,
+                5 => $prijmeni !== '' ? $prijmeni : null,
+                6 => $email !== '' ? $email : null,
             ],
         );
 
@@ -130,6 +138,8 @@ SELECT akce_typy.id_typu,
        akce_typy.url_typu_mn,
        akce_typy_hlavicky.sekce,
        akce_typy_hlavicky.jmeno,
+       akce_typy_hlavicky.prezdivka,
+       akce_typy_hlavicky.prijmeni,
        akce_typy_hlavicky.email
 FROM akce_typy
 LEFT JOIN akce_typy_hlavicky ON akce_typy_hlavicky.id_typu = akce_typy.id_typu
@@ -154,6 +164,8 @@ foreach ($radky as $radek) {
         'url_typu_mn' => htmlspecialchars((string)$radek['url_typu_mn']),
         'sekce' => htmlspecialchars((string)($radek['sekce'] ?? '')),
         'jmeno' => htmlspecialchars((string)($radek['jmeno'] ?? '')),
+        'prezdivka' => htmlspecialchars((string)($radek['prezdivka'] ?? '')),
+        'prijmeni' => htmlspecialchars((string)($radek['prijmeni'] ?? '')),
         'email' => htmlspecialchars((string)($radek['email'] ?? '')),
         'obrazek_url' => htmlspecialchars($informaceOObrazku['url']),
         'obrazek_nahled' => htmlspecialchars($informaceOObrazku['nahled']),
@@ -163,6 +175,11 @@ foreach ($radky as $radek) {
         'zapis_markdown' => htmlspecialchars(ZapisObrazkuVTextu::markdown($informaceOObrazku['cesta'])),
         'zapis_html' => htmlspecialchars(ZapisObrazkuVTextu::html($informaceOObrazku['cesta'])),
     ]);
+    $jmenoNaWebu = KontaktSefaLinie::slozJmeno($radek['jmeno'], $radek['prezdivka'], $radek['prijmeni']);
+    if ($jmenoNaWebu !== null) {
+        $t->assign('jmeno_na_webu', htmlspecialchars($jmenoNaWebu));
+        $t->parse('hlavickyLinii.radek.naWebu');
+    }
     if ($informaceOObrazku['jeObrazekLinie']) {
         $t->parse('hlavickyLinii.radek.zapisy');
     } else {

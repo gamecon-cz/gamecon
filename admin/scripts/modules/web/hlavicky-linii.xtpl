@@ -40,6 +40,10 @@
     margin-bottom: 0.8em;
   }
 
+  .hlavicky-linii__na-webu {
+    margin: -0.4em 0 0.8em;
+  }
+
   .hlavicky-linii__nahled-a-zapisy {
     display: flex;
     gap: 1em;
@@ -94,8 +98,22 @@
 
         <label>
           Jméno<br>
-          <input type="text" name="jmeno" value="{jmeno}">
+          <input type="text" name="jmeno" value="{jmeno}" placeholder="Karel">
         </label>
+
+        <label>
+          Přezdívka <span class="hlavicky-linii__meta">(nepovinná, uvozovky doplní web)</span><br>
+          <input type="text" name="prezdivka" value="{prezdivka}" placeholder="Shako">
+        </label>
+
+        <label>
+          Příjmení<br>
+          <input type="text" name="prijmeni" value="{prijmeni}" placeholder="Nejedlík">
+        </label>
+
+        <!-- begin: naWebu -->
+        <div class="hlavicky-linii__meta hlavicky-linii__na-webu">Na webu: <strong>{jmeno_na_webu}</strong></div>
+        <!-- end: naWebu -->
 
         <label>
           E-mail<br>

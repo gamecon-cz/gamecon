@@ -177,12 +177,14 @@ trait VekAktivityTestTrait
             return;
         }
         dbQuery(<<<'SQL'
-            INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, email) VALUES ($0, $1, $2, $3)
+            INSERT INTO akce_typy_hlavicky (id_typu, sekce, jmeno, prezdivka, prijmeni, email) VALUES ($0, $1, $2, $3, $4, $5)
             SQL, [
             0 => TypAktivity::LARP,
             1 => $sekce,
-            2 => 'Lenka „Cemi“ Testovací',
-            3 => $email,
+            2 => 'Lenka',
+            3 => 'Cemi',
+            4 => 'Testovací',
+            5 => $email,
         ]);
     }
 
