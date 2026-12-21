@@ -3,7 +3,7 @@
 declare(strict_types=1);
 /** @var Godric\DbMigrations\Migration $this */
 
-// Šéf sekce v hlavičce linie: místo jednoho pole „Karel „Shako“ Nejedlík“ zvlášť jméno, přezdívka a příjmení.
+// Šéf sekce v hlavičce linie: místo jednoho pole „Jan „Honza“ Novák“ zvlášť jméno, přezdívka a příjmení.
 // Web je skládá jako Jméno „Přezdívka“ Příjmení (KontaktSefaLinie::slozJmeno()), uvozovky už nikdo nepíše ručně.
 
 $this->q(<<<'SQL'

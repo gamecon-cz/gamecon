@@ -16,13 +16,13 @@ class KontaktSefaLinieJmenoTest extends TestCase
     public static function provideJmena(): array
     {
         return [
-            'vše vyplněné'                      => ['Karel', 'Shako', 'Nejedlík', 'Karel „Shako“ Nejedlík'],
-            'bez přezdívky'                     => ['Jindřich', null, 'Mašek', 'Jindřich Mašek'],
-            'prázdná přezdívka'                 => ['Jindřich', '  ', 'Mašek', 'Jindřich Mašek'],
-            'přezdívka s rovnými uvozovkami'    => ['Karel', '"Shako"', 'Nejedlík', 'Karel „Shako“ Nejedlík'],
-            'přezdívka s českými uvozovkami'    => ['Karel', '„Shako“', 'Nejedlík', 'Karel „Shako“ Nejedlík'],
-            'přezdívka s anglickými uvozovkami' => ['Karel', '“Shako”', 'Nejedlík', 'Karel „Shako“ Nejedlík'],
-            'jen přezdívka'                     => [null, 'Shako', null, '„Shako“'],
+            'vše vyplněné'                      => ['Jan', 'Honza', 'Novák', 'Jan „Honza“ Novák'],
+            'bez přezdívky'                     => ['Petr', null, 'Svoboda', 'Petr Svoboda'],
+            'prázdná přezdívka'                 => ['Petr', '  ', 'Svoboda', 'Petr Svoboda'],
+            'přezdívka s rovnými uvozovkami'    => ['Jan', '"Honza"', 'Novák', 'Jan „Honza“ Novák'],
+            'přezdívka s českými uvozovkami'    => ['Jan', '„Honza“', 'Novák', 'Jan „Honza“ Novák'],
+            'přezdívka s anglickými uvozovkami' => ['Jan', '“Honza”', 'Novák', 'Jan „Honza“ Novák'],
+            'jen přezdívka'                     => [null, 'Honza', null, '„Honza“'],
             'nic'                               => [null, null, null, null],
             'jen uvozovky'                      => ['', '""', '', null],
         ];
