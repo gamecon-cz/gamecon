@@ -98,17 +98,17 @@
 
         <label>
           Jméno<br>
-          <input type="text" name="jmeno" value="{jmeno}" placeholder="Karel">
+          <input type="text" name="jmeno" value="{jmeno}" placeholder="Jan">
         </label>
 
         <label>
           Přezdívka <span class="hlavicky-linii__meta">(nepovinná, uvozovky doplní web)</span><br>
-          <input type="text" name="prezdivka" value="{prezdivka}" placeholder="Shako">
+          <input type="text" name="prezdivka" value="{prezdivka}" placeholder="Honza">
         </label>
 
         <label>
           Příjmení<br>
-          <input type="text" name="prijmeni" value="{prijmeni}" placeholder="Nejedlík">
+          <input type="text" name="prijmeni" value="{prijmeni}" placeholder="Novák">
         </label>
 
         <!-- begin: naWebu -->
