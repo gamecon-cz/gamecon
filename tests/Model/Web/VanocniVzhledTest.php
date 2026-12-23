@@ -60,5 +60,7 @@ class VanocniVzhledTest extends TestCase
 
         self::assertSame($pocet, substr_count($html, 'gchlavicka gchlavicka-vanoce'));
         self::assertSame($pocet, substr_count($html, 'class="vanoce_snih"'));
+        self::assertSame($pocet, substr_count($html, 'class="vanoce_kometa"'));
+        self::assertSame($pocet * 4, substr_count($html, 'class="vanoce_smrk '));
     }
 }

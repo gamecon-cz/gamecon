@@ -4,6 +4,7 @@
 .gchlavicka-vanoce .gchlavicka_platno::before {
     left: 0;
     right: 0;
+    clip-path: none; // the panel's wave reaches higher than the drift and would leave a white gap above it
     background: linear-gradient(#0d1330, #1d2c5a 70%, #35508a);
 }
 
@@ -95,6 +96,9 @@
     @media @mobil { .vanoce-smrk(56); background-image: url('../blackarrow/vanoce/smrk-ozdobeny.svg'); .m(258, 362); }
 }
 
+// the tile size of both snow images; a loop moving by exactly one tile has no seam
+@dlazdice-snehu: 400px;
+
 // below the sticky menu (z-index 20), above the page
 .vanoce_snih {
     position: fixed;
@@ -110,7 +114,7 @@
 .vanoce_snih::after {
     content: '';
     position: absolute;
-    top: -400px; // exactly one tile, so that the loop has no seam
+    top: -@dlazdice-snehu;
     right: 0;
     bottom: 0;
     left: 0;
@@ -123,7 +127,7 @@
 }
 @keyframes vanoce-snezeni {
     to {
-        transform: translateY(400px);
+        transform: translateY(@dlazdice-snehu);
     }
 }
 @media (prefers-reduced-motion: reduce) {
