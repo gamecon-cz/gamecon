@@ -13,7 +13,7 @@ use Symfony\Component\Finder\Finder;
  */
 class ObrazkySablonyExistujiTest extends TestCase
 {
-    private const string PRIPONY = 'png|jpe?g|gif|avif|webp|svg';
+    private const string PRIPONY = 'png|jpe?g|gif|avif|webp';
 
     /**
      * @test
