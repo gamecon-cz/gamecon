@@ -38,7 +38,7 @@ ON DUPLICATE KEY UPDATE
 SQL,
 );
 
-// Schválit smí kterýkoli org, tedy role s titulem organizátora, stejně jako u Binga. Další role ho dostanou v Právech.
+// Schválit smí kterýkoli org, tedy role s titulem organizátora. Další role ho dostanou v Právech.
 $titulOrganizator = Pravo::TITUL_ORGANIZATOR;
 $this->q(<<<SQL
 INSERT IGNORE INTO prava_role (id_role, id_prava)

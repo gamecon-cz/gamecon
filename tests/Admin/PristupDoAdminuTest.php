@@ -49,19 +49,19 @@ class PristupDoAdminuTest extends TestCase
         // loga jsou jen podstránka Webu, hlavní menu je nezobrazí
         yield 'jen loga' => [[Pravo::ADMINISTRACE_WEB_LOGA], true];
         yield 'infopult' => [[Pravo::ADMINISTRACE_INFOPULT], true];
-        // pauzující full-org: Bingo mu API ani zvláštní stránky (interní program) neotevře
-        yield 'jen Bingo' => [[Pravo::ADMINISTRACE_BINGO], false];
+        // pauzující full-org: Schvalování medailonků mu API ani zvláštní stránky (interní program) neotevře
+        yield 'jen schvalování medailonků' => [[Pravo::SCHVALOVANI_MEDAILONKU], false];
     }
 
     public function testStrankaBezApiPustiJenNaStranku(): void
     {
-        $jenBingo = $this->createPartialMock(\Uzivatel::class, ['prava']);
-        $jenBingo->method('prava')->willReturn([Pravo::ADMINISTRACE_BINGO]);
+        $jenSchvalovani = $this->createPartialMock(\Uzivatel::class, ['prava']);
+        $jenSchvalovani->method('prava')->willReturn([Pravo::SCHVALOVANI_MEDAILONKU]);
         $ucastnik = $this->createPartialMock(\Uzivatel::class, ['prava']);
         $ucastnik->method('prava')->willReturn([Pravo::PORADANI_AKTIVIT]);
 
-        self::assertTrue(PristupDoAdminu::isPovolenaStranka($jenBingo));
-        self::assertFalse(PristupDoAdminu::isPovolen($jenBingo));
+        self::assertTrue(PristupDoAdminu::isPovolenaStranka($jenSchvalovani));
+        self::assertFalse(PristupDoAdminu::isPovolen($jenSchvalovani));
         self::assertFalse(PristupDoAdminu::isPovolenaStranka($ucastnik));
         self::assertFalse(PristupDoAdminu::isPovolenaStranka(null));
     }

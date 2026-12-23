@@ -55,8 +55,8 @@ require __DIR__ . '/scripts/prihlaseni.php';
 
 include __DIR__ . '/_symfony.php';
 
-// smí v adminu stránku, která API a zvláštní stránky potřebuje; jinak ho odmítnou (Bingo je nepotřebuje, viz
-// PristupDoAdminu::PRAVA_JEN_STRANKY)
+// smí v adminu stránku, která API a zvláštní stránky potřebuje; jinak ho odmítnou
+// (třeba Schvalování medailonků je nepotřebuje, viz PristupDoAdminu::PRAVA_JEN_STRANKY)
 $maPristupDoAdminu = PristupDoAdminu::isPovolen($u);
 
 // nastavení stránky, prázdná url => přesměrování na úvod
@@ -71,7 +71,7 @@ if (! $stranka) {
         if ($u->maPravo(Pravo::ADMINISTRACE_MOJE_AKTIVITY)) {
             back(URL_ADMIN . '/' . basename(__DIR__ . '/scripts/modules/moje-aktivity'));
         }
-        // jinak první stránka menu, kterou smí (menu je podle práva, pak názvu), třeba jen Prezence nebo Bingo
+        // jinak první stránka menu, kterou smí (menu je podle práva, pak názvu), třeba jen Prezence
         if (PristupDoAdminu::isPovolenaStranka($u)) {
             foreach ((new AdminMenu(__DIR__ . '/scripts/modules/'))->pole() as $url => $polozka) {
                 if (AdminMenu::isPristupna($u, $polozka)) {
@@ -425,7 +425,7 @@ $info->nazev($info->nazev() ?? '', 'Administrace');
 // výstup
 $xtpl->assign('protip', $protipy[array_rand($protipy)]);
 $xtpl->parse('all.paticka');
-// výběr a přepínač vzhledu jen pro toho, kdo v adminu něco smí (třeba jen Bingo), ne pro účastníka na stránce 403
+// výběr a přepínač vzhledu jen pro toho, kdo v adminu něco smí (třeba jen Schvalování medailonků), ne pro účastníka na stránce 403
 $maStrankuVAdminu = $maPristupDoAdminu || PristupDoAdminu::isPovolenaStranka($u);
 $xtpl->assign([
     'nazevSekce'      => $nazevSekce,

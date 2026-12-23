@@ -6,7 +6,7 @@ use Gamecon\Pravo;
 
 /** @var Godric\DbMigrations\Migration $this */
 
-// Bingo z jednání rady, viz Gamecon\Bingo\Bingo. Fráze jsou společné všem soutěžím, soutěž je jeden termín jednání.
+// Bingo z jednání rady, mezitím zrušené. Fráze jsou společné všem soutěžím, soutěž je jeden termín jednání.
 
 $this->q(<<<'SQL'
 CREATE TABLE IF NOT EXISTS bingo_fraze
@@ -101,7 +101,8 @@ CREATE TABLE IF NOT EXISTS bingo_zazneni
 SQL,
 );
 
-$idPrava = Pravo::ADMINISTRACE_BINGO;
+// číslem, konstanta skončila i s Bingem (2026-12-23-215816_zrusit-bingo.php)
+$idPrava = 116;
 $this->q(<<<SQL
 INSERT INTO r_prava_soupis (id_prava, jmeno_prava, popis_prava)
 VALUES ({$idPrava}, 'Administrace - panel Bingo', 'Bingo z jednání rady: fráze, karty a odškrtávání toho, co zaznělo')
