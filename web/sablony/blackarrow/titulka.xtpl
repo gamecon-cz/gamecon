@@ -2,7 +2,7 @@
 
 <link rel="stylesheet" href="soubory/blackarrow/_spolecne/aos.css">
 
-<div class="gchlavicka {tridaVanoc}">
+<div class="gchlavicka">
   <div class="gchlavicka_platno">
     <div class="gchlavicka_ozdoba gchlavicka_ozdoba-krizky"></div>
     <div class="gchlavicka_ozdoba gchlavicka_ozdoba-skvrnaOranzova"></div>
@@ -17,15 +17,6 @@
     <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilSkvrnaOranzova"></div>
     <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilTrojuhelniky"></div>
     <div class="gchlavicka_ozdoba gchlavicka_ozdoba-mobilSkvrnaBila"></div>
-    <!-- begin: vanoceHlavicka -->
-    <div class="vanoce_hvezdy" aria-hidden="true"></div>
-    <div class="vanoce_kometa" aria-hidden="true"></div>
-    <div class="vanoce_zaveje" aria-hidden="true"></div>
-    <div class="vanoce_smrk vanoce_smrk-vlevo" aria-hidden="true"></div>
-    <div class="vanoce_smrk vanoce_smrk-vlevoMaly" aria-hidden="true"></div>
-    <div class="vanoce_smrk vanoce_smrk-uprostred" aria-hidden="true"></div>
-    <div class="vanoce_smrk vanoce_smrk-vpravo" aria-hidden="true"></div>
-    <!-- end: vanoceHlavicka -->
     <img
         alt=""
         class="img1"
@@ -111,10 +102,6 @@
     <a class="gchlavicka_video" href="https://www.youtube.com/watch?v=-SBu7WGPkO4" target="_blank" data-aos="zoom-out" data-aos-offset="-200">přehrát video</a>
   </div>
 </div>
-
-<!-- begin: vanoceSnih -->
-<div class="vanoce_snih" aria-hidden="true"></div>
-<!-- end: vanoceSnih -->
 
 <div class="karty">
 <!-- begin: karty -->
