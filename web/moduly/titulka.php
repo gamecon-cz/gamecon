@@ -4,6 +4,7 @@ use Gamecon\Cas\DateTimeCz;
 use Gamecon\Aktivita\TypAktivity;
 use Gamecon\Cas\DateTimeGamecon;
 use Gamecon\Web\Info;
+use Gamecon\Web\VanocniVzhled;
 use Gamecon\Web\ZpracovaneObrazky;
 use Gamecon\Role\Role;
 
@@ -79,6 +80,8 @@ SQL,
         1 => TypAktivity::interniTypy(),
     ],
 );
+
+VanocniVzhled::vypisDoSablony($t, $systemoveNastaveni->ted());
 
 // ostatní
 $t->assign([
