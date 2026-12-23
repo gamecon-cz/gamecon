@@ -43,10 +43,6 @@ class AnonymizovanaDatabaze
         'uzivatele_trvala_prihlaseni', // hashes of persistent login tokens
         'prihlaseni_qr',             // IP address and browser of devices logged in with a QR code, and by whom
         'akce_mladsi_ucastnik_sef_informovan', // who was younger than the activity's age, from the real birth date
-        'bingo_fraze',               // phrases from council meetings, internal
-        'bingo_karta',
-        'bingo_karta_pole',
-        'bingo_zazneni',
         'ai_pripojeni',              // AI API tokens, encrypted, but a developer's copy has no use for them
         'medailonky_ke_schvaleni',   // texts written by storytellers, not yet public
         'kostym_vydej',              // notes on who returned which costume damaged

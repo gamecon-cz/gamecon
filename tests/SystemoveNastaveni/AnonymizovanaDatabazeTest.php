@@ -185,18 +185,6 @@ class AnonymizovanaDatabazeTest extends AbstractTestDb
             'akce_mladsi_ucastnik_sef_informovan' => <<<'SQL'
                 INSERT INTO akce_mladsi_ucastnik_sef_informovan SET id_log = 1, jak = 'email'
                 SQL,
-            'bingo_fraze' => <<<'SQL'
-                INSERT INTO bingo_fraze SET id = 1, text = 'To probereme mimo jednání', id_autora = 100
-                SQL,
-            'bingo_karta' => <<<'SQL'
-                INSERT INTO bingo_karta SET id = 1, id_jednani = 1, id_uzivatele = 100
-                SQL,
-            'bingo_karta_pole' => <<<'SQL'
-                INSERT INTO bingo_karta_pole SET id_karty = 1, pozice = 0, id_fraze = 1
-                SQL,
-            'bingo_zazneni' => <<<'SQL'
-                INSERT INTO bingo_zazneni SET id_jednani = 1, id_fraze = 1, id_uzivatele = 100, kdy = NOW()
-                SQL,
             'ai_pripojeni' => <<<'SQL'
                 INSERT INTO ai_pripojeni SET poskytovatel = 'anthropic', zasifrovany_token = 'x', prostredi = 'test'
                 SQL,
