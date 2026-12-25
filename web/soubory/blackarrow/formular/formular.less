@@ -267,6 +267,28 @@ input[type=checkbox] {
   margin-top: 2px;
 }
 
+// nápověda pod přezdívkou během psaní (kontrola-prezdivky.js), o něco větší než .formular_chyba, ať jde přečíst i odkaz
+// span kvůli platnému HTML uvnitř <label>, na vlastním řádku
+.formular_napovedaPrezdivky {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+
+  & > a {
+    color: inherit;
+    font-weight: bold;
+    text-decoration: underline;
+  }
+}
+
+.formular_napovedaPrezdivky-volna {
+  color: #1e7a3c;
+}
+
+.formular_napovedaPrezdivky-zabrana {
+  color: var(--gc-red);
+}
+
 .formular_duleziteInfo {
   font-weight: bold;
   font-size: 14px;

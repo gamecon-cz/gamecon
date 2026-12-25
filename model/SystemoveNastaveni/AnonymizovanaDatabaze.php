@@ -42,6 +42,7 @@ class AnonymizovanaDatabaze
         'upominka_vlastni_zneni',
         'uzivatele_trvala_prihlaseni', // hashes of persistent login tokens
         'prihlaseni_qr',             // IP address and browser of devices logged in with a QR code, and by whom
+        'prezdivka_dotaz_log',       // IP addresses that asked whether a nickname is free
         'akce_mladsi_ucastnik_sef_informovan', // who was younger than the activity's age, from the real birth date
         'ai_pripojeni',              // AI API tokens, encrypted, but a developer's copy has no use for them
         'medailonky_ke_schvaleni',   // texts written by storytellers, not yet public
