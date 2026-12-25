@@ -13,7 +13,8 @@ use Gamecon\Dev\SsoParovaciCookie;
  * nazev: Staré ročníky
  * ikona: clock-rotate-left
  * pravo: 105
- * submenu_group: 9
+ * submenu_group: 4
+ * submenu_order: 2
  */
 $reader = new DeploymentsReader();
 $unavailableReason = $reader->unavailableReason();

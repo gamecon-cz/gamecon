@@ -12,6 +12,7 @@ use Gamecon\Web\Urls;
  * pravo: 102
  * submenu_group: 1
  * submenu_order: 1
+ * submenu_skupina: Zadávání
  */
 
 /**

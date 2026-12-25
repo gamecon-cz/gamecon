@@ -8,6 +8,10 @@ use Gamecon\XTemplate\XTemplate;
  * nazev: Web
  * ikona: globe
  * pravo: 105
+ * submenu_group: 1
+ * submenu_order: 1
+ * submenu_skupina: Obsah
+ * submenu_nazev: Novinky
  */
 
 $t = new XTemplate(__DIR__ . '/web.xtpl');

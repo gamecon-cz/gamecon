@@ -13,6 +13,8 @@ use Gamecon\XTemplate\XTemplate;
  * nazev: Editace stránek
  * ikona: pen-to-square
  * pravo: 105
+ * submenu_group: 1
+ * submenu_order: 3
  */
 
 /**

@@ -161,7 +161,7 @@ body {
   text-overflow: ellipsis;
 }
 
-#submenu .adm_submenu_item_ord_1::before,
+#submenu .adm_submenu_item[data-skupina]::before,
 .main .submenuAktivovatVse::before {
   display: none;
   visibility: hidden;
@@ -172,11 +172,11 @@ body {
   margin: 0 -4px 0 -4px;
 }
 
-.main #submenu:not(.submenu-selected-aktivity) {
+.main #submenu:not(.submenu-se-skupinami) {
   width: auto;
 }
 
-.main #submenu.submenu-selected-aktivity {
+.main #submenu.submenu-se-skupinami {
   padding-top: 5px;
   width: 100%;
 }
@@ -186,7 +186,7 @@ body {
   margin-left: 3px;
 }
 
-#submenu.submenu-selected-aktivity,
+#submenu.submenu-se-skupinami,
 .main #submenu .adm_submenu_group:not(:empty) {
   padding-top: 0px;
 }

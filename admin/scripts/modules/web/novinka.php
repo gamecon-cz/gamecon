@@ -14,6 +14,8 @@ use Gamecon\Web\QrOdkaz;
  * nazev: Přidat novinku
  * ikona: newspaper
  * pravo: 105
+ * submenu_group: 1
+ * submenu_order: 2
  */
 
 /**

@@ -8,6 +8,7 @@
  * pravo: 102
  * submenu_group: 4
  * submenu_order: 1
+ * submenu_skupina: Administrace
  */
 
 use Gamecon\XTemplate\XTemplate;

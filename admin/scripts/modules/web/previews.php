@@ -12,7 +12,9 @@ use Gamecon\Kanaly\ZachytavacEmailu;
  * nazev: Previews
  * ikona: eye
  * pravo: 105
- * submenu_group: 9
+ * submenu_group: 4
+ * submenu_order: 1
+ * submenu_skupina: Prostředí
  */
 $reader = new DeploymentsReader();
 $unavailableReason = $reader->unavailableReason();

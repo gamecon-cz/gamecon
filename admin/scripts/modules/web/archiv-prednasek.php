@@ -14,7 +14,8 @@ use Gamecon\XTemplate\XTemplate;
  * ikona: chalkboard-user
  * pravo: 105
  * prava: 105, 102
- * submenu_order: 1
+ * submenu_group: 2
+ * submenu_order: 3
  */
 
 /**
