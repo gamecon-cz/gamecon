@@ -63,7 +63,8 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
     }
 
     $tpl->assign([
-        'nazevAktivity'     => $aktivitaRow['nazev_akce'],
+        'nazevAktivity'     => htmlspecialchars((string) $aktivitaRow['nazev_akce'], ENT_QUOTES),
+        'nazevAktivityProMail' => rawurlencode((string) $aktivitaRow['nazev_akce']),
         'kapacitaTymu'      => $kapacitaTymu,
         'pocetClenuvCelkem' => $pocetClenuvCelkem,
         'minMaxClenu'       => $minMax,
@@ -84,7 +85,7 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
             $tpl->assign([
                 'id'         => $aktivitaTym->getId(),
                 'nazev'      => htmlspecialchars((string) ($aktivitaTym->getNazev() ?: '(bez názvu)'), ENT_QUOTES),
-                'nazevProMail' => rawurlencode((string) $aktivitaTym->getNazev()),
+                'nazevProMail' => rawurlencode($aktivitaTym->getNazev() ?: '(bez názvu)'),
                 'kapitan'    => htmlspecialchars((string) ($kapitan->login() . ' (' . $kapitan->krestniJmeno() . ' ' . $kapitan->prijmeni() . ')'), ENT_QUOTES),
                 'obsazenost' => $obsazenost,
                 'verejny'    => $aktivitaTym->jeVerejny() ? 'veřejný' : 'soukromý',

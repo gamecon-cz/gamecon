@@ -119,7 +119,10 @@ SQL, [self::ID_TYMU]));
 INSERT INTO akce_prihlaseni(id_akce, id_uzivatele, id_stavu_prihlaseni) VALUES ($0, $1, 0)
 SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]);
 
-        foreach (['cizí tým' => self::ID_TYMU, 'bez týmu' => 0] as $pripad => $idTymu) {
+        foreach ([
+            'cizí tým' => self::ID_TYMU,
+            'bez týmu' => 0,
+        ] as $pripad => $idTymu) {
             $odpoved = $this->odesliAkci($relace, [
                 'akce'       => 'odhlasClena',
                 'idTymu'     => $idTymu,
@@ -134,19 +137,54 @@ SELECT COUNT(*) FROM akce_prihlaseni WHERE id_akce = $0 AND id_uzivatele = $1
 SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]));
     }
 
-    public function testKapitanNepripojiCiziAktivitu(): void
+    public function testKapitanPripojiJenDalsiKoloVlastnihoTurnaje(): void
     {
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
         $this->vyberPracovnihoUzivatele($relace, self::ID_KAPITANA);
+        dbQuery(<<<'SQL'
+INSERT INTO turnaje(id_turnaje, nazev, rok) VALUES (9851, 'Test turnaj', 2026)
+SQL);
+        dbQuery(<<<'SQL'
+UPDATE akce_seznam SET id_turnaje = 9851, turnaj_kolo = 1 WHERE id_akce = $0
+SQL, [self::ID_TYMOVE_AKTIVITY]);
+        // 9853 je termín téhož kola, 9854 další kolo, 9855 aktivita mimo turnaj
+        foreach ([
+            9853 => [9851, 1],
+            9854 => [9851, 2],
+            9855 => [null, null],
+        ] as $idAktivity => [$idTurnaje, $kolo]) {
+            dbInsert('akce_seznam', [
+                'id_akce'     => $idAktivity,
+                'nazev_akce'  => 'Test týmové API',
+                'url_akce'    => 'test-tym-api-' . $idAktivity,
+                'typ'         => 1,
+                'rok'         => ROCNIK,
+                'stav'        => 1,
+                'popis'       => 'Popis',
+                'teamova'     => 1,
+                'kapacita'    => 10,
+                'id_turnaje'  => $idTurnaje,
+                'turnaj_kolo' => $kolo,
+            ]);
+        }
 
-        $odpoved = $this->odesliAkci($relace, [
-            'akce'                  => 'potvrdVyberAktivit',
-            'idTymu'                => self::ID_TYMU,
-            'aktivitaId'            => self::ID_TYMOVE_AKTIVITY,
-            'idVybranychAktivit[0]' => 999999,
-        ]);
+        $hlasky = [];
+        foreach ([9855, 9853, 9854] as $idAktivity) {
+            $odpoved = $this->odesliAkci($relace, [
+                'akce'                  => 'potvrdVyberAktivit',
+                'idTymu'                => self::ID_TYMU,
+                'aktivitaId'            => self::ID_TYMOVE_AKTIVITY,
+                'idVybranychAktivit[0]' => $idAktivity,
+            ]);
+            $hlasky[$idAktivity] = $odpoved['chyba']['hláška'] ?? '';
+        }
 
-        self::assertSame('Tato aktivita k turnaji týmu nepatří', $odpoved['chyba']['hláška'] ?? null);
+        self::assertSame('Tato aktivita k turnaji týmu nepatří', $hlasky[9855]);
+        self::assertSame('Z jednoho kola turnaje lze vybrat jen jeden termín', $hlasky[9853]);
+        // přihlášení kapitána smí selhat z jiných důvodů, kolo se ale k týmu připojí
+        self::assertSame('1', (string) dbOneCol(<<<'SQL'
+SELECT COUNT(*) FROM akce_tym_akce WHERE id_tymu = $0 AND id_akce = 9854
+SQL, [self::ID_TYMU]), $hlasky[9854]);
     }
 
     public function testNazevTymuSeZnackouHtmlNeprojde(): void
@@ -154,7 +192,11 @@ SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]));
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
         $this->vyberPracovnihoUzivatele($relace, self::ID_KAPITANA);
 
-        $odpoved = $this->odesliAkci($relace, ['akce' => 'nastavNazev', 'idTymu' => self::ID_TYMU, 'nazev' => '<b>tým</b>']);
+        $odpoved = $this->odesliAkci($relace, [
+            'akce'   => 'nastavNazev',
+            'idTymu' => self::ID_TYMU,
+            'nazev'  => '<b>tým</b>',
+        ]);
 
         self::assertSame('Název týmu nesmí obsahovat znaky < a >.', $odpoved['chyba']['hláška'] ?? null);
     }

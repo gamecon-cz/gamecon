@@ -28,6 +28,30 @@ $aktivitaId = array_key_exists('aktivitaId', $_GET)
     ? (int)$_GET['aktivitaId']
     : (int)($_POST['aktivitaId'] ?? -1);
 
+// jinak by si kapitán připojil cizí turnaj (a odhlašoval z něj členy) nebo obsadil víc termínů jednoho kola
+$zkontrolujAktivityTymu = static function (AktivitaTym $tym, array $idAktivit): void {
+    $aktivityTymu = [];
+    foreach ($tym->dalsiAktivity() as $aktivitaTymu) {
+        $aktivityTymu[$aktivitaTymu->id()] = $aktivitaTymu;
+    }
+    foreach ($idAktivit as $idAktivity) {
+        if (isset($aktivityTymu[$idAktivity])) {
+            continue;
+        }
+        $nova = Aktivita::zId($idAktivity);
+        $idTurnajuTymu = array_filter(array_map(static fn (Aktivita $aktivita) => $aktivita->idTurnaje(), $aktivityTymu));
+        if (!$nova?->idTurnaje() || !in_array($nova->idTurnaje(), $idTurnajuTymu)) {
+            throw new Chyba('Tato aktivita k turnaji týmu nepatří');
+        }
+        foreach ($aktivityTymu as $pripojena) {
+            if ($pripojena->idTurnaje() === $nova->idTurnaje() && $pripojena->turnajKolo() === $nova->turnajKolo()) {
+                throw new Chyba('Z jednoho kola turnaje lze vybrat jen jeden termín');
+            }
+        }
+        $aktivityTymu[$idAktivity] = $nova;
+    }
+};
+
 // POST akce
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -72,20 +96,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$aktivita) {
                 throw new Chyba('Aktivita nenalezena');
             }
+            if ($tym) {
+                $zkontrolujAktivityTymu($tym, [$aktivitaId]);
+            }
             $aktivita->prihlas($uPracovni, $u, tym: $tym);
         } elseif ($akce === 'potvrdVyberAktivit') {
             $idVybranychAktivit = array_map('intval', (array)($_POST['idVybranychAktivit'] ?? []));
-            // jinak by si kapitán připojil cizí aktivitu a odhlašoval z ní členy
-            $aktivityTymu = $tym->dalsiAktivity();
-            $idTurnaju = array_filter(array_map(static fn (Aktivita $aktivitaTymu) => $aktivitaTymu->idTurnaje(), $aktivityTymu));
-            $idAktivitTymu = array_map(static fn (Aktivita $aktivitaTymu) => $aktivitaTymu->id(), $aktivityTymu);
-            foreach ($idVybranychAktivit as $idVybraneAktivity) {
-                if (!in_array($idVybraneAktivity, $idAktivitTymu)
-                    && !in_array(Aktivita::zId($idVybraneAktivity)?->idTurnaje(), $idTurnaju)
-                ) {
-                    throw new Chyba('Tato aktivita k turnaji týmu nepatří');
-                }
+            if (!$tym) {
+                throw new Chyba('Chybí tým');
             }
+            $zkontrolujAktivityTymu($tym, [...$idVybranychAktivit, $aktivitaId]);
             foreach ($idVybranychAktivit as $idVybraneAktivity) {
                 $tym->pridejNaAktivitu($idVybraneAktivity);
             }

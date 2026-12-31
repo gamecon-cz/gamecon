@@ -234,7 +234,7 @@
         </tr>
         <!-- end:clen -->
     </table>
-    <p><a href="mailto:?subject={nazevAktivity} – tým {nazevProMail}&amp;bcc={maily}">E-mail všem členům</a></p>
+    <p><a href="mailto:?subject={nazevAktivityProMail} – tým {nazevProMail}&amp;bcc={maily}">E-mail všem členům</a></p>
     <!-- end:clenove -->
 </div>
 <!-- end:tym -->
