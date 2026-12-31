@@ -173,6 +173,9 @@ class AktivitaTym
 
     public function nastavNazev(?string $nazev): void
     {
+        if (strpbrk((string) $nazev, '<>') !== false) {
+            throw new \Chyba('Název týmu nesmí obsahovat znaky < a >.');
+        }
         self::service()->nastavNazevTymu($this->getId(), $nazev);
     }
 

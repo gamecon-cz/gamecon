@@ -14,7 +14,7 @@ $sablonaKProblemu = new XTemplate(__DIR__ . '/_moje-aktivita-problem.xtpl');
 
 if (!$aktivita) {
     $problem = true;
-    $sablonaKProblemu->assign('id', get('id'));
+    $sablonaKProblemu->assign('id', (int) get('id'));
     $sablonaKProblemu->parse('problem.neznama');
 } elseif ($aktivita->konec()->format('Y') < ROCNIK) {
     $problem = true;

@@ -88,8 +88,8 @@ foreach ($aktivity as $aktivita) {
     foreach ($aktivita->prihlaseni() as $prihlasenyUzivatel) {
         $t->assign('u', $prihlasenyUzivatel);
         $t->assign('idUzivatele', $prihlasenyUzivatel->id());
-        $t->assign('jmenoNick', $prihlasenyUzivatel->jmenoNick());
-        $t->assign('telefon', $prihlasenyUzivatel->telefon());
+        $t->assign('jmenoNick', htmlspecialchars((string) $prihlasenyUzivatel->jmenoNick(), ENT_QUOTES));
+        $t->assign('telefon', htmlspecialchars((string) $prihlasenyUzivatel->telefon(), ENT_QUOTES));
         $t->assign('stavFinanci', $prihlasenyUzivatel->finance()->formatovanyStav());
         $t->parse('prezence.aktivita.form.ucastnik.' . ($prihlasenyUzivatel->gcPritomen()
                 ? 'pritomen'

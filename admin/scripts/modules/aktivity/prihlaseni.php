@@ -162,7 +162,10 @@ $maily = [];
 $mladsiNaAktivite = [];
 while ($totoPrihlaseni) {
     $jeSledujici = (bool) ($totoPrihlaseni['je_sledujici'] ?? false);
-    $xtpl2->assign($totoPrihlaseni);
+    $xtpl2->assign(array_map(
+        static fn ($hodnota) => is_string($hodnota) ? htmlspecialchars($hodnota, ENT_QUOTES) : $hodnota,
+        $totoPrihlaseni,
+    ));
     $xtpl2->assign('datum_prihlaseni', '');
     $xtpl2->assign('sledujiciTrida', $jeSledujici ? 'sledujici' : '');
     $xtpl2->assign('sledujiciStitek', $jeSledujici ? ' (sledující)' : '');
@@ -201,9 +204,9 @@ while ($totoPrihlaseni) {
         }
     }
     if (($totoPrihlaseni['id'] ?? null) !== ($dalsiPrihlaseni['id'] ?? null)) {
-        $xtpl2->assign('maily', implode('; ', $maily));
+        $xtpl2->assign('maily', htmlspecialchars((string) implode('; ', $maily), ENT_QUOTES));
         $xtpl2->assign('cas', $formatCasAktivity($totoPrihlaseni));
-        $xtpl2->assign('orgove', $totoPrihlaseni['orgove']);
+        $xtpl2->assign('orgove', htmlspecialchars((string) $totoPrihlaseni['orgove'], ENT_QUOTES));
         $maKapacitu = (bool) $totoPrihlaseni['kapacita'];
         $obsazenostText = $obsazenost
             . ($maKapacitu ? '/' . $totoPrihlaseni['kapacita'] : '')

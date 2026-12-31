@@ -51,7 +51,7 @@ function _casy(&$zacatekDt, bool $pred = false) {
         try {
             $vybrany = new DateTimeCz(get('cas'));
         } catch (Throwable $throwable) {
-            $t->assign('chybnyCas', get('cas'));
+            $t->assign('chybnyCas', htmlspecialchars((string) get('cas'), ENT_QUOTES));
             $t->parse('casy.chybaCasu');
         }
     } elseif (new DateTime(PROGRAM_OD) <= $ted && $ted <= (new DateTime(PROGRAM_DO))->setTime(23, 59, 59)) {

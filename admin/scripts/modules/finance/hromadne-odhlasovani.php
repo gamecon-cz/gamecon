@@ -93,7 +93,7 @@ if (post('pripravit')) {
     if (count($uzivatele) > 0) {
         foreach ($uzivatele as $uzivatel) {
             $t->assign('id', $uzivatel->id());
-            $t->assign('jmenoNick', $uzivatel->jmenoNick());
+            $t->assign('jmenoNick', htmlspecialchars((string) $uzivatel->jmenoNick(), ENT_QUOTES));
             $t->assign('stavUctu', $uzivatel->finance()->formatovanyStav());
             $t->parse('hromadneOdhlasovani.vypis.uzivatel');
         }

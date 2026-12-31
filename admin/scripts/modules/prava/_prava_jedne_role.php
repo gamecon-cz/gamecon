@@ -80,8 +80,8 @@ if ($u->maPravoNaPrirazeniRole((int)$role) && $u->maPravo(Pravo::ZMENA_PRAV)) {
 // sedící uživatelé
 foreach (Uzivatel::zRole($role) as $uz) {
     $t->assign('id', $uz->id());
-    $t->assign('jmeno', $uz->celeJmeno());
-    $t->assign('nick', $uz->nick());
+    $t->assign('jmeno', htmlspecialchars((string) $uz->celeJmeno(), ENT_QUOTES));
+    $t->assign('nick', htmlspecialchars((string) $uz->nick(), ENT_QUOTES));
     if ($u->maPravoNaPrirazeniRole((int)$role)) {
         $t->parse('pravaJedneRole.uzivatel.akce');
     }

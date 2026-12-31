@@ -80,7 +80,7 @@ class OnlinePrezenceHtml
         if ($this->vzhled === VzhledAdminuEnum::MODERNI) {
             $template->assign('tridaVzhledu', 'vzhled-moderni');
             $template->assign('nazevStranky', $this->nazevStranky);
-            $template->assign('jmenoEditujiciho', $editujici->jmenoNick());
+            $template->assign('jmenoEditujiciho', htmlspecialchars((string) $editujici->jmenoNick(), ENT_QUOTES));
             $template->parse('onlinePrezence.moderniLista');
         }
         if ($this->vzhledAdminuHtml !== null) {

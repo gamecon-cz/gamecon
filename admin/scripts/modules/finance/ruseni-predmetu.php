@@ -63,7 +63,7 @@ foreach ($mozneTypy as $typId => $typ) {
 if (post('vypsat') || post('rusit')) {
     if ($uzivatele) {
         foreach ($uzivatele as $uzivatel) {
-            $t->assign('jmenoNick', $uzivatel->jmenoNick());
+            $t->assign('jmenoNick', htmlspecialchars((string) $uzivatel->jmenoNick(), ENT_QUOTES));
             $t->assign('stavFinanci', $uzivatel->finance()->formatovanyStav());
             $t->parse('ruseniPredmetu.vypis.uzivatel');
         }

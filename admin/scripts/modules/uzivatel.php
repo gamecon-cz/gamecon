@@ -106,7 +106,7 @@ $ubytovaniVypis = $pokojVypis
     : [];
 
 if (get('pokoj')) {
-    $x->assign('pokojVypis', get('pokoj'));
+    $x->assign('pokojVypis', (int) get('pokoj'));
     if ($pokojVypis) {
         $x->assign('ubytovaniVypis', array_uprint($ubytovaniVypis, function (
             $e,
@@ -119,10 +119,10 @@ if (get('pokoj')) {
                 : '#0a0';
             $a     = $e->koncA();
 
-            return $e->jmenoNick() . " (<span style=\"color:$color\">{$ne}dorazil$a</span>)";
+            return htmlspecialchars((string) $e->jmenoNick(), ENT_QUOTES) . " (<span style=\"color:$color\">{$ne}dorazil$a</span>)";
         }, '<br>'));
     } else
-        throw new Chyba('pokoj ' . get('pokoj') . ' neexistuje nebo je prázdný');
+        throw new Chyba('pokoj ' . (int) get('pokoj') . ' neexistuje nebo je prázdný');
 }
 
 if ($uPracovni && $uPracovni->gcPrihlasen()) {

@@ -2608,6 +2608,13 @@ SQL,
             }
         }
 
+        // jména a adresy se v adminu vypisují na mnoha místech, značky HTML do nich nepatří
+        foreach ($dbTab as $klic => $hodnota) {
+            if (! in_array($klic, ['heslo', 'heslo_kontrola'], true) && strpbrk((string) $hodnota, '<>') !== false) {
+                $chyby[$klic] = 'znaky < a > tu nejsou povolené';
+            }
+        }
+
         if ($chyby) {
             $ch = Chyby::zPole($chyby);
             $ch->globalniChyba(

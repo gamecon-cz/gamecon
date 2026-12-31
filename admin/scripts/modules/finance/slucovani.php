@@ -75,8 +75,8 @@ if (post('pripravit')) {
     $t->assign([
         'uaid'   => $uzivatel1->id(),
         'ubid'   => $uzivatel2->id(),
-        'ua'     => $uzivatel1,
-        'ub'     => $uzivatel2,
+        'ua'     => new \Gamecon\XTemplate\HtmlEscapovane($uzivatel1),
+        'ub'     => new \Gamecon\XTemplate\HtmlEscapovane($uzivatel2),
         'amrtvy' => $uzivatel1->mrtvyMail() ? '(mrtvý)' : '',
         'bmrtvy' => $uzivatel2->mrtvyMail() ? '(mrtvý)' : '',
         'azustatek' => Finance::formatujCastku($uzivatel1->finance()->zustatekZPredchozichRocniku()),

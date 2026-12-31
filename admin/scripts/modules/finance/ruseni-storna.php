@@ -42,7 +42,7 @@ $o = dbQuery('
 foreach($o as $r) {
   $t->assign($r);
   $t->assign([
-    'uzivatel' => Uzivatel::zId($r['id_uzivatele']),
+    'uzivatel' => new \Gamecon\XTemplate\HtmlEscapovane(Uzivatel::zId($r['id_uzivatele'])),
   ]);
   $t->parse('ruseniStorna.storno');
 }

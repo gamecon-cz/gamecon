@@ -160,8 +160,8 @@ SQL,
     while ($r = mysqli_fetch_assoc($o)) {
         $p->assign([
             'id'                  => $r['uzivatel'],
-            'jmeno'               => $r['jmeno'],
-            'prijmeni'            => $r['prijmeni'],
+            'jmeno'               => htmlspecialchars((string) $r['jmeno'], ENT_QUOTES),
+            'prijmeni'            => htmlspecialchars((string) $r['prijmeni'], ENT_QUOTES),
             'stav'                => Finance::formatujCastku((float)$r['zustatek']),
             'prihlaseniNaRocniky' => $r['prihlaseniNaRocniky'],
             'kladny_pohyb'        => $r['kladny_pohyb'],

@@ -29,7 +29,7 @@ class CipHtml
 
         $urlZpet = localBackUrl(URL_ADMIN);
         $template->assign('urlZpet', $urlZpet);
-        $template->assign('ucastnikJmenoNick', $ucastnik->jmenoNick());
+        $template->assign('ucastnikJmenoNick', htmlspecialchars((string) $ucastnik->jmenoNick(), ENT_QUOTES));
 
         $template->parse('cip');
         return $template->text('cip');

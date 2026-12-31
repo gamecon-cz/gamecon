@@ -113,7 +113,7 @@ SQL,
                     if ($r['posadil']) {
                         $posazenKym = Uzivatel::zId($r['posadil']);
                         if ($posazenKym) {
-                            $t->assign('posazenKym', $posazenKym->jmenoNick());
+                            $t->assign('posazenKym', htmlspecialchars((string) $posazenKym->jmenoNick(), ENT_QUOTES));
                             $t->assign('posazenKdy', DateTimeCz::createFromMysql($r['posazen'])->relativni());
                             $t->parse('prava.jedenTypRoli.prava.akce.sesad.posazenKym');
                         }

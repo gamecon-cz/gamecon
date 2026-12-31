@@ -60,7 +60,7 @@ SQL,
         $un->nactiPrava();
         if (($stav = $un->finance()->stav()) >= $min) {
             $x->assign([
-                'login'     => $un->login(),
+                'login'     => htmlspecialchars((string) $un->login(), ENT_QUOTES),
                 'stav'      => $stav,
                 'aktivity'  => $un->finance()->cenaAktivit(),
                 'ubytovani' => $un->finance()->cenaUbytovani(),
