@@ -191,6 +191,8 @@ trait ZadostiDoAdmina
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
         curl_setopt($curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+        // jako prohlížeč, který odesílá formulář ze stejné stránky
+        curl_setopt($curl, CURLOPT_REFERER, $adresa);
         curl_setopt($curl, CURLOPT_COOKIEFILE, $cookieFile);
         // hlášky (oznámení, chyby) chodí v cookies až na další stránku
         curl_setopt($curl, CURLOPT_COOKIEJAR, $cookieFile);

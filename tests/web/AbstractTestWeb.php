@@ -324,6 +324,7 @@ SQL;
         curl_setopt($curlHandle, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($curlHandle, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
         $this->setLocalServerCookieWithGameconTestDb($curlHandle);
+        curl_setopt($curlHandle, CURLOPT_REFERER, $adminAbsoluteUrl);
         curl_setopt($curlHandle, CURLOPT_POST, true);
         curl_setopt(
             $curlHandle,

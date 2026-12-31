@@ -113,6 +113,7 @@ SQL
         $savedReportId = $newReportId;
     }
     if (is_ajax()) {
+        oznameni('Uloženo', false);
         die(json_encode(['id' => $savedReportId]));
     }
     back('../reporty');

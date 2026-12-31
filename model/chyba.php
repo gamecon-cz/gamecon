@@ -71,8 +71,17 @@ class Chyba extends Exception
             return;
         }
         $jsonValue = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        setcookie($cookieName, $jsonValue, $ttl);
-        $_COOKIE[$cookieName] = $jsonValue;
+        $podepsane = static::podpis($cookieName, $jsonValue) . ':' . $jsonValue;
+        setcookie($cookieName, $podepsane, $ttl);
+        $_COOKIE[$cookieName] = $podepsane;
+    }
+
+    /**
+     * Hlášky se vypisují jako HTML a cookie umí nastavit kterákoli subdoména, proto platí jen ty s naším podpisem.
+     */
+    protected static function podpis(string $cookieName, string $hodnota): string
+    {
+        return hash_hmac('sha256', $cookieName . '|' . $hodnota, APP_SECRET . SECRET_CRYPTO_KEY);
     }
 
     /**
@@ -107,12 +116,16 @@ class Chyba extends Exception
 
     protected static function vyzvedni(string $cookieName): array
     {
-        $hodnotaJson = $_COOKIE[$cookieName] ?? '';
-        if ($hodnotaJson === '') {
+        $podepsane = (string) ($_COOKIE[$cookieName] ?? '');
+        if ($podepsane === '') {
             return [];
         }
         // vyzvednuto, smažeme
         static::setCookie($cookieName, '', 0);
+        [$podpis, $hodnotaJson] = explode(':', $podepsane, 2) + [1 => ''];
+        if (! hash_equals(static::podpis($cookieName, $hodnotaJson), $podpis)) {
+            return [];
+        }
         $hodnota = json_decode($hodnotaJson, true) ?? $hodnotaJson;
         if ($hodnota === '') {
             return [];

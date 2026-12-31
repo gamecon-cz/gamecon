@@ -29,7 +29,6 @@
             $submit.removeAttr('disabled');
         };
         var $ok = function (newId) {
-            $.cookie('CHYBY_CLASS_OZNAMENI', 'Uloženo', {expires: (1 / 24 * 60 * 60) * 5});
             if (newId) {
                 var url = new URL(window.location.href);
                 url.searchParams.set('id', newId);

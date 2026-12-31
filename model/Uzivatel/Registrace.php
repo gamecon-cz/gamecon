@@ -37,6 +37,7 @@ class Registrace
             }
 
             $id = Uzivatel::registruj((array) post(self::FORM_DATA_KEY));
+            Uzivatel::obnovIdSession();
             $this->u = Uzivatel::prihlasId($id);
 
             if (post('aPrihlasit')) {

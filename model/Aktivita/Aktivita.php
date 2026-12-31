@@ -1292,6 +1292,11 @@ SQL
 
         $obrazekSoubor = postFile(self::OBRAZEK_KLIC);
         $obrazekUrl = post(self::OBRAZEK_KLIC . 'Url');
+        // bez protokolu by se jako "URL" načetl i soubor ze serveru
+        if ($obrazekUrl && !preg_match('~^https?://~i', (string) $obrazekUrl)) {
+            chyba('Obrázek lze stáhnout jen z adresy začínající http:// nebo https://.', false);
+            $obrazekUrl = null;
+        }
 
         $odmenaZaHodinu = (int)post(self::ODMENA_ZA_HODINU_KLIC);
 

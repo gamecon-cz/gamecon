@@ -44,6 +44,13 @@ if (get('ajax') === SystemoveNastaveniHtml::AJAX_STAV_KOPIE_KLIC) {
     exit;
 }
 
+// před přihlášením, které už POST zpracovává
+if (str_starts_with((string) get('req'), 'api/') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ! jeZTohotoWebu()) {
+    ApiAdminu::odmitni(403);
+    exit;
+}
+omezCsrf();
+
 // nastaví uživatele $u a $uPracovni
 require __DIR__ . '/scripts/prihlaseni.php';
 /*

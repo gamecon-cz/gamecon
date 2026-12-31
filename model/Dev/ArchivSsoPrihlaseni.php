@@ -66,6 +66,8 @@ final class ArchivSsoPrihlaseni
             return null;
         }
 
+        \Uzivatel::obnovIdSession();
+
         return \Uzivatel::prihlasId((int) $idVDb);
     }
 }

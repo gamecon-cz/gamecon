@@ -32,6 +32,11 @@ function zaloguj($zprava)
     file_put_contents(LOGY . '/role.log', "$cas $zprava\n", FILE_APPEND);
 }
 
+// role se mění přes odkaz (GET), ten sem smí jen z adminu
+if ((get('posad') || get('sesad')) && !jeZTohotoWebu()) {
+    chyba('Změnu rolí proveď přímo z adminu.');
+}
+
 if ($idRoleNaPrirazeni = (int)get('posad')) {
     if ($uPracovni && $u->maPravoNaPrirazeniRole($idRoleNaPrirazeni)) {
         $uPracovni->pridejRoli($idRoleNaPrirazeni, $u);

@@ -9,6 +9,11 @@ use Gamecon\XTemplate\XTemplate;
 /** @var Uzivatel $u */
 /** @var int|string $role */
 
+// práva se mění přes odkaz (GET), ten sem smí jen z adminu
+if ((get('sesadUzivatele') !== null || get('odeberPravo') !== null || get('dejPravo') !== null) && !jeZTohotoWebu()) {
+    chyba('Změnu práv proveď přímo z adminu.');
+}
+
 if ($role !== null && $uid = get('sesadUzivatele')) {
     if ($u->maPravoNaPrirazeniRole((int)$role)) {
         $u2 = Uzivatel::zId($uid);

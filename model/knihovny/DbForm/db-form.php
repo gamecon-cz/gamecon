@@ -169,6 +169,7 @@ class DbForm
         }
         // redirect
         if (is_ajax()) {
+            oznameni('Uloženo', false);
             die(json_encode(['id' => $newId]));
         }
         header('Location: ' . $_SERVER['HTTP_REFERER'], true, 303);
