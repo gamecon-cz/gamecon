@@ -18,7 +18,9 @@ class ObchodMrizka extends \DbObject
     // TODO: mohlo by být součástí DbObject
     public static function novy($array = null)
     {
-        dbInsertUpdate(static::$tabulka, array_replace(["id" => null, "text" => null], $array ?? []));
+        $sloupce = ['id' => null, 'text' => null];
+        // klíče jsou názvy sloupců, tělo požadavku může přinést cokoli
+        dbInsertUpdate(static::$tabulka, array_replace($sloupce, array_intersect_key($array ?? [], $sloupce)));
         $id = empty($array['id'])
             ? dbInsertId()
             : $array['id'];

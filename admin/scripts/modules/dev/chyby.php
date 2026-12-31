@@ -16,7 +16,8 @@ $db         = new EPDO('sqlite:' . LOGY . '/chyby.sqlite');
 $ignorovane = json_decode($_COOKIE['ignorovaneChyby'] ?? '[]');
 
 if (post('vyresit')) {
-    $db->query('DELETE FROM chyby WHERE rowid IN(' . dbQa(explode(',', post('vyresit'))) . ')');
+    // dbQa() escapuje pro MySQL, SQLite zpětná lomítka nezná
+    $db->query('DELETE FROM chyby WHERE rowid IN(' . implode(',', array_map('intval', explode(',', post('vyresit')))) . ')');
     back();
 }
 

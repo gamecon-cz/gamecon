@@ -14,7 +14,15 @@ use Gamecon\XTemplate\XTemplate;
 use Gamecon\Aktivita\SqlStruktura\LokaceSqlStruktura;
 
 if (post('upravit')) {
-    dbInsertUpdate(LokaceSqlStruktura::LOKACE_TABULKA, $_POST['fields']);
+    $pole = array_intersect_key((array)post('fields'), array_flip([
+        LokaceSqlStruktura::ID_LOKACE,
+        LokaceSqlStruktura::NAZEV,
+        LokaceSqlStruktura::DVERE,
+        LokaceSqlStruktura::POZNAMKA,
+    ]));
+    if ($pole) {
+        dbInsertUpdate(LokaceSqlStruktura::LOKACE_TABULKA, $pole);
+    }
     back();
 }
 

@@ -17,7 +17,9 @@ class ObchodMrizkaBunka extends \DbObject
 
     public static function novy($array = null)
     {
-        dbInsertUpdate(static::$tabulka, array_replace(["id" => null, "text" => null], $array ?? []));
+        // klíče jsou názvy sloupců, tělo požadavku může přinést cokoli
+        $povolene = array_flip(['id', 'typ', 'text', 'barva', 'barva_text', 'cil_id', 'mrizka_id']);
+        dbInsertUpdate(static::$tabulka, array_replace(['id' => null, 'text' => null], array_intersect_key($array ?? [], $povolene)));
         $id = empty($array['id'])
             ? dbInsertId()
             : $array['id'];
