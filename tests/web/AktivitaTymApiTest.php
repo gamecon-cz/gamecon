@@ -110,6 +110,40 @@ SELECT nazev FROM akce_tym WHERE id = $0
 SQL, [self::ID_TYMU]));
     }
 
+    public function testKapitanOdhlasiJenSpoluhraceNaAktiviteTymu(): void
+    {
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $this->vyberPracovnihoUzivatele($relace, self::ID_KAPITANA);
+        $idCiziho = \Uzivatel::SYSTEM;
+        dbQuery(<<<'SQL'
+INSERT INTO akce_prihlaseni(id_akce, id_uzivatele, id_stavu_prihlaseni) VALUES ($0, $1, 0)
+SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]);
+
+        foreach (['cizí tým' => self::ID_TYMU, 'bez týmu' => 0] as $pripad => $idTymu) {
+            $odpoved = $this->odesliAkci($relace, [
+                'akce'       => 'odhlasClena',
+                'idTymu'     => $idTymu,
+                'aktivitaId' => self::ID_TYMOVE_AKTIVITY,
+                'idClena'    => $idCiziho,
+            ]);
+
+            self::assertFalse($odpoved['úspěch'], $pripad);
+        }
+        self::assertSame('1', (string) dbOneCol(<<<'SQL'
+SELECT COUNT(*) FROM akce_prihlaseni WHERE id_akce = $0 AND id_uzivatele = $1
+SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]));
+    }
+
+    public function testNazevTymuSeZnackouHtmlNeprojde(): void
+    {
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $this->vyberPracovnihoUzivatele($relace, self::ID_KAPITANA);
+
+        $odpoved = $this->odesliAkci($relace, ['akce' => 'nastavNazev', 'idTymu' => self::ID_TYMU, 'nazev' => '<b>tým</b>']);
+
+        self::assertSame('Název týmu nesmí obsahovat znaky < a >.', $odpoved['chyba']['hláška'] ?? null);
+    }
+
     /**
      * Na webu, kde vypršelo přihlášení, odpoví API 401 s JSON tělem, ne prázdnou odpovědí, kterou by program nepřečetl.
      */

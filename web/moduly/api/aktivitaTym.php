@@ -56,6 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$aktivita || !$clen) {
                 throw new Chyba('Aktivita nebo uživatel neexistuje');
             }
+            // bez toho by šlo odhlásit kohokoli z čehokoli
+            if (!$tym || AktivitaTym::najdiPodleUzivateleAktivity($idClena, $aktivitaId)?->getId() !== $tym->getId()) {
+                throw new Chyba('Tento hráč není na této aktivitě ve tvém týmu');
+            }
             $aktivita->odhlas($clen, $uPracovni, 'kapitán týmu');
         } elseif ($akce === 'zalozPrazdnyTym') {
             $aktivita = Aktivita::zId($aktivitaId);

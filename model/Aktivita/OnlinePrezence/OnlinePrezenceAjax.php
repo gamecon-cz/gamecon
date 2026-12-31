@@ -11,6 +11,7 @@ use Gamecon\Aktivita\StavPrihlaseni;
 use Gamecon\Aktivita\ZmenaPrihlaseni;
 use Gamecon\Aktivita\ZmenaStavuAktivity;
 use Gamecon\Logger\LogUdalosti;
+use Gamecon\Pravo;
 use Gamecon\SystemoveNastaveni\SystemoveNastaveni;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -41,6 +42,8 @@ class OnlinePrezenceAjax
     public const CAS_POSLEDNI_ZMENY_PRIHLASENI = 'cas_posledni_zmeny_prihlaseni';
     public const AKTIVITA = 'aktivita';
     public const DORAZILI = 'dorazili';
+
+    private const POLE_OMNIBOXU = ['id', 'jmenoNick', 'mail', 'zustatek', 'gcPritomen'];
 
     public static function dejUrlAkcePosledniZmeny(): string
     {
@@ -107,6 +110,12 @@ class OnlinePrezenceAjax
             return true;
         }
 
+        if (! $this->smiPracovatSeZadanymiAktivitami($vypravec)) {
+            $this->echoErrorJson('Nemáš oprávnění k prezenci této aktivity');
+
+            return true;
+        }
+
         if (get('akce') === self::POCATECNI_STAV) {
             $this->ajaxDejPocatecniStav($vypravec);
 
@@ -165,14 +174,46 @@ class OnlinePrezenceAjax
                 $vypravec,
                 (int) get('idAktivity'),
                 (string) get('term') ?: '',
-                (array) get('dataVOdpovedi') ?: [],
-                get('labelSlozenZ'),
+                array_intersect((array) get('dataVOdpovedi'), self::POLE_OMNIBOXU),
+                array_intersect((array) get('labelSlozenZ'), self::POLE_OMNIBOXU),
             );
 
             return true;
         }
 
         $this->echoErrorJson('Neznámý AJAX požadavek');
+
+        return true;
+    }
+
+    /**
+     * Prezence ukazuje kontakty a zůstatky účastníků, cizí aktivitu proto nestačí znát podle ID.
+     */
+    private function smiPracovatSeZadanymiAktivitami(\Uzivatel $vypravec): bool
+    {
+        if ($this->testujeme
+            || $vypravec->maPravo(Pravo::ADMINISTRACE_PREZENCE)
+            || $vypravec->jeOrganizator()
+        ) {
+            return true;
+        }
+
+        // požadavky na změny posílají ID aktivit jako klíče polí
+        $idAktivit = [
+            post('idAktivity'),
+            get('idAktivity'),
+            post('id'),
+            post('prezenceAktivity'),
+            ...array_values((array) post('id_aktivit')),
+            ...array_keys((array) post(self::POSLEDNI_LOGY_AKTIVIT_AJAX_KLIC)),
+            ...array_keys((array) post(self::POSLEDNI_LOGY_UCASTNIKU_AJAX_KLIC)),
+        ];
+        foreach (array_filter($idAktivit) as $idAktivity) {
+            $aktivita = Aktivita::zId((int) $idAktivity, true);
+            if ($aktivita && ! $aktivita->maOrganizatora($vypravec)) {
+                return false;
+            }
+        }
 
         return true;
     }
