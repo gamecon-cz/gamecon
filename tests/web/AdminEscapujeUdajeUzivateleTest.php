@@ -63,6 +63,16 @@ SQL, ['</textarea>' . self::ZNACKA, self::ID_UZIVATELE]);
         self::assertStringNotContainsString(self::ZNACKA, $this->stahni($relace, 'infopult'));
     }
 
+    public function testCisloPokojeSPismenemZustane(): void
+    {
+        dbQuery(<<<'SQL'
+INSERT INTO ubytovani(id_uzivatele, den, pokoj, rok) VALUES ($0, 1, '12A', $1)
+SQL, [self::ID_UZIVATELE, ROCNIK]);
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+
+        self::assertStringContainsString('value="12A"', $this->stahni($relace, 'uzivatel?pokoj=12A'));
+    }
+
     public function testParametryZUrlSeNevypisouJakoHtml(): void
     {
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);

@@ -2613,7 +2613,7 @@ SQL,
             // dřív uložená hodnota nesmí zablokovat úpravu ostatních údajů
             if (! in_array($klic, ['heslo', 'heslo_kontrola'], true)
                 && strpbrk((string) $hodnota, '<>') !== false
-                && (string) $hodnota !== (string) ($u?->r[$klic] ?? '')
+                && (string) $hodnota !== (string) ($klic === Sql::OP ? $u?->cisloOp() : ($u?->r[$klic] ?? ''))
             ) {
                 $chyby[$klic] = 'znaky < a > tu nejsou povolené';
             }

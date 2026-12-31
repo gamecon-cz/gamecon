@@ -82,7 +82,7 @@ class Aktivita
     private const POLE_EDITORU  = [
         'id_akce', 'patri_pod', 'nazev_akce', 'url_akce', 'typ', 'id_turnaje', 'novy_turnaj_nazev', 'turnaj_kolo',
         'den', 'zacatek', 'konec', 'organizatori', 'popis', 'popis_kratky', 'vybaveni', 'cena', 'bez_slevy',
-        'nedava_bonus', 'probehla_korekce', 'teamova', 'team_min', 'team_max', 'team_kapacita',
+        'probehla_korekce', 'teamova', 'team_min', 'team_max', 'team_kapacita',
         'tym_smazat_po_expiraci', 'kapacita', 'kapacita_f', 'kapacita_m',
     ];
     const LOKACE_KLIC           = 'aEditLokace'; // název proměnné; v které jdou lokace
@@ -1165,6 +1165,9 @@ SQL
 
         // úprava přijatých dat
         $a = array_intersect_key((array)$_POST[self::POST_KLIC], array_flip(self::POLE_EDITORU));
+        if (!$maPravoNaProvadeniKorekci) {
+            unset($a[Sql::PROBEHLA_KOREKCE]);
+        }
         $dataZFormulare = $a;
         $puvodniAktivita = !empty($a[Sql::ID_AKCE])
             ? self::zId((int)$a[Sql::ID_AKCE])

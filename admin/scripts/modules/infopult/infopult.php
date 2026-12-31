@@ -69,7 +69,7 @@ $pokojVypis = Pokoj::zCisla(get('pokoj'));
 $ubytovaniVypis = $pokojVypis ? $pokojVypis->ubytovani() : [];
 
 if (get('pokoj')) {
-    $x->assign('pokojVypis', (int) get('pokoj'));
+    $x->assign('pokojVypis', htmlspecialchars((string) get('pokoj'), ENT_QUOTES));
     if ($pokojVypis) {
         $x->assign('ubytovaniVypis', array_uprint($ubytovaniVypis, function ($e) {
             $ne = $e->gcPritomen() ? '' : 'ne';
@@ -78,7 +78,7 @@ if (get('pokoj')) {
             return htmlspecialchars((string) $e->jmenoNick(), ENT_QUOTES) . " (<span style=\"color:$color\">{$ne}dorazil$a</span>)";
         }, '<br>'));
     } else
-        throw new Chyba('pokoj ' . (int) get('pokoj') . ' neexistuje nebo je prázdný');
+        throw new Chyba('pokoj ' . htmlspecialchars((string) get('pokoj'), ENT_QUOTES) . ' neexistuje nebo je prázdný');
 }
 
 if ($uPracovni) {

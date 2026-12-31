@@ -147,9 +147,8 @@ SQL);
         dbQuery(<<<'SQL'
 UPDATE akce_seznam SET id_turnaje = 9851, turnaj_kolo = 1 WHERE id_akce = $0
 SQL, [self::ID_TYMOVE_AKTIVITY]);
-        // 9853 je termín téhož kola, 9854 další kolo, 9855 aktivita mimo turnaj
+        // 9854 je další kolo turnaje, 9855 aktivita mimo turnaj
         foreach ([
-            9853 => [9851, 1],
             9854 => [9851, 2],
             9855 => [null, null],
         ] as $idAktivity => [$idTurnaje, $kolo]) {
@@ -169,7 +168,7 @@ SQL, [self::ID_TYMOVE_AKTIVITY]);
         }
 
         $hlasky = [];
-        foreach ([9855, 9853, 9854] as $idAktivity) {
+        foreach ([9855, 9854] as $idAktivity) {
             $odpoved = $this->odesliAkci($relace, [
                 'akce'                  => 'potvrdVyberAktivit',
                 'idTymu'                => self::ID_TYMU,
@@ -180,7 +179,6 @@ SQL, [self::ID_TYMOVE_AKTIVITY]);
         }
 
         self::assertSame('Tato aktivita k turnaji týmu nepatří', $hlasky[9855]);
-        self::assertSame('Z jednoho kola turnaje lze vybrat jen jeden termín', $hlasky[9853]);
         // přihlášení kapitána smí selhat z jiných důvodů, kolo se ale k týmu připojí
         self::assertSame('1', (string) dbOneCol(<<<'SQL'
 SELECT COUNT(*) FROM akce_tym_akce WHERE id_tymu = $0 AND id_akce = 9854

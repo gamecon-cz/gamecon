@@ -28,7 +28,7 @@ $aktivitaId = array_key_exists('aktivitaId', $_GET)
     ? (int)$_GET['aktivitaId']
     : (int)($_POST['aktivitaId'] ?? -1);
 
-// jinak by si kapitán připojil cizí turnaj (a odhlašoval z něj členy) nebo obsadil víc termínů jednoho kola
+// jinak by si kapitán připojil cizí aktivitu a odhlašoval z ní členy
 $zkontrolujAktivityTymu = static function (AktivitaTym $tym, array $idAktivit): void {
     $aktivityTymu = [];
     foreach ($tym->dalsiAktivity() as $aktivitaTymu) {
@@ -43,12 +43,6 @@ $zkontrolujAktivityTymu = static function (AktivitaTym $tym, array $idAktivit): 
         if (!$nova?->idTurnaje() || !in_array($nova->idTurnaje(), $idTurnajuTymu)) {
             throw new Chyba('Tato aktivita k turnaji týmu nepatří');
         }
-        foreach ($aktivityTymu as $pripojena) {
-            if ($pripojena->idTurnaje() === $nova->idTurnaje() && $pripojena->turnajKolo() === $nova->turnajKolo()) {
-                throw new Chyba('Z jednoho kola turnaje lze vybrat jen jeden termín');
-            }
-        }
-        $aktivityTymu[$idAktivity] = $nova;
     }
 };
 

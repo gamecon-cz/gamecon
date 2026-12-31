@@ -20,6 +20,11 @@ class FormulareAdminuPrijimajiJenSvaPoleTest extends AbstractTestWeb
      */
     private array $kUklidu = [];
 
+    protected static function keepSingleTestMethodDbChangesInTransaction(): bool
+    {
+        return false;
+    }
+
     protected static function getSetUpBeforeClassInitQueries(): array
     {
         return [
@@ -63,6 +68,24 @@ SQL,
         self::assertSame(
             'puvodni',
             dbOneCol('SELECT heslo_md5 FROM uzivatele_hodnoty WHERE id_uzivatele = $0', [self::ID_UCASTNIKA]),
+        );
+    }
+
+    public function testDrivUlozenaZnackaNebraniUlozeniOstatnichUdaju(): void
+    {
+        dbQuery('UPDATE uzivatele_hodnoty SET login_uzivatele = $0 WHERE id_uzivatele = $1', ['Ada <3', self::ID_UCASTNIKA]);
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $this->vyberPracovnihoUzivatele($relace, self::ID_UCASTNIKA);
+
+        $this->odesli($relace, 'uzivatel', [
+            'zmenitUdaj'            => '1',
+            'udaj[login_uzivatele]' => 'Ada <3',
+            'udaj[jmeno_uzivatele]' => 'Ada',
+        ]);
+
+        self::assertSame(
+            'Ada',
+            dbOneCol('SELECT jmeno_uzivatele FROM uzivatele_hodnoty WHERE id_uzivatele = $0', [self::ID_UCASTNIKA]),
         );
     }
 

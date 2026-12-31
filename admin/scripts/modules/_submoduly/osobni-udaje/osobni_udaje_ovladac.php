@@ -29,8 +29,12 @@ if (post('zmenitUdaj') && $uPracovni) {
         Sql::STATNI_OBCANSTVI,
         'kontrola',
     ]));
-    foreach ($udaje as $hodnota) {
-        if (!is_string($hodnota) || strpbrk($hodnota, '<>') !== false) {
+    foreach ($udaje as $klic => $hodnota) {
+        // formulář posílá všechna pole, dřív uložená hodnota proto nesmí zablokovat úpravu ostatních
+        if (!is_string($hodnota)
+            || (strpbrk($hodnota, '<>') !== false
+                && $hodnota !== (string)($klic === Sql::OP ? $uPracovni->cisloOp() : ($uPracovni->rawDb()[$klic] ?? '')))
+        ) {
             chyba('Údaje nesmí obsahovat znaky < a >.');
         }
     }
