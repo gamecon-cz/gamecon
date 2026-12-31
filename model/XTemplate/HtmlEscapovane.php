@@ -15,13 +15,14 @@ class HtmlEscapovane
         'poznamka', 'telefon',
     ];
 
-    public function __construct(private readonly object $objekt)
-    {
+    public function __construct(
+        private readonly object $objekt,
+    ) {
     }
 
     public function __call(string $metoda, array $argumenty): mixed
     {
-        $vysledek = $this->objekt->$metoda(...$argumenty);
+        $vysledek = $this->objekt->{$metoda}(...$argumenty);
 
         return is_string($vysledek) && in_array(strtolower($metoda), self::TEXTY_OD_UZIVATELE, true)
             ? htmlspecialchars($vysledek, ENT_QUOTES)

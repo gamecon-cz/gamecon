@@ -41,7 +41,10 @@ class PotvrzeniRodicuFormatTest extends TestCase
 </svg>
 SVG,
         );
-        $_FILES['potvrzeniRodicu'] = ['tmp_name' => $this->nahrany, 'name' => 'obrazek.png'];
+        $_FILES['potvrzeniRodicu'] = [
+            'tmp_name' => $this->nahrany,
+            'name'     => 'obrazek.png',
+        ];
         $uzivatel = $this->createMock(\Uzivatel::class);
         $uzivatel->method('cestaKSouboruSPotvrzenimRodicu')->willReturn($this->cil);
         $uzivatel->expects(self::never())->method('ulozPotvrzeniRodicuPridanoKdy');
@@ -59,7 +62,10 @@ SVG,
     {
         $obrazek = imagecreatetruecolor(4, 4);
         imagejpeg($obrazek, $this->nahrany);
-        $_FILES['potvrzeniRodicu'] = ['tmp_name' => $this->nahrany, 'name' => 'potvrzeni.jpg'];
+        $_FILES['potvrzeniRodicu'] = [
+            'tmp_name' => $this->nahrany,
+            'name'     => 'potvrzeni.jpg',
+        ];
         $uzivatel = $this->createMock(\Uzivatel::class);
         $uzivatel->method('cestaKSouboruSPotvrzenimRodicu')->willReturn($this->cil);
         $uzivatel->expects(self::once())->method('ulozPotvrzeniRodicuPridanoKdy');

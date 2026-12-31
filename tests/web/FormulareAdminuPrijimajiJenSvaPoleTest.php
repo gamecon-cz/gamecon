@@ -40,8 +40,15 @@ SQL,
     public static function formulare(): array
     {
         return [
-            'infopult přehled' => ['infopult', ['udaje[heslo_md5]' => 'podvrh']],
-            'osobní údaje'     => ['uzivatel', ['zmenitUdaj' => '1', 'udaj[heslo_md5]' => 'podvrh']],
+            'infopult přehled' => [
+                'infopult', [
+                    'udaje[heslo_md5]' => 'podvrh',
+                ]],
+            'osobní údaje' => [
+                'uzivatel', [
+                    'zmenitUdaj'      => '1',
+                    'udaj[heslo_md5]' => 'podvrh',
+                ]],
         ];
     }
 
@@ -64,16 +71,16 @@ SQL,
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
 
         $this->odesli($relace, 'aktivity/mistnosti', [
-            'upravit'             => '1',
-            'fields[nazev]'       => 'Zkušební',
-            'fields[dvere]'       => 'A1',
-            'fields[poznamka]'    => '',
-            'fields[poradi]'      => '999',
+            'upravit'          => '1',
+            'fields[nazev]'    => 'Zkušební',
+            'fields[dvere]'    => 'A1',
+            'fields[poznamka]' => '',
+            'fields[poradi]'   => '999',
         ]);
 
         self::assertSame(
             '0',
-            (string) dbOneCol("SELECT COUNT(*) FROM lokace WHERE poradi = 999"),
+            (string) dbOneCol('SELECT COUNT(*) FROM lokace WHERE poradi = 999'),
         );
         self::assertSame(
             '1',

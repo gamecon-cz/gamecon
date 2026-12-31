@@ -39,11 +39,33 @@ class OnlinePrezenceOpravneniTest extends AbstractUzivatelTestDb
         $vypravec = self::prihlasenyUzivatel();
 
         $pozadavky = [
-            'počáteční stav'  => [['akce' => OnlinePrezenceAjax::POCATECNI_STAV], ['id_aktivit' => [$idAktivity]]],
-            'poslední změny'  => [['akce' => OnlinePrezenceAjax::POSLEDNI_ZMENY], [OnlinePrezenceAjax::POSLEDNI_LOGY_UCASTNIKU_AJAX_KLIC => [$idAktivity => [['idUzivatele' => 0, 'idPoslednihoLogu' => 0]]]]],
-            'omnibox'         => [['omnibox' => 1, 'idAktivity' => $idAktivity, 'term' => 'a'], []],
-            'uzavření'        => [[], ['akce' => 'uzavrit', 'id' => $idAktivity]],
-            'uložení'         => [[], ['prezenceAktivity' => $idAktivity]],
+            'počáteční stav' => [[
+                'akce' => OnlinePrezenceAjax::POCATECNI_STAV,
+            ], [
+                'id_aktivit' => [$idAktivity],
+            ]],
+            'poslední změny' => [[
+                'akce' => OnlinePrezenceAjax::POSLEDNI_ZMENY,
+            ], [
+                OnlinePrezenceAjax::POSLEDNI_LOGY_UCASTNIKU_AJAX_KLIC => [
+                    $idAktivity => [[
+                        'idUzivatele'      => 0,
+                        'idPoslednihoLogu' => 0,
+                    ]],
+                ],
+            ]],
+            'omnibox' => [[
+                'omnibox'    => 1,
+                'idAktivity' => $idAktivity,
+                'term'       => 'a',
+            ], []],
+            'uzavření' => [[], [
+                'akce' => 'uzavrit',
+                'id'   => $idAktivity,
+            ]],
+            'uložení' => [[], [
+                'prezenceAktivity' => $idAktivity,
+            ]],
         ];
         foreach ($pozadavky as $nazev => [$get, $post]) {
             self::assertSame([self::ODMITNUTI], $this->odbav($vypravec, $get, $post)['errors'] ?? null, $nazev);
@@ -54,10 +76,17 @@ class OnlinePrezenceOpravneniTest extends AbstractUzivatelTestDb
     {
         $idAktivity = $this->vytvorAktivitu();
         $vypravec = self::prihlasenyUzivatel();
-        dbInsert('akce_organizatori', ['id_akce' => $idAktivity, 'id_uzivatele' => $vypravec->id()]);
+        dbInsert('akce_organizatori', [
+            'id_akce'      => $idAktivity,
+            'id_uzivatele' => $vypravec->id(),
+        ]);
 
         // hledání, které nikoho nenajde: prázdný seznam místo odmítnutí
-        $odpoved = $this->odbav($vypravec, ['omnibox' => 1, 'idAktivity' => $idAktivity, 'term' => 'nikdo-takovy'], []);
+        $odpoved = $this->odbav($vypravec, [
+            'omnibox'    => 1,
+            'idAktivity' => $idAktivity,
+            'term'       => 'nikdo-takovy',
+        ], []);
 
         self::assertSame([], $odpoved);
     }
@@ -79,7 +108,9 @@ class OnlinePrezenceOpravneniTest extends AbstractUzivatelTestDb
 
     private function odbav(\Uzivatel $vypravec, array $get, array $post): array
     {
-        $_GET = [OnlinePrezenceAjax::AJAX => 1] + $get;
+        $_GET = [
+            OnlinePrezenceAjax::AJAX => 1,
+        ] + $get;
         $_POST = $post;
         $systemoveNastaveni = self::vytvorSystemoveNastaveni();
         $filesystem = new Filesystem();

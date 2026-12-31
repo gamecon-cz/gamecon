@@ -24,7 +24,9 @@ class AdminOchranaPredCizimiStrankamiTest extends AbstractTestWeb
         $curl = $this->curl($relace, 'aktivity/mistnosti');
         curl_setopt($curl, CURLOPT_REFERER, self::CIZI_STRANKA);
         curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_POSTFIELDS, ['novaMistnost' => '1']);
+        curl_setopt($curl, CURLOPT_POSTFIELDS, [
+            'novaMistnost' => '1',
+        ]);
 
         $odpoved = $this->proved($curl);
 
