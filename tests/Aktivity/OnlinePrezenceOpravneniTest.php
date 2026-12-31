@@ -56,11 +56,10 @@ class OnlinePrezenceOpravneniTest extends AbstractUzivatelTestDb
         $vypravec = self::prihlasenyUzivatel();
         dbInsert('akce_organizatori', ['id_akce' => $idAktivity, 'id_uzivatele' => $vypravec->id()]);
 
-        self::vytvorSystemoveNastaveni()->zaznamyDoKonstant();
+        // hledání, které nikoho nenajde: prázdný seznam místo odmítnutí
+        $odpoved = $this->odbav($vypravec, ['omnibox' => 1, 'idAktivity' => $idAktivity, 'term' => 'nikdo-takovy'], []);
 
-        $odpoved = $this->odbav($vypravec, ['akce' => OnlinePrezenceAjax::POCATECNI_STAV], ['id_aktivit' => [$idAktivity]]);
-
-        self::assertSame($idAktivity, $odpoved['aktivity'][0][OnlinePrezenceAjax::ID_AKTIVITY]);
+        self::assertSame([], $odpoved);
     }
 
     private function vytvorAktivitu(): int
