@@ -203,7 +203,7 @@ class OnlinePrezenceHtml
             $template->assign('urlAktivity', $aktivita->url());
             $template->parse('onlinePrezence.aktivity.aktivita.form.pridatUcastnika');
 
-            $template->assign('nadpis', self::nazevProAnchor($aktivita));
+            $template->assign('nadpis', htmlspecialchars(self::nazevProAnchor($aktivita), ENT_QUOTES));
             $template->assign('zacatek', $aktivita->zacatek() ? $aktivita->zacatek()->format('l H:i') : '-nevíme-');
             $template->assign('konec', $aktivita->konec() ? $aktivita->konec()->format('l H:i') : '-nevíme-');
 

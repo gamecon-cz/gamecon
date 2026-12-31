@@ -2610,7 +2610,11 @@ SQL,
 
         // jména a adresy se v adminu vypisují na mnoha místech, značky HTML do nich nepatří
         foreach ($dbTab as $klic => $hodnota) {
-            if (! in_array($klic, ['heslo', 'heslo_kontrola'], true) && strpbrk((string) $hodnota, '<>') !== false) {
+            // dřív uložená hodnota nesmí zablokovat úpravu ostatních údajů
+            if (! in_array($klic, ['heslo', 'heslo_kontrola'], true)
+                && strpbrk((string) $hodnota, '<>') !== false
+                && (string) $hodnota !== (string) ($u?->r[$klic] ?? '')
+            ) {
                 $chyby[$klic] = 'znaky < a > tu nejsou povolené';
             }
         }

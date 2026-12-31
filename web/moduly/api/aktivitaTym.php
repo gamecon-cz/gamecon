@@ -75,6 +75,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $aktivita->prihlas($uPracovni, $u, tym: $tym);
         } elseif ($akce === 'potvrdVyberAktivit') {
             $idVybranychAktivit = array_map('intval', (array)($_POST['idVybranychAktivit'] ?? []));
+            // jinak by si kapitán připojil cizí aktivitu a odhlašoval z ní členy
+            $aktivityTymu = $tym->dalsiAktivity();
+            $idTurnaju = array_filter(array_map(static fn (Aktivita $aktivitaTymu) => $aktivitaTymu->idTurnaje(), $aktivityTymu));
+            $idAktivitTymu = array_map(static fn (Aktivita $aktivitaTymu) => $aktivitaTymu->id(), $aktivityTymu);
+            foreach ($idVybranychAktivit as $idVybraneAktivity) {
+                if (!in_array($idVybraneAktivity, $idAktivitTymu)
+                    && !in_array(Aktivita::zId($idVybraneAktivity)?->idTurnaje(), $idTurnaju)
+                ) {
+                    throw new Chyba('Tato aktivita k turnaji týmu nepatří');
+                }
+            }
             foreach ($idVybranychAktivit as $idVybraneAktivity) {
                 $tym->pridejNaAktivitu($idVybraneAktivity);
             }

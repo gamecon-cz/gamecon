@@ -84,6 +84,7 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
             $tpl->assign([
                 'id'         => $aktivitaTym->getId(),
                 'nazev'      => htmlspecialchars((string) ($aktivitaTym->getNazev() ?: '(bez názvu)'), ENT_QUOTES),
+                'nazevProMail' => rawurlencode((string) $aktivitaTym->getNazev()),
                 'kapitan'    => htmlspecialchars((string) ($kapitan->login() . ' (' . $kapitan->krestniJmeno() . ' ' . $kapitan->prijmeni() . ')'), ENT_QUOTES),
                 'obsazenost' => $obsazenost,
                 'verejny'    => $aktivitaTym->jeVerejny() ? 'veřejný' : 'soukromý',

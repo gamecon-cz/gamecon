@@ -52,6 +52,17 @@ SQL,
         self::assertStringContainsString(htmlspecialchars(self::ZNACKA), $this->stahni($relace, 'uzivatel'));
     }
 
+    public function testPoznamkaNaInfopultuSeVypiseJakoText(): void
+    {
+        dbQuery(<<<'SQL'
+UPDATE uzivatele_hodnoty SET poznamka = $0 WHERE id_uzivatele = $1
+SQL, ['</textarea>' . self::ZNACKA, self::ID_UZIVATELE]);
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $this->vyberPracovnihoUzivatele($relace, self::ID_UZIVATELE);
+
+        self::assertStringNotContainsString(self::ZNACKA, $this->stahni($relace, 'infopult'));
+    }
+
     public function testParametryZUrlSeNevypisouJakoHtml(): void
     {
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);

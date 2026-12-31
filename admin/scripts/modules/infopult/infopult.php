@@ -133,7 +133,7 @@ if ($uPracovni) {
         )),
         'org' => $u->jmenoNick(),
         'orgA' => $u->koncovkaDlePohlavi(),
-        'poznamka' => $uPracovni->poznamka(),
+        'poznamka' => htmlspecialchars((string) $uPracovni->poznamka(), ENT_QUOTES),
         'ubytovani' => $odrazky($uPracovni->shop()->getRadkyPopisuUbytovani()),
         'nechceUbytovani' => $uPracovni->nechceUbytovani() ? 'ano' : 'ne',
         'balicek' => $uPracovni->balicekHtml(),
@@ -244,7 +244,7 @@ if ($uPracovni) {
         $x->parse('infopult.uzivatel.formularCizince');
     }
 
-    $x->assign("telefon", $uPracovni->telefon());
+    $x->assign("telefon", htmlspecialchars((string) $uPracovni->telefon(), ENT_QUOTES));
 
     if ($uPracovni->gcPrihlasen()) {
         $x->assign(

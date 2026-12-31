@@ -134,6 +134,21 @@ SELECT COUNT(*) FROM akce_prihlaseni WHERE id_akce = $0 AND id_uzivatele = $1
 SQL, [self::ID_TYMOVE_AKTIVITY, $idCiziho]));
     }
 
+    public function testKapitanNepripojiCiziAktivitu(): void
+    {
+        $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
+        $this->vyberPracovnihoUzivatele($relace, self::ID_KAPITANA);
+
+        $odpoved = $this->odesliAkci($relace, [
+            'akce'                  => 'potvrdVyberAktivit',
+            'idTymu'                => self::ID_TYMU,
+            'aktivitaId'            => self::ID_TYMOVE_AKTIVITY,
+            'idVybranychAktivit[0]' => 999999,
+        ]);
+
+        self::assertSame('Tato aktivita k turnaji týmu nepatří', $odpoved['chyba']['hláška'] ?? null);
+    }
+
     public function testNazevTymuSeZnackouHtmlNeprojde(): void
     {
         $relace = $this->prihlas(\Uzivatel::SYSTEM_LOGIN);
