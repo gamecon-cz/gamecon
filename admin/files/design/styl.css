@@ -1040,7 +1040,8 @@ form table .orez img {
   display: block;
 }
 
-a > .hinted {
+a > .hinted,
+button > .hinted {
   cursor: inherit
 }
 

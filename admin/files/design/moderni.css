@@ -990,6 +990,17 @@ body.vzhled-moderni:has(.profilInfo) .sloupL {
 :where(.vzhled-moderni) .tlacitko.tlacitko_isDanger:hover,
 :where(.vzhled-moderni) .danger:hover:not([disabled]),
 :where(.vzhled-moderni) input.danger:hover:not([disabled]),
+/* tlačítko, které vypadá jako odkaz (styl.css), nesmí dostat vzhled tlačítka ani po najetí */
+:where(.vzhled-moderni) form.akce-odkazem button,
+:where(.vzhled-moderni) form.akce-odkazem button:hover:not([disabled]),
+:where(.vzhled-moderni) form.akce-odkazem button:active {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--m-odkaz);
+}
+
 :where(.vzhled-moderni) button.danger:hover:not([disabled]) {
   border-color: #7f1717;
   background: #a51f1f;
