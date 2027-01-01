@@ -70,13 +70,23 @@ class AdminOchranaPredCizimiStrankamiTest extends AbstractTestWeb
     {
         yield 'seznam práv' => [
             'prava?pracovni_uzivatel=' . \Uzivatel::SYSTEM . '&posad=' . Role::LETOSNI_VYPRAVEC,
-            'SELECT COUNT(*) FROM uzivatele_role WHERE id_role = ' . Role::LETOSNI_VYPRAVEC . ' AND id_uzivatele = ' . \Uzivatel::SYSTEM,
-            '0',
+            <<<'SQL'
+            SELECT COUNT(*) FROM uzivatele_role WHERE id_role = $0 AND id_uzivatele = $1
+            SQL,
+            [
+                0 => Role::LETOSNI_VYPRAVEC,
+                1 => \Uzivatel::SYSTEM,
+            ],
         ];
         yield 'detail role' => [
             'prava/' . Role::LETOSNI_VYPRAVEC . '?dejPravo=' . Pravo::ZMENA_PRAV,
-            'SELECT COUNT(*) FROM prava_role WHERE id_role = ' . Role::LETOSNI_VYPRAVEC . ' AND id_prava = ' . Pravo::ZMENA_PRAV,
-            '0',
+            <<<'SQL'
+            SELECT COUNT(*) FROM prava_role WHERE id_role = $0 AND id_prava = $1
+            SQL,
+            [
+                0 => Role::LETOSNI_VYPRAVEC,
+                1 => Pravo::ZMENA_PRAV,
+            ],
         ];
     }
 
@@ -85,9 +95,9 @@ class AdminOchranaPredCizimiStrankamiTest extends AbstractTestWeb
      *
      * @dataProvider provideOdkazyMeniciRole
      */
-    public function testRoliNezmeniOdkazZCiziStrankyAniPoPrihlaseni(string $odkaz, string $dotaz, string $puvodni): void
+    public function testRoliNezmeniOdkazZCiziStrankyAniPoPrihlaseni(string $odkaz, string $dotaz, array $parametry): void
     {
-        self::assertSame($puvodni, (string) dbOneCol($dotaz));
+        self::assertSame(0, (int) dbOneCol($dotaz, $parametry));
         $relace = $this->getNovaRelace();
         $curl = $this->curl($relace, $odkaz);
         curl_setopt($curl, CURLOPT_REFERER, self::CIZI_STRANKA);
@@ -106,8 +116,11 @@ class AdminOchranaPredCizimiStrankamiTest extends AbstractTestWeb
         curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
         $odpoved = $this->proved($curl);
 
+        self::assertSame(200, $odpoved['kod']);
         self::assertStringNotContainsString('name="' . Login::PASSWORD_INPUT_NAME . '"', $odpoved['telo'], 'Přihlášení se nepovedlo');
-        self::assertSame($puvodni, (string) dbOneCol($dotaz));
+        // stránka rolí, tedy kód, který by změnu provedl, opravdu běžel
+        self::assertMatchesRegularExpression('/name="(posad|dejPravo)"/', $odpoved['telo']);
+        self::assertSame(0, (int) dbOneCol($dotaz, $parametry));
     }
 
     public function testRoleAPravaJdeMenitFormularemZAdminu(): void
