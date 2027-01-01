@@ -51,7 +51,7 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
         foreach ($tymyBezAktivity as $tym) {
             $tpl->assign([
                 'tba_id'         => $tym['id'],
-                'tba_nazev'      => $tym['nazev'],
+                'tba_nazev'      => htmlspecialchars((string) $tym['nazev'], ENT_QUOTES),
                 'tba_pocetClenu' => $tym['pocetClenu'],
             ]);
             $tpl->parse('tymy.kontrolaVysledky.tymyBezAktivity.tymBezAktivity');
@@ -65,14 +65,14 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
         foreach ($pripraveneBezKapitana as $tym) {
             $tpl->assign([
                 'pbk_id'       => $tym['id'],
-                'pbk_nazev'    => $tym['nazev'],
-                'pbk_aktivita' => $tym['aktivita'],
+                'pbk_nazev'    => htmlspecialchars((string) $tym['nazev'], ENT_QUOTES),
+                'pbk_aktivita' => htmlspecialchars((string) $tym['aktivita'], ENT_QUOTES),
             ]);
             foreach ($tym['clenove'] as $clen) {
                 $tpl->assign([
                     'cbk_id'    => $clen['id'],
-                    'cbk_nick'  => $clen['nick'],
-                    'cbk_jmeno' => $clen['jmeno'],
+                    'cbk_nick'  => htmlspecialchars((string) $clen['nick'], ENT_QUOTES),
+                    'cbk_jmeno' => htmlspecialchars((string) $clen['jmeno'], ENT_QUOTES),
                 ]);
                 $tpl->parse('tymy.kontrolaVysledky.pripraveneBezKapitana.tymBezKapitana.clenBezKapitana');
             }
@@ -87,8 +87,8 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
         foreach ($spatnaKola as $tym) {
             $tpl->assign([
                 'sk_id'       => $tym['id'],
-                'sk_nazev'    => $tym['nazev'],
-                'sk_aktivita' => $tym['aktivita'],
+                'sk_nazev'    => htmlspecialchars((string) $tym['nazev'], ENT_QUOTES),
+                'sk_aktivita' => htmlspecialchars((string) $tym['aktivita'], ENT_QUOTES),
             ]);
             foreach ($tym['kola'] as $kolo) {
                 $pocetPrihlasenych = count(array_filter($kolo['aktivity'], fn($a) => $a['prihlasena']));
@@ -103,7 +103,7 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
                     foreach ($kolo['aktivity'] as $aktivita) {
                         $tpl->assign([
                             'koloAktivita_id'    => $aktivita['id'],
-                            'koloAktivita_nazev' => $aktivita['nazev'],
+                            'koloAktivita_nazev' => htmlspecialchars((string) $aktivita['nazev'], ENT_QUOTES),
                         ]);
                         if ($aktivita['prihlasena']) {
                             $tpl->parse('tymy.kontrolaVysledky.spatnaKolaTurnaje.tymSpatnaKola.koloSloupec.koloAktivitaPrihlasena');
@@ -124,12 +124,12 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
         $tpl->assign('pocetHraciNeprihlaseni', count($hraciNeprihlaseni));
         foreach ($hraciNeprihlaseni as $hrac) {
             $tpl->assign([
-                'hn_nick'           => $hrac['nick'],
-                'hn_jmeno'          => $hrac['jmeno'],
+                'hn_nick'           => htmlspecialchars((string) $hrac['nick'], ENT_QUOTES),
+                'hn_jmeno'          => htmlspecialchars((string) $hrac['jmeno'], ENT_QUOTES),
                 'hn_tymId'          => $hrac['idTymu'],
-                'hn_tymNazev'       => $hrac['nazevTymu'],
-                'hn_aktivita'       => $hrac['aktivita'],
-                'hn_chybiPrihlaska' => $hrac['chybiPrihlaska'],
+                'hn_tymNazev'       => htmlspecialchars((string) $hrac['nazevTymu'], ENT_QUOTES),
+                'hn_aktivita'       => htmlspecialchars((string) $hrac['aktivita'], ENT_QUOTES),
+                'hn_chybiPrihlaska' => htmlspecialchars((string) $hrac['chybiPrihlaska'], ENT_QUOTES),
             ]);
             $tpl->parse('tymy.kontrolaVysledky.hraciNeprihlaseni.hracNeprihlaseni');
         }
@@ -141,10 +141,10 @@ function renderujVysledkyKontrolyTymu(XTemplate $tpl): void
         $tpl->assign('pocetHraciSPatnymTymem', count($hraciSPatnymTymem));
         foreach ($hraciSPatnymTymem as $hrac) {
             $tpl->assign([
-                'hspt_nick'        => $hrac['nick'],
-                'hspt_jmeno'       => $hrac['jmeno'],
-                'hspt_aktivita'    => $hrac['aktivita'],
-                'hspt_chyba'       => $hrac['chyba'],
+                'hspt_nick'        => htmlspecialchars((string) $hrac['nick'], ENT_QUOTES),
+                'hspt_jmeno'       => htmlspecialchars((string) $hrac['jmeno'], ENT_QUOTES),
+                'hspt_aktivita'    => htmlspecialchars((string) $hrac['aktivita'], ENT_QUOTES),
+                'hspt_chyba'       => htmlspecialchars((string) $hrac['chyba'], ENT_QUOTES),
                 'hspt_idUzivatele' => $hrac['idUzivatele'],
                 'hspt_idAktivity'  => $hrac['idAktivity'],
             ]);

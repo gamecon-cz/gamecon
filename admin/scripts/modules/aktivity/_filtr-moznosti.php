@@ -36,7 +36,7 @@ class FiltrMoznosti
         }
 
         //načtení aktivit a zpracování
-        if (get('sort')) { //řazení
+        if (is_string(get('sort')) && get('sort') !== '') { //řazení
             setcookie('akceRazeni', get('sort'), (new \DateTimeImmutable('+1 year'))->getTimestamp());
             $_COOKIE['akceRazeni'] = get('sort');
         }
@@ -170,7 +170,7 @@ SQL
 
     public function dejFiltr(bool $pouzitFiltrRokuProExport = false): array {
         $razeni = [AkceSeznamSqlStruktura::NAZEV_AKCE, AkceSeznamSqlStruktura::ZACATEK];
-        if (!empty($_COOKIE['akceRazeni'])) {
+        if (!empty($_COOKIE['akceRazeni']) && is_string($_COOKIE['akceRazeni'])) {
             array_unshift($razeni, $_COOKIE['akceRazeni']);
         }
         $razeni    = array_map(static function ($raditPodle) {

@@ -28,6 +28,24 @@ $aktivitaId = array_key_exists('aktivitaId', $_GET)
     ? (int)$_GET['aktivitaId']
     : (int)($_POST['aktivitaId'] ?? -1);
 
+// jinak by si kapitán připojil cizí aktivitu a odhlašoval z ní členy
+$zkontrolujAktivityTymu = static function (AktivitaTym $tym, array $idAktivit): void {
+    $aktivityTymu = [];
+    foreach ($tym->dalsiAktivity() as $aktivitaTymu) {
+        $aktivityTymu[$aktivitaTymu->id()] = $aktivitaTymu;
+    }
+    foreach ($idAktivit as $idAktivity) {
+        if (isset($aktivityTymu[$idAktivity])) {
+            continue;
+        }
+        $nova = Aktivita::zId($idAktivity);
+        $idTurnajuTymu = array_filter(array_map(static fn (Aktivita $aktivita) => $aktivita->idTurnaje(), $aktivityTymu));
+        if (!$nova?->idTurnaje() || !in_array($nova->idTurnaje(), $idTurnajuTymu)) {
+            throw new Chyba('Tato aktivita k turnaji týmu nepatří');
+        }
+    }
+};
+
 // POST akce
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -56,6 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$aktivita || !$clen) {
                 throw new Chyba('Aktivita nebo uživatel neexistuje');
             }
+            // bez toho by šlo odhlásit kohokoli z čehokoli
+            if (!$tym || AktivitaTym::najdiPodleUzivateleAktivity($idClena, $aktivitaId)?->getId() !== $tym->getId()) {
+                throw new Chyba('Tento hráč není na této aktivitě ve tvém týmu');
+            }
             $aktivita->odhlas($clen, $uPracovni, 'kapitán týmu');
         } elseif ($akce === 'zalozPrazdnyTym') {
             $aktivita = Aktivita::zId($aktivitaId);
@@ -68,9 +90,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$aktivita) {
                 throw new Chyba('Aktivita nenalezena');
             }
+            if ($tym) {
+                $zkontrolujAktivityTymu($tym, [$aktivitaId]);
+            }
             $aktivita->prihlas($uPracovni, $u, tym: $tym);
         } elseif ($akce === 'potvrdVyberAktivit') {
             $idVybranychAktivit = array_map('intval', (array)($_POST['idVybranychAktivit'] ?? []));
+            if (!$tym) {
+                throw new Chyba('Chybí tým');
+            }
+            $zkontrolujAktivityTymu($tym, [...$idVybranychAktivit, $aktivitaId]);
             foreach ($idVybranychAktivit as $idVybraneAktivity) {
                 $tym->pridejNaAktivitu($idVybraneAktivity);
             }

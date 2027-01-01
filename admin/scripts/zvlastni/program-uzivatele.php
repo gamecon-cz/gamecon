@@ -81,7 +81,7 @@ if (!$uPracovni) {
       width: 100px;
       height: 35px;
     ">
-    <?= $uPracovni->jmenoNick() ?><br>
+    <?= htmlspecialchars((string) $uPracovni->jmenoNick(), ENT_QUOTES) ?><br>
     <span id="stavUctu"><?= $uPracovni->finance()->formatovanyStav() ?></span><br>
 
     <a href="program-uzivatele" class="program-odkaz">Program</a> |

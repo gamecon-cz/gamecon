@@ -1092,7 +1092,8 @@ function dbQRaw(
 function dbQi(
     $val,
 ) {
-    return '`' . mysqli_real_escape_string(dbConnect(), $val) . '`';
+    // string escaping leaves backticks as they are, an identifier has to double them
+    return '`' . str_replace('`', '``', (string) $val) . '`';
 }
 
 /**

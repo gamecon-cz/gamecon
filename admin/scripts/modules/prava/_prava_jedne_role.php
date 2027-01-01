@@ -1,5 +1,6 @@
 <?php
 
+use Gamecon\Admin\FormularPracovnihoUzivatele;
 use Gamecon\Pravo;
 use Gamecon\Role\SqlStruktura\PravoSqlStruktura;
 use Gamecon\Role\SqlStruktura\RoleSqlStruktura;
@@ -9,7 +10,7 @@ use Gamecon\XTemplate\XTemplate;
 /** @var Uzivatel $u */
 /** @var int|string $role */
 
-if ($role !== null && $uid = get('sesadUzivatele')) {
+if ($role !== null && $uid = post('sesadUzivatele')) {
     if ($u->maPravoNaPrirazeniRole((int)$role)) {
         $u2 = Uzivatel::zId($uid);
         $u2->odeberRoli((int)$role, $u);
@@ -18,7 +19,7 @@ if ($role !== null && $uid = get('sesadUzivatele')) {
     back();
 }
 
-if ($role !== null && ($p = get('odeberPravo')) !== null) {
+if ($role !== null && ($p = post('odeberPravo')) !== null) {
     if ($u->maPravoNaPrirazeniRole((int)$role) && $u->maPravo(Pravo::ZMENA_PRAV)) {
         dbQuery('DELETE FROM prava_role WHERE id_prava = $1 AND id_role = $2', [$p, $role]);
         zaloguj('Uživatel ' . $u->jmenoNick() . " odebral roli $role právo $p");
@@ -26,7 +27,7 @@ if ($role !== null && ($p = get('odeberPravo')) !== null) {
     back();
 }
 
-if ($role !== null && ($p = get('dejPravo')) !== null) {
+if ($role !== null && ($p = post('dejPravo')) !== null) {
     if ($u->maPravo(Pravo::ZMENA_PRAV) && $u->maPravoNaPrirazeniRole((int)$role)) {
         dbInsert('prava_role', ['id_prava' => $p, 'id_role' => $role]);
         zaloguj('Uživatel ' . $u->jmenoNick() . " přidal roli $role právo $p");
@@ -35,6 +36,7 @@ if ($role !== null && ($p = get('dejPravo')) !== null) {
 }
 
 $t = new XTemplate(__DIR__ . '/_prava_jedne_role.xtpl');
+$t->assign('polePracovnihoUzivatele', FormularPracovnihoUzivatele::getSkrytePole($uPracovni));
 // výpis detailu role
 $o = dbQuery(
     'SELECT prava.id_prava, prava.jmeno_prava, prava.popis_prava, role.id_role
@@ -75,8 +77,8 @@ if ($u->maPravoNaPrirazeniRole((int)$role) && $u->maPravo(Pravo::ZMENA_PRAV)) {
 // sedící uživatelé
 foreach (Uzivatel::zRole($role) as $uz) {
     $t->assign('id', $uz->id());
-    $t->assign('jmeno', $uz->celeJmeno());
-    $t->assign('nick', $uz->nick());
+    $t->assign('jmeno', htmlspecialchars((string) $uz->celeJmeno(), ENT_QUOTES));
+    $t->assign('nick', htmlspecialchars((string) $uz->nick(), ENT_QUOTES));
     if ($u->maPravoNaPrirazeniRole((int)$role)) {
         $t->parse('pravaJedneRole.uzivatel.akce');
     }

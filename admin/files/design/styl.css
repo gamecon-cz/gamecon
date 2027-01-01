@@ -575,6 +575,21 @@ textarea {
   font: inherit;
 }
 
+/* akce, která mění data, jde POSTem, ale vypadá jako odkaz */
+form.akce-odkazem {
+  display: inline;
+}
+
+form.akce-odkazem button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 a.tlacitko {
   color: inherit;
   text-decoration: none;
@@ -1025,7 +1040,8 @@ form table .orez img {
   display: block;
 }
 
-a > .hinted {
+a > .hinted,
+button > .hinted {
   cursor: inherit
 }
 

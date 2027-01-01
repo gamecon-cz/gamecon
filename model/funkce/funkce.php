@@ -231,14 +231,22 @@ function omezCsrf(): void
         return;
     }
 
-    $referrerHost = parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_HOST) ?? '';
-
-    if (strcasecmp($referrerHost, $_SERVER['SERVER_NAME'] ?? '') !== 0
-        && strcasecmp($referrerHost, parse_url(URL_ADMIN, PHP_URL_HOST)) !== 0
-    ) {
+    if (! jeZTohotoWebu()) {
         require __DIR__ . '/../../web/moduly/nenalezeno.php';
         exit;
     }
+}
+
+/**
+ * Přišel požadavek ze stránky tohoto webu nebo adminu? Subdomény (preview, archivy) se za tento web nepočítají.
+ */
+function jeZTohotoWebu(): bool
+{
+    $referrerHost = parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_HOST) ?? '';
+
+    return $referrerHost !== ''
+        && (strcasecmp($referrerHost, $_SERVER['SERVER_NAME'] ?? '') === 0
+            || strcasecmp($referrerHost, parse_url(URL_ADMIN, PHP_URL_HOST)) === 0);
 }
 
 /**
@@ -659,6 +667,8 @@ function hromadneStazeni(
         curl_setopt($curlHandle, CURLOPT_FILE, $fileHandle);
         curl_setopt($curlHandle, CURLOPT_CONNECTTIMEOUT, 5); // timeout na připojení
         curl_setopt($curlHandle, CURLOPT_TIMEOUT, $timeout); // timeout na stahování
+        curl_setopt($curlHandle, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_setopt($curlHandle, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
         curl_multi_add_handle($multiCurl, $curlHandle);
 
         $result['files'][$originalUrl] = $file;

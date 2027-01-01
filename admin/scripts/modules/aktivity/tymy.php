@@ -63,7 +63,8 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
     }
 
     $tpl->assign([
-        'nazevAktivity'     => $aktivitaRow['nazev_akce'],
+        'nazevAktivity'     => htmlspecialchars((string) $aktivitaRow['nazev_akce'], ENT_QUOTES),
+        'nazevAktivityProMail' => rawurlencode((string) $aktivitaRow['nazev_akce']),
         'kapacitaTymu'      => $kapacitaTymu,
         'pocetClenuvCelkem' => $pocetClenuvCelkem,
         'minMaxClenu'       => $minMax,
@@ -83,8 +84,9 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
 
             $tpl->assign([
                 'id'         => $aktivitaTym->getId(),
-                'nazev'      => $aktivitaTym->getNazev() ?: '(bez názvu)',
-                'kapitan'    => $kapitan->login() . ' (' . $kapitan->krestniJmeno() . ' ' . $kapitan->prijmeni() . ')',
+                'nazev'      => htmlspecialchars((string) ($aktivitaTym->getNazev() ?: '(bez názvu)'), ENT_QUOTES),
+                'nazevProMail' => rawurlencode($aktivitaTym->getNazev() ?: '(bez názvu)'),
+                'kapitan'    => htmlspecialchars((string) ($kapitan->login() . ' (' . $kapitan->krestniJmeno() . ' ' . $kapitan->prijmeni() . ')'), ENT_QUOTES),
                 'obsazenost' => $obsazenost,
                 'verejny'    => $aktivitaTym->jeVerejny() ? 'veřejný' : 'soukromý',
                 'zalozen'    => $zalozen,
@@ -94,9 +96,9 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
             foreach ($clenove as $clen) {
                 $jeKapitan = $clen->id() === $idKapitana;
                 $tpl->assign([
-                    'nick'       => $clen->login(),
-                    'jmeno'      => $clen->krestniJmeno() . ' ' . $clen->prijmeni(),
-                    'mail'       => $clen->mail(),
+                    'nick'       => htmlspecialchars((string) $clen->login(), ENT_QUOTES),
+                    'jmeno'      => htmlspecialchars((string) ($clen->krestniJmeno() . ' ' . $clen->prijmeni()), ENT_QUOTES),
+                    'mail'       => htmlspecialchars((string) $clen->mail(), ENT_QUOTES),
                     'je_kapitan' => $jeKapitan ? ' (kapitán)' : '',
                     'trida'      => $jeKapitan ? ' class="kapitan"' : '',
                 ]);
@@ -104,7 +106,7 @@ while ($aktivitaRow = mysqli_fetch_assoc($aktivity)) {
                 $maily[] = $clen->mail();
             }
             if ($maily) {
-                $tpl->assign('maily', implode('; ', $maily));
+                $tpl->assign('maily', htmlspecialchars((string) implode('; ', $maily), ENT_QUOTES));
                 $tpl->parse('tymy.aktivita.tym.clenove');
             }
 

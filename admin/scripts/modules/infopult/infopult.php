@@ -69,16 +69,16 @@ $pokojVypis = Pokoj::zCisla(get('pokoj'));
 $ubytovaniVypis = $pokojVypis ? $pokojVypis->ubytovani() : [];
 
 if (get('pokoj')) {
-    $x->assign('pokojVypis', get('pokoj'));
+    $x->assign('pokojVypis', htmlspecialchars((string) get('pokoj'), ENT_QUOTES));
     if ($pokojVypis) {
         $x->assign('ubytovaniVypis', array_uprint($ubytovaniVypis, function ($e) {
             $ne = $e->gcPritomen() ? '' : 'ne';
             $color = $ne ? '#f00' : '#0a0';
             $a = $e->koncA();
-            return $e->jmenoNick() . " (<span style=\"color:$color\">{$ne}dorazil$a</span>)";
+            return htmlspecialchars((string) $e->jmenoNick(), ENT_QUOTES) . " (<span style=\"color:$color\">{$ne}dorazil$a</span>)";
         }, '<br>'));
     } else
-        throw new Chyba('pokoj ' . get('pokoj') . ' neexistuje nebo je prázdný');
+        throw new Chyba('pokoj ' . htmlspecialchars((string) get('pokoj'), ENT_QUOTES) . ' neexistuje nebo je prázdný');
 }
 
 if ($uPracovni) {
@@ -133,7 +133,7 @@ if ($uPracovni) {
         )),
         'org' => $u->jmenoNick(),
         'orgA' => $u->koncovkaDlePohlavi(),
-        'poznamka' => $uPracovni->poznamka(),
+        'poznamka' => htmlspecialchars((string) $uPracovni->poznamka(), ENT_QUOTES),
         'ubytovani' => $odrazky($uPracovni->shop()->getRadkyPopisuUbytovani()),
         'nechceUbytovani' => $uPracovni->nechceUbytovani() ? 'ano' : 'ne',
         'balicek' => $uPracovni->balicekHtml(),
@@ -244,7 +244,7 @@ if ($uPracovni) {
         $x->parse('infopult.uzivatel.formularCizince');
     }
 
-    $x->assign("telefon", $uPracovni->telefon());
+    $x->assign("telefon", htmlspecialchars((string) $uPracovni->telefon(), ENT_QUOTES));
 
     if ($uPracovni->gcPrihlasen()) {
         $x->assign(

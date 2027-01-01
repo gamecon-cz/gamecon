@@ -176,9 +176,8 @@ function updateUzivatelHodnoty(array $udaje, int $uPracovniId, Vyjimkovac $vyjim
 }
 
 /* Editace v kartě Pŕehled */
-if ($uPracovni && ($udaje = (array)post('udaje'))) {
-
-
+$poleZPrehledu = ['poznamka', 'potvrzeni_zakonneho_zastupce', 'formular_cizince_od'];
+if ($uPracovni && ($udaje = array_intersect_key((array)post('udaje'), array_flip($poleZPrehledu)))) {
     foreach (['potvrzeni_zakonneho_zastupce', 'formular_cizince_od'] as $klic) {
         if (isset($udaje[$klic])) {
             // pokud je hodnota "" tak to znamená že nedošlo ke změně
@@ -191,7 +190,6 @@ if ($uPracovni && ($udaje = (array)post('udaje'))) {
         }
     }
 
-    // TODO(SECURITY): nebezpečné krmit data do databáze tímhle způsobem Každý si vytvořit do html formuláře input který se pak také propíŠe do DB
     $zmenenoZaznamu = updateUzivatelHodnoty($udaje, $uPracovni->id(), $vyjimkovac);
 
     oznameni("Změněno $zmenenoZaznamu záznamů");

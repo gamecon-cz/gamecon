@@ -4,7 +4,14 @@
     const intializePrezenceOmnibox = function () {
       $('.prezence .omnibox').on('autocompleteselect', function (event, ui) {
         const uid = ui.item.value
-        $(this).closest('tr').before('<tr><td></td><td>' + uid + '</td><td>' + ui.item.data.jmenoNick + '</td><td>' + ui.item.data.telefon + '</td><td><input type="checkbox" name="dorazil[' + uid + ']" checked></td></tr>')
+        // jméno a telefon si vyplnil účastník, proto text(), ne skládání HTML
+        $(this).closest('tr').before($('<tr>').append(
+          $('<td>'),
+          $('<td>').text(uid),
+          $('<td>').text(ui.item.data.jmenoNick || ''),
+          $('<td>').text(ui.item.data.telefon || ''),
+          $('<td>').append($('<input type="checkbox" checked>').attr('name', 'dorazil[' + uid + ']'))
+        ))
         // vyrušení default výběru do boxu
         event.preventDefault()
         $(this).val('')

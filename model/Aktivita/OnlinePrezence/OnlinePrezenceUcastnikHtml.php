@@ -34,7 +34,7 @@ class OnlinePrezenceUcastnikHtml
     ): string {
         $ucastnikTemplate = $this->dejOnlinePrezenceUcastnikTemplate();
 
-        $ucastnikTemplate->assign('u', $ucastnik);
+        $ucastnikTemplate->assign('u', new \Gamecon\XTemplate\HtmlEscapovane($ucastnik));
         $ucastnikTemplate->assign('a', $aktivita);
 
         $dorazil = StavPrihlaseni::dorazilJakoCokoliv($stavPrihlaseni);

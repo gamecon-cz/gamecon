@@ -8,6 +8,7 @@
  * pravo: 106
  */
 
+use Gamecon\Admin\FormularPracovnihoUzivatele;
 use Gamecon\Cas\DateTimeCz;
 use Gamecon\Role\Role;
 use Gamecon\Role\SqlStruktura\RoleSqlStruktura;
@@ -32,7 +33,8 @@ function zaloguj($zprava)
     file_put_contents(LOGY . '/role.log', "$cas $zprava\n", FILE_APPEND);
 }
 
-if ($idRoleNaPrirazeni = (int)get('posad')) {
+// Role a práva se mění jen POSTem: odkaz odjinud by se provedl i po přihlášení, kdy je odkazující stránkou sám admin
+if ($idRoleNaPrirazeni = (int)post('posad')) {
     if ($uPracovni && $u->maPravoNaPrirazeniRole($idRoleNaPrirazeni)) {
         $uPracovni->pridejRoli($idRoleNaPrirazeni, $u);
         zaloguj('Uživatel ' . $u->jmenoNick() . " posadil na roli $idRoleNaPrirazeni uživatele " . $uPracovni->jmenoNick());
@@ -40,7 +42,7 @@ if ($idRoleNaPrirazeni = (int)get('posad')) {
     back();
 }
 
-if ($idRoleNaOdebrani = (int)get('sesad')) {
+if ($idRoleNaOdebrani = (int)post('sesad')) {
     if ($uPracovni && $u->maPravoNaPrirazeniRole($idRoleNaOdebrani)) {
         $uPracovni->odeberRoli($idRoleNaOdebrani, $u);
         zaloguj('Uživatel ' . $u->jmenoNick() . " sesadil z role $idRoleNaOdebrani uživatele " . $uPracovni->jmenoNick());
@@ -50,6 +52,7 @@ if ($idRoleNaOdebrani = (int)get('sesad')) {
 
 if (!$role) {
     $t                 = new XTemplate(__DIR__ . '/prava.xtpl');
+    $t->assign('polePracovnihoUzivatele', FormularPracovnihoUzivatele::getSkrytePole($uPracovni));
     $povoleneKategorie = [Role::KATEGORIE_BEZNA];
     if ($u->maRoliClenRady()) {
         $povoleneKategorie[] = Role::KATEGORIE_OMEZENA;
@@ -108,7 +111,7 @@ SQL,
                     if ($r['posadil']) {
                         $posazenKym = Uzivatel::zId($r['posadil']);
                         if ($posazenKym) {
-                            $t->assign('posazenKym', $posazenKym->jmenoNick());
+                            $t->assign('posazenKym', htmlspecialchars((string) $posazenKym->jmenoNick(), ENT_QUOTES));
                             $t->assign('posazenKdy', DateTimeCz::createFromMysql($r['posazen'])->relativni());
                             $t->parse('prava.jedenTypRoli.prava.akce.sesad.posazenKym');
                         }

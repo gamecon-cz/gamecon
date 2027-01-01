@@ -2102,6 +2102,7 @@ SQL,
             if (! session_id() && PHP_SAPI !== 'cli') {
                 session_start();
             }
+            self::obnovIdSession();
             // Trvalé přihlášení, které si session pamatuje, patří tomu, kdo se v ní přihlásil dřív (formulář v zastaralé
             // kartě). Jinému uživateli ho jeho odhlášení rušit nemá. Stejnému ano, na ostré může patřit cookie druhého
             // hostu (web a admin) a odhlášení ruší toto zařízení.
@@ -2233,6 +2234,8 @@ SQL,
      */
     public static function prihlasTrvalymPrihlasenim(array $trvalePrihlaseni): ?self
     {
+        // stará session tu přihlášená není, a souběžné požadavky s jejím id ji ještě potřebují
+        self::obnovIdSession(smazatStarou: false);
         $u = self::prihlasId($trvalePrihlaseni['id_uzivatele']);
         if ($u) {
             self::obnovPrihlaseni($trvalePrihlaseni['razitko'], $trvalePrihlaseni['id']);
@@ -2279,9 +2282,7 @@ SQL,
         }
         // Přihlásí se session s novým id: to dosavadní mohl prohlížeči podstrčit někdo jiný (cookie session je pro
         // celou doménu a nastavit ji jde z kterékoli subdomény, třeba z preview), a přihlášením by s ním získal účet.
-        if (session_status() === PHP_SESSION_ACTIVE && ! headers_sent()) {
-            session_regenerate_id(true);
-        }
+        self::obnovIdSession();
         // trvalé přihlášení jiného uživatele, který byl v session dřív, nechá jako přihlášení heslem, viz prihlas()
         if ((int) ($_SESSION[self::UZIVATEL]['id_uzivatele'] ?? 0) !== $idUzivatele) {
             unset($_SESSION[self::UZIVATEL][self::SESSION_ID_TRVALEHO_PRIHLASENI]);
@@ -2298,6 +2299,17 @@ SQL,
         }
 
         return $u;
+    }
+
+    /**
+     * Po přihlášení nesmí platit id session, které prohlížeč měl předtím: cookie session je pro celou doménu,
+     * takže ho mohl podstrčit někdo z jiné subdomény a přihlášením by s ním získal účet.
+     */
+    public static function obnovIdSession(bool $smazatStarou = true): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE && ! headers_sent()) {
+            session_regenerate_id($smazatStarou);
+        }
     }
 
     /**
@@ -2593,6 +2605,17 @@ SQL,
                 if ($chyba) {
                     $chyby[$klic] = $chyba;
                 }
+            }
+        }
+
+        // jména a adresy se v adminu vypisují na mnoha místech, značky HTML do nich nepatří
+        foreach ($dbTab as $klic => $hodnota) {
+            // dřív uložená hodnota nesmí zablokovat úpravu ostatních údajů
+            if (! in_array($klic, ['heslo', 'heslo_kontrola'], true)
+                && strpbrk((string) $hodnota, '<>') !== false
+                && (string) $hodnota !== (string) ($klic === Sql::OP ? $u?->cisloOp() : ($u?->r[$klic] ?? ''))
+            ) {
+                $chyby[$klic] = 'znaky < a > tu nejsou povolené';
             }
         }
 

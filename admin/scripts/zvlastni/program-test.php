@@ -200,7 +200,7 @@ $check = static fn(bool $v): string => $v ? '<span class="flag-true">✓</span>'
     <input type="button" value="Zavřít"
            onclick="window.location = '<?= $u ? $u->mimoMojeAktivityUvodniAdminLink()['url'] : URL_ADMIN . '/uzivatel' ?>'"
            style="float:right;width:100px;height:35px">
-    <?= $uPracovni ? $uPracovni->jmenoNick() : '(mock uživatel)' ?><br>
+    <?= $uPracovni ? htmlspecialchars((string) $uPracovni->jmenoNick(), ENT_QUOTES) : '(mock uživatel)' ?><br>
     <?= $uPracovni ? '<span id="stavUctu">' . $uPracovni->finance()->formatovanyStav() . '</span><br>' : '' ?>
 </div>
 

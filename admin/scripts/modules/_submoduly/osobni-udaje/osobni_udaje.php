@@ -98,8 +98,8 @@ class OsobniUdajeTabulka
             $x->assign([
                 'nazev'            => $nazev,
                 'sloupec'          => $sloupec,
-                'vstupniHodnota'   => $vstupniHodnota,
-                'zobrazenaHodnota' => $zobrazenaHodnota,
+                'vstupniHodnota'   => htmlspecialchars((string) $vstupniHodnota, ENT_QUOTES),
+                'zobrazenaHodnota' => htmlspecialchars((string) $zobrazenaHodnota, ENT_QUOTES),
                 'vyber'            => $vyber,
                 'popisek'          => $popisek,
                 'inputDisabled'    => '',

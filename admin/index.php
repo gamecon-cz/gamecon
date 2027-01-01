@@ -44,6 +44,13 @@ if (get('ajax') === SystemoveNastaveniHtml::AJAX_STAV_KOPIE_KLIC) {
     exit;
 }
 
+// před přihlášením, které už POST zpracovává
+if (str_starts_with((string) get('req'), 'api/') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ! jeZTohotoWebu()) {
+    ApiAdminu::odmitni(403);
+    exit;
+}
+omezCsrf();
+
 // nastaví uživatele $u a $uPracovni
 require __DIR__ . '/scripts/prihlaseni.php';
 /*
@@ -258,7 +265,7 @@ if ($strankaExistuje && $uzivatelMaPristup) {
     http_response_code(403);
     if ($u) {
         $xtpl->assign('a', $u->koncovkaDlePohlavi());
-        $xtpl->assign('login', $u->login());
+        $xtpl->assign('login', htmlspecialchars((string) $u->login(), ENT_QUOTES));
         $xtpl->parse('all.zakazano.kdoJsi');
     }
     $xtpl->parse('all.zakazano');
@@ -273,7 +280,7 @@ if ($strankaExistuje && $uzivatelMaPristup) {
 
 // operátor - info & odhlašování
 $xtpl->assign('a', $u->koncovkaDlePohlavi());
-$xtpl->assign('operator', $u->jmenoNick());
+$xtpl->assign('operator', htmlspecialchars((string) $u->jmenoNick(), ENT_QUOTES));
 $odkazZpetZPrepnuti = $prepnutiNaUzivatele->getOdkazZpet();
 if ($odkazZpetZPrepnuti !== null) {
     $xtpl->assign([
@@ -294,7 +301,7 @@ $xtpl->parse('all.operator');
 // výběr uživatele, stejnému okruhu, jakému ho zpracuje admin/scripts/prihlaseni.php
 if (PracovniUzivatel::isPovolen($u)) {
     if ($uPracovni) {
-        $xtpl->assign('uPracovni', $uPracovni);
+        $xtpl->assign('uPracovni', new \Gamecon\XTemplate\HtmlEscapovane($uPracovni));
         $xtpl->parse('all.uzivatel.vybrany');
     } else {
         $xtpl->parse('all.uzivatel.omnibox');
@@ -316,7 +323,7 @@ if (PracovniUzivatel::isPovolen($u)) {
         if ($predchozi) {
             $xtpl->assign('adminUrl', URL_ADMIN);
             $xtpl->assign('predchoziId', $predchozi->id());
-            $xtpl->assign('predchoziJmenoNick', $predchozi->jmenoNick());
+            $xtpl->assign('predchoziJmenoNick', htmlspecialchars((string) $predchozi->jmenoNick(), ENT_QUOTES));
             $xtpl->parse('all.uzivatel.predchozi');
         }
     }

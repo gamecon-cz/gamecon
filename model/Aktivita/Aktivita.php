@@ -78,6 +78,13 @@ class Aktivita
     const OBRAZEK_KLIC          = 'aEditObrazek';    // název proměnné; v které bude případně obrázek
     const ODMENA_ZA_HODINU_KLIC = 'odmena_za_hodinu';
     const TAGY_KLIC             = 'aEditTag'; // název proměnné; v které jdou tagy
+    /** Pole, která smí přijít z formuláře editoru; klíče jdou dál jako názvy sloupců */
+    private const POLE_EDITORU  = [
+        'id_akce', 'patri_pod', 'nazev_akce', 'url_akce', 'typ', 'id_turnaje', 'novy_turnaj_nazev', 'turnaj_kolo',
+        'den', 'zacatek', 'konec', 'organizatori', 'popis', 'popis_kratky', 'vybaveni', 'cena', 'bez_slevy',
+        'probehla_korekce', 'teamova', 'team_min', 'team_max', 'team_kapacita',
+        'tym_smazat_po_expiraci', 'kapacita', 'kapacita_f', 'kapacita_m',
+    ];
     const LOKACE_KLIC           = 'aEditLokace'; // název proměnné; v které jdou lokace
     const HLAVNI_LOKACE_KLIC    = 'aEditHlavniLokace'; // název proměnné; v které jdou lokace
     const POTVRDIT_ZMENU_UDAJU_S_PRIHLASENYMI_KLIC = 'potvrditZmenuUdajuSPrihlasenymi';
@@ -1157,7 +1164,10 @@ SQL
         }
 
         // úprava přijatých dat
-        $a = (array)$_POST[self::POST_KLIC];
+        $a = array_intersect_key((array)$_POST[self::POST_KLIC], array_flip(self::POLE_EDITORU));
+        if (!$maPravoNaProvadeniKorekci) {
+            unset($a[Sql::PROBEHLA_KOREKCE]);
+        }
         $dataZFormulare = $a;
         $puvodniAktivita = !empty($a[Sql::ID_AKCE])
             ? self::zId((int)$a[Sql::ID_AKCE])
@@ -1285,6 +1295,11 @@ SQL
 
         $obrazekSoubor = postFile(self::OBRAZEK_KLIC);
         $obrazekUrl = post(self::OBRAZEK_KLIC . 'Url');
+        // bez protokolu by se jako "URL" načetl i soubor ze serveru
+        if ($obrazekUrl && !preg_match('~^https?://~i', (string) $obrazekUrl)) {
+            chyba('Obrázek lze stáhnout jen z adresy začínající http:// nebo https://.', false);
+            $obrazekUrl = null;
+        }
 
         $odmenaZaHodinu = (int)post(self::ODMENA_ZA_HODINU_KLIC);
 
@@ -4643,7 +4658,7 @@ SQL,
             }
             if ($sloupec === 'organizatori') {
                 $phpRazeni[$sloupec] = $direction;
-            } else {
+            } elseif (in_array($sloupec, [Sql::NAZEV_AKCE, Sql::ZACATEK, Sql::TYP], true)) {
                 $orderBy[] = sprintf('%s %s', dbQi($sloupec), $direction);
             }
         }
