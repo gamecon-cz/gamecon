@@ -80,5 +80,8 @@ class DbWrapper
             migrationsDirectory: SQL_MIGRACE_DIR,
             doBackups: false,
         )))->run();
+
+        // Migrace nechávají v nastavení starý ročník; nové spojení by ho přepsalo, ale zahodilo by sql_mode testů
+        _nastavRocnikDoSpojeni(ROCNIK, $connection, true);
     }
 }
