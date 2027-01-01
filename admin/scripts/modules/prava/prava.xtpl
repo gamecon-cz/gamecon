@@ -26,12 +26,20 @@
     <td>{popis_role}</td>
     <td>
       <!-- begin:akce -->
-      <!-- begin:posad --><a href="prava?posad={id_role}">posaď</a><!-- end:posad -->
+      <!-- begin:posad -->
+      <form method="post" action="prava" class="akce-odkazem">
+        {polePracovnihoUzivatele}
+        <button type="submit" name="posad" value="{id_role}">posaď</button>
+      </form>
+      <!-- end:posad -->
       <!-- begin:sesad -->
-      <a href="prava?sesad={id_role}">
-        <span class="hinted">sesaď<!-- begin:posazenKym --><span
-            class="hint">Posadil(a) {posazenKym} {posazenKdy}</span><!-- end:posazenKym --></span>
-      </a>
+      <form method="post" action="prava" class="akce-odkazem">
+        {polePracovnihoUzivatele}
+        <button type="submit" name="sesad" value="{id_role}">
+          <span class="hinted">sesaď<!-- begin:posazenKym --><span
+              class="hint">Posadil(a) {posazenKym} {posazenKdy}</span><!-- end:posazenKym --></span>
+        </button>
+      </form>
       <!-- end:sesad -->
       <!-- end:akce -->
     </td>

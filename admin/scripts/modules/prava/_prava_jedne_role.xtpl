@@ -13,7 +13,9 @@ Práva role <strong>{nazev_role}</strong> ({popis_role}):
     <td>{popis_prava}</td>
     <td>
       <!-- begin:akce -->
-      <a href="prava/{id_role}?odeberPravo={id_prava}">vzít roli právo</a>
+      <form method="post" action="prava/{id_role}" class="akce-odkazem">
+        <button type="submit" name="odeberPravo" value="{id_prava}">vzít roli právo</button>
+      </form>
       <!-- end:akce -->
     </td>
   </tr>
@@ -21,7 +23,7 @@ Práva role <strong>{nazev_role}</strong> ({popis_role}):
 </table>
 
 <!-- begin:akce -->
-<form>
+<form method="post">
   <select name="dejPravo">
     <!-- begin:pravoVyber -->
     <option value="{id_prava}">{jmeno_prava}</option>
@@ -48,7 +50,9 @@ Seznam uživatelů na této roli:
     <td>
       <a href="uzivatel?pracovni_uzivatel={id}">otevřít uživatele</a>
       <!-- begin:akce -->
-      | <a href="prava/{id_role}?sesadUzivatele={id}">sesadit uživatele</a>
+      | <form method="post" action="prava/{id_role}" class="akce-odkazem">
+        <button type="submit" name="sesadUzivatele" value="{id}">sesadit uživatele</button>
+      </form>
       <!-- end:akce -->
     </td>
   </tr>
@@ -57,13 +61,15 @@ Seznam uživatelů na této roli:
 
 <!-- begin:akceUzivatel -->
 <!-- begin:posad -->
-<form>
+<form method="post">
+  {polePracovnihoUzivatele}
   <input type="hidden" name="posad" value="{id_role}">
   <input type="submit" value="Dát uživateli {pracovniUzivatel} roli {nazevRoleProTlacitko}">
 </form>
 <!-- end:posad -->
 <!-- begin:sesad -->
-<form>
+<form method="post">
+  {polePracovnihoUzivatele}
   <input type="hidden" name="sesad" value="{id_role}">
   <input type="submit" value="Odebrat uživateli {pracovniUzivatel} roli {nazevRoleProTlacitko}">
 </form>
