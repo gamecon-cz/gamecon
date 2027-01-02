@@ -41,6 +41,9 @@ vendor/bin/phpunit
 # script that writes the review brief into Dependabot PRs (`make test-security-brief`, runs in the dev container, see docs/security-update-brief.md)
 make tests
 
+# Browser tests (Playwright, in Docker) of the admin and the web login; not part of `make tests`, see tests/e2e/README.md
+make test-e2e
+
 # Everything CI-like: first checks that vendor/ (committed) matches composer.lock, then syncs vendor/ and
 # ui/node_modules to the lockfiles, clears the Symfony cache, checks (rector --dry-run, ECS, PHPStan,
 # .dockerignore, that the committed UI bundles equal a fresh build of ui/) and runs all tests.
