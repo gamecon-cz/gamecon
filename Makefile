@@ -68,12 +68,11 @@ test-e2e: export E2E_UID = $(shell id -u)
 test-e2e: export E2E_GID = $(shell id -g)
 test-e2e:
 	docker compose --profile e2e build --quiet e2e
-	status=0; \
-	{ docker compose --profile e2e up --detach --wait --force-recreate web-e2e \
+	trap 'docker compose --profile e2e rm --stop --force web-e2e sql.e2e mailhog.e2e' EXIT; \
+	trap 'exit 130' INT TERM; \
+	docker compose --profile e2e up --detach --wait --force-recreate web-e2e \
 		&& docker compose --profile e2e exec -T --user www-data web-e2e php /var/www/html/gamecon/tests/e2e/priprav-db.php \
-		&& docker compose --profile e2e run --rm -T e2e npx playwright test -c testy/playwright.config.mjs; } || status=$$?; \
-	docker compose --profile e2e rm --stop --force web-e2e sql.e2e mailhog.e2e; \
-	exit $$status
+		&& docker compose --profile e2e run --rm -T e2e npx playwright test -c testy/playwright.config.mjs
 
 phpstan:
 	./bin-docker/docker-bash bin/phpstan.sh

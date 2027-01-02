@@ -134,11 +134,24 @@ test.describe('správce', () => {
   });
 });
 
+test('vypravěče admin na stránku bez práva nepustí', async ({ page }) => {
+  await prihlasDoAdminu(page, VYPRAVEC);
+
+  const odpoved = await page.goto('/admin/prava');
+
+  expect(odpoved.status()).toBe(403);
+  await expect(page.locator('button[name="posad"]')).toHaveCount(0);
+});
+
 test('vypravěč odemkne kontakty, zapíše prezenci a přidá účastníka', async ({ page }) => {
   await prihlasDoAdminu(page, VYPRAVEC);
   await page.goto('/admin/moje-aktivity');
   const radekZleho = page.locator(`#ucastnik-${ID_ZLEHO}-na-aktivite-7001`);
   await expect(radekZleho).toContainText('<img src=x onerror=');
+
+  const kontakty = radekZleho.locator('a[href^="mailto:"], a[href^="tel:"]');
+  await expect(radekZleho.locator('.kontakt-atrapa').first()).toBeVisible();
+  await expect(kontakty).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Zobrazit kontakty' }).first().click();
   await page.locator('#souhlasSPodminkamiKontaktu').check();

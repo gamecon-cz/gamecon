@@ -34,6 +34,18 @@ test('špatné heslo na web nepustí', async ({ page }) => {
   await expect(page.locator('.errorHlaska')).toContainText('Špatné uživatelské jméno nebo heslo');
 });
 
+test('bez vyřešené ALTCHY web nepřihlásí ani se správným heslem', async ({ page }) => {
+  await page.goto('/web/prihlaseni');
+  await page.fill('input[name="login"]', EMAIL_UCASTNIKA);
+  await page.fill('input[name="heslo"]', HESLO);
+  await page.locator('altcha-widget').evaluate((widget) => widget.remove());
+
+  await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Přihlásit se', exact: true }).click()]);
+
+  await expect(page.locator('.errorHlaska')).toContainText('že nejsi robot');
+  await expect(page.locator('input[name="heslo"]')).toBeVisible();
+});
+
 test('nový účet jde zaregistrovat a zůstane přihlášený', async ({ page }) => {
   await page.goto('/web/registrace');
   const pole = (jmeno) => page.locator(`[name="registraceFormData[${jmeno}]"]`);

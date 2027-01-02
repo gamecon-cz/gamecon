@@ -63,7 +63,8 @@ SQL, [$idUzivatele, $idRole]);
 $uzivatel(9001, 'e2e-spravce', 'Správce', 'e2e-spravce@example.invalid');
 $uzivatel(9002, 'e2e-vypravec', 'Vypravěč', 'e2e-vypravec@example.invalid');
 $uzivatel(9003, 'e2e-ucastnik', 'Účastník', 'e2e-ucastnik@example.invalid');
-$uzivatel(9004, '<img src=x onerror="window.__xss=1">', '<b data-xss>Zlý</b>', 'e2e-zly@example.invalid');
+// začátek "> utíká i z atributu v uvozovkách
+$uzivatel(9004, '"><img src=x onerror="window.__xss=1">', '<b data-xss>Zlý</b>', 'e2e-zly@example.invalid');
 $uzivatel(9005, 'e2e-nahradnik', 'Náhradník', 'e2e-nahradnik@example.invalid');
 
 $role(8001, 'E2E_SPRAVCE', array_values(Gamecon\Pravo::dejIdsVsechPrav()));
