@@ -16,6 +16,7 @@ __pycache__/
 /phpstan.neon
 
 /test-results
+/tests/e2e/vysledky/
 
 # the temporary directory of bin/security-update-brief.sh, removed when it ends
 /.security-update-brief-audit.*/

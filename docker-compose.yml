@@ -39,6 +39,72 @@ services:
       - "${WEB_HTTP_HOST_MAPPING_PORT:-80}:80"
       - "${WEB_HTTPS_HOST_MAPPING_PORT:-443}:443"
 
+  # Testy v prohlížeči (`make test-e2e`): vlastní web, databáze i pošta v síti bez přístupu ven.
+  # Soubory projektu, logy včetně, jsou s vývojovým stackem společné.
+  web-e2e:
+    extends:
+      service: web
+    profiles: [ "e2e" ]
+    ports: !reset []
+    networks: !override [ e2e ]
+    depends_on: !override
+      sql.e2e:
+        condition: service_healthy
+      mailhog.e2e:
+        condition: service_started
+    tmpfs:
+      - /var/www/html/gamecon/cache/public:mode=1777
+      - /var/www/html/gamecon/cache/private:mode=1777
+      - /var/www/html/gamecon/web/soubory/systemove/potvrzeni:mode=1777
+      - /var/www/html/gamecon/admin/stamps:mode=1777
+    # prázdný tmpfs by jinak skryl pravidla Apache těch složek
+    volumes:
+      - ./cache/public/.htaccess:/var/www/html/gamecon/cache/public/.htaccess:ro
+      - ./cache/private/.htaccess:/var/www/html/gamecon/cache/private/.htaccess:ro
+      - ./web/soubory/systemove/potvrzeni/.htaccess:/var/www/html/gamecon/web/soubory/systemove/potvrzeni/.htaccess:ro
+    environment:
+      DB_SERV: "sql.e2e"
+      DB_NAME: "gamecon_test_e2e"
+      MAILER_DSN: "smtp://mailhog.e2e:1025"
+      E2E_DATABAZE: "1"
+    healthcheck:
+      # statický soubor: požadavek na stránku by spouštěl migrace souběžně s priprav-db.php
+      test: [ "CMD", "curl", "-sf", "-o", "/dev/null", "http://localhost/web/soubory/ui/style.css" ]
+      interval: 2s
+      retries: 60
+
+  sql.e2e:
+    extends:
+      service: sql.gamecon.tests
+    profiles: [ "e2e" ]
+    networks: !override [ e2e ]
+    # heslo musí sedět s DB_PASS webu, i když má vývojář v prostředí jiné MYSQL_ROOT_PASSWORD
+    environment:
+      MYSQL_ROOT_PASSWORD: "root"
+    healthcheck:
+      test: [ "CMD", "mariadb", "-h", "127.0.0.1", "-u", "root", "-proot", "-e", "SELECT 1" ]
+
+  mailhog.e2e:
+    image: axllent/mailpit:latest
+    profiles: [ "e2e" ]
+    restart: "no"
+    networks: [ e2e ]
+
+  e2e:
+    build: ./tests/e2e
+    image: gamecon-e2e
+    profiles: [ "e2e" ]
+    network_mode: "service:web-e2e"
+    depends_on:
+      web-e2e:
+        condition: service_healthy
+    user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
+    environment:
+      HOME: /tmp
+      CI: "${CI:-}"
+    volumes:
+      - ./tests/e2e:/e2e/testy
+
   sql.gamecon: &mariadb-common
     image: mariadb:10.11  # should be same as on live server
     restart: "no"
@@ -117,3 +183,7 @@ services:
 
 # volumes:
 #   yarn-dev-node-modules:
+
+networks:
+  e2e:
+    internal: true

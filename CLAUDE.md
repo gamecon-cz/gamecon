@@ -41,6 +41,9 @@ vendor/bin/phpunit
 # script that writes the review brief into Dependabot PRs (`make test-security-brief`, runs in the dev container, see docs/security-update-brief.md)
 make tests
 
+# Browser tests (Playwright, in Docker) of the admin and the web login; not part of `make tests`, see tests/e2e/README.md
+make test-e2e
+
 # Everything CI-like: first checks that vendor/ (committed) matches composer.lock, then syncs vendor/ and
 # ui/node_modules to the lockfiles, clears the Symfony cache, checks (rector --dry-run, ECS, PHPStan,
 # .dockerignore, that the committed UI bundles equal a fresh build of ui/) and runs all tests.
@@ -444,6 +447,7 @@ Pravdivý stav ke dni auditu (zdroj: `cat /usr/local/sbin/deploy-preview-branch.
 | `PREVIEW_BASIC_AUTH_USER/PASSWORD` | Dockerfile bake | sdílené napříč všemi preview | bake je správná cesta — společná hodnota |
 | `ARCHIVE_BASIC_AUTH_USER/PASSWORD` | Dockerfile bake | sdílené napříč všemi archive | bake je správná cesta |
 | `DEPLOY_*` (rsync nasazení) | nepředáváno | n/a | deploy-only, runtime kód nečte — správně, že to v preview není |
+| `E2E_DATABAZE` | nepředáváno (ani ostra, beta, archivy) | n/a | **úmyslně jen kontejner `web-e2e`** (`make test-e2e`): web nenačte vlastní nastavení vývojáře a `priprav-db.php` smí přepsat jeho testovací databázi |
 | `ALLOW_TEST_SETTINGS` | nepředáváno (ani ostra, beta, archivy) | n/a | **úmyslně jen vývojový a CI kontejner** (`docker-compose.yml`): povoluje web testům testovací nastavení, jinde se nesmí nastavit |
 
 **Když přidáváš novou env-driven feature, vrať se k téhle tabulce a doplň řádek.** Pokud rozhodneš, že preview má dostat něco jiného než ostra, **napiš proč** — jinak se z toho stane skrytý drift.

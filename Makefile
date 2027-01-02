@@ -1,4 +1,4 @@
-.PHONY: init start-docker-foreground run cache bash phpstan ecs rector check-dockerignore check-vendor-matches-lock check-ui-bundles fix static deps ui-deps ci tests tests-be test-ui test-security-brief migrations-run migrations-diff
+.PHONY: init start-docker-foreground run cache bash phpstan ecs rector check-dockerignore check-vendor-matches-lock check-ui-bundles fix static deps ui-deps ci tests tests-be test-ui test-security-brief migrations-run migrations-diff test-e2e
 
 MAKEFLAGS += --no-print-directory # to disable "make: Entering directory ..." messages
 
@@ -62,6 +62,17 @@ test-ui:
 
 test-security-brief:
 	./bin-docker/docker-bash bin/test-security-brief.sh
+
+# testy v prohlížeči, viz tests/e2e/README.md
+test-e2e: export E2E_UID = $(shell id -u)
+test-e2e: export E2E_GID = $(shell id -g)
+test-e2e:
+	docker compose --profile e2e build --quiet e2e
+	trap 'docker compose --profile e2e rm --stop --force web-e2e sql.e2e mailhog.e2e' EXIT; \
+	trap 'exit 130' INT TERM; \
+	docker compose --profile e2e up --detach --wait --force-recreate web-e2e \
+		&& docker compose --profile e2e exec -T --user www-data web-e2e php /var/www/html/gamecon/tests/e2e/priprav-db.php \
+		&& docker compose --profile e2e run --rm -T e2e npx playwright test -c testy/playwright.config.mjs
 
 phpstan:
 	./bin-docker/docker-bash bin/phpstan.sh
