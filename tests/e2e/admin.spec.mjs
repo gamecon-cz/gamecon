@@ -117,6 +117,7 @@ test.describe('správce', () => {
     potvrdit = true;
     await Promise.all([page.waitForNavigation(), smazat.click()]);
 
+    await expect(page.getByText('Žádné týmy na této aktivitě.')).toBeVisible();
     await expect(smazat).toHaveCount(0);
     const dotaz = 'Opravdu smazat tým #7101 (Tým "U nás" a \'jinde\')?';
     expect(dotazy).toEqual([dotaz, dotaz]);

@@ -78,6 +78,11 @@ services:
       service: sql.gamecon.tests
     profiles: [ "e2e" ]
     networks: !override [ e2e ]
+    # heslo musí sedět s DB_PASS webu, i když má vývojář v prostředí jiné MYSQL_ROOT_PASSWORD
+    environment:
+      MYSQL_ROOT_PASSWORD: "root"
+    healthcheck:
+      test: [ "CMD", "mariadb", "-h", "127.0.0.1", "-u", "root", "-proot", "-e", "SELECT 1" ]
 
   mailhog.e2e:
     image: axllent/mailpit:latest

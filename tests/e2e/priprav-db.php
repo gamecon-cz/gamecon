@@ -30,9 +30,13 @@ dbClose();
 const HESLO = 'E2e-heslo-123';
 
 // prezence jde zapisovat jen do konce GameConu a kousek po něm, testy mají projít v kterýkoli den roku
-dbQuery(<<<'SQL'
-UPDATE systemove_nastaveni SET hodnota = $0, vlastni = 1 WHERE klic = 'GC_BEZI_DO' AND rocnik_nastaveni = $1
-SQL, [ROCNIK . '-12-31 23:59:59', ROCNIK]);
+$upraveno = dbQuery(<<<'SQL'
+UPDATE systemove_nastaveni SET hodnota = $0, vlastni = 1 WHERE klic = 'GC_BEZI_DO'
+SQL, [ROCNIK . '-12-31 23:59:59']);
+if (dbAffectedOrNumRows($upraveno) < 1) {
+    fwrite(STDERR, "Nastavení GC_BEZI_DO v databázi chybí.\n");
+    exit(1);
+}
 
 $uzivatel = static function (int $id, string $login, string $jmeno, string $email): void {
     dbQuery(<<<'SQL'
